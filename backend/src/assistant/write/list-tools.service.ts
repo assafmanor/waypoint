@@ -65,6 +65,9 @@ const noteChangeInput = z.object({
   url: urlInput.nullable().optional(),
 });
 
+/** Documents never reach an assistant, so neither does what hangs on one. */
+const NOT_ON_DOCUMENT = { documentId: null };
+
 /** Tasks and notes. A task can be given only to the person asking: giving one to somebody else
  *  sends them a notification in the assistant's words. */
 @Injectable()
@@ -170,10 +173,15 @@ export class ListToolsService implements AssistantToolSource {
     change: z.output<typeof taskChangeInput>,
   ): Promise<Record<string, unknown>> {
     const { taskId, title, details, dueDate, dueTime, important, done } = change;
-    const task = await this.prisma.task.findFirst({ where: { id: taskId, tripId: trip.id } });
-    if (!task) throw new ToolProblem('There is no such task in this trip.');
+    const task = await this.prisma.task.findFirst({
+      where: { id: taskId, tripId: trip.id, ...NOT_ON_DOCUMENT },
+      include: { parent: true },
+    });
+    if (!task || task.parent?.documentId)
+      throw new ToolProblem('There is no such task in this trip.');
     assertAnyChange({ title, details, dueDate, dueTime, important, done });
     assertNotOnBooking(trip, task);
+    if (task.parent) assertNotOnBooking(trip, task.parent);
     assertNothingHidden(trip, task.title, title);
     assertNothingHidden(trip, task.body, details);
 
@@ -212,7 +220,9 @@ export class ListToolsService implements AssistantToolSource {
     userId: string,
     { noteId, title, text, url }: z.output<typeof noteChangeInput>,
   ): Promise<Record<string, unknown>> {
-    const note = await this.prisma.note.findFirst({ where: { id: noteId, tripId: trip.id } });
+    const note = await this.prisma.note.findFirst({
+      where: { id: noteId, tripId: trip.id, ...NOT_ON_DOCUMENT },
+    });
     if (!note) throw new ToolProblem('There is no such note in this trip.');
     assertAnyChange({ title, text, url });
     assertNotOnBooking(trip, note);
