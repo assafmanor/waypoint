@@ -1,19 +1,30 @@
 import { useState } from 'react';
 import { CONTROL_ICON } from '../../constants';
 import { assistantCopy } from '../../i18n/he-assistant';
-import { assistantAddress, assistantMay, assistantsAreOn } from '../../lib/assistant-access';
+import { assistantAddress, assistantsAreOn } from '../../lib/assistant-access';
 import { useAssistantConnections } from '../../lib/useAssistantConnections';
 import { useAuth } from '../../state/auth-state';
 import { Icon } from '../../ui/Icon';
+import { ChoiceGrid } from '../../ui/primitives/ChoiceGrid';
 import { FormError } from '../../ui/primitives/FormError';
 import { useToast } from '../../ui/Toast';
+import { AssistantLink } from './AssistantLink';
 import { AssistantScreen } from './AssistantScreen';
 import './assistant.css';
 
 const copy = assistantCopy.connect;
 
-/** `/settings/assistants/connect`: the address to paste and the steps. Once something is
- *  connected, sentences to try come first. */
+/** Where each assistant takes an address. Any other works too; these only save the search. */
+const ASSISTANTS = [
+  { id: 'claude', name: 'Claude', page: 'https://claude.ai/customize/connectors' },
+  { id: 'chatgpt', name: 'ChatGPT', page: 'https://chatgpt.com/plugins' },
+  { id: 'gemini', name: 'Gemini', page: 'https://gemini.google.com' },
+  { id: 'other', name: copy.other, page: null },
+] as const;
+type AssistantId = (typeof ASSISTANTS)[number]['id'];
+
+/** `/settings/assistants/connect`: pick an assistant, copy the address, paste it there. Once
+ *  something is connected, sentences to try take the page over. */
 export default function ConnectAssistant() {
   const { me } = useAuth();
   return (
@@ -23,61 +34,92 @@ export default function ConnectAssistant() {
 }
 
 function Connect() {
-  const { me } = useAuth();
   const { connections } = useAssistantConnections();
+  /** How many there were when the person asked to add another; one more ends the asking. */
+  const [addingTo, setAddingTo] = useState<number | null>(null);
   const names = (connections ?? [])
     .filter((c) => c.permissions.includes('read'))
     .map((c) => c.name);
+  const adding = addingTo !== null && names.length <= addingTo;
 
+  if (names.length === 0 || adding) return <Steps />;
   return (
     <>
-      {names.length > 0 ? (
-        <>
-          <Examples names={names} />
-          <div className="set-sec-title">{assistantCopy.connected.another}</div>
-        </>
-      ) : (
-        <p className="asst-lead">{assistantMay(me, 'plans') ? copy.leadPlans : copy.leadRead}</p>
-      )}
-      <Address />
-      <ol className="set-card asst-steps">
-        {copy.steps.map((step) => (
-          <li key={step.text}>
-            <div>
-              {step.text}
-              {'hint' in step && <span className="asst-sub">{step.hint}</span>}
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="set-hint-block">{copy.limits}</div>
+      <AssistantLink done />
+      <Examples names={names} />
+      <button type="button" className="asst-quiet" onClick={() => setAddingTo(names.length)}>
+        {assistantCopy.examples.another}
+      </button>
     </>
   );
 }
 
-function Address() {
+function Steps() {
   const toast = useToast();
+  const [id, setId] = useState<AssistantId>('claude');
+  const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const address = assistantAddress();
+  const assistant = ASSISTANTS.find((a) => a.id === id)!;
 
   const copyAddress = () =>
     navigator.clipboard.writeText(address).then(
       () => {
         setFailed(false);
+        setCopied(true);
         toast(CONTROL_ICON.clipboard, copy.copied);
       },
       () => setFailed(true),
     );
 
+  // One loud button at a time: the next thing to do.
+  const openIsNext = copied && assistant.page !== null;
   return (
-    <section className="set-card asst-address" aria-labelledby="asst-address-title">
-      <h2 id="asst-address-title">{copy.address}</h2>
-      <bdi className="asst-url">{address}</bdi>
-      {failed && <FormError>{copy.copyFailed}</FormError>}
-      <button type="button" className="asst-primary" onClick={() => void copyAddress()}>
-        <Icon name="clipboard" /> {copy.copy}
-      </button>
-    </section>
+    <>
+      <AssistantLink />
+      <h2 className="asst-title">{copy.which}</h2>
+      <ChoiceGrid
+        options={ASSISTANTS.map((a) => ({ value: a.id, icon: '', label: a.name }))}
+        value={id}
+        onChange={setId}
+        ariaLabel={copy.which}
+      />
+      <ol className="set-card asst-steps">
+        <li>
+          <div>
+            <b>{copy.copyStep}</b>
+            <bdi className="asst-url">{address}</bdi>
+            {failed && <FormError>{copy.copyFailed}</FormError>}
+            <button
+              type="button"
+              className={`asst-primary${openIsNext ? ' is-second' : ''}`}
+              onClick={() => void copyAddress()}
+            >
+              <Icon name={copied ? 'check' : 'clipboard'} />{' '}
+              {copied ? copy.copiedButton : copy.copy}
+            </button>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>{assistant.page ? copy.pasteStep(assistant.name) : copy.pasteStepOther}</b>
+            <span className="asst-sub">{copy.where[id]}</span>
+            {copy.limit[id] && <span className="asst-sub">{copy.limit[id]}</span>}
+            {assistant.page && (
+              <a
+                className={`asst-primary${openIsNext ? '' : ' is-second'}`}
+                href={assistant.page}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {copy.open(assistant.name)}
+              </a>
+            )}
+          </div>
+        </li>
+      </ol>
+      <p className="asst-foot">{copy.fallback}</p>
+    </>
   );
 }
 

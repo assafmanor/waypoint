@@ -6,7 +6,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { parseCookieHeader } from '../auth/cookies.util';
 import { DEV_PRINCIPAL } from '../auth/jwt-auth.guard';
 import type { Principal } from '../auth/principal';
-import { hashRefreshToken } from '../auth/token.util';
+import { findLiveSession } from '../auth/live-session';
 import { isDevAuthEnabled } from '../common/env';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -91,10 +91,8 @@ export class SyncGateway implements OnApplicationShutdown {
       return isDevAuthEnabled() ? DEV_PRINCIPAL : null;
     }
 
-    const session = await this.prisma.session.findUnique({
-      where: { refreshTokenHash: hashRefreshToken(refreshToken) },
-    });
-    if (!session || session.revokedAt || session.expiresAt < new Date()) return null;
+    const session = await findLiveSession(this.prisma, refreshToken);
+    if (!session) return null;
 
     const user = await this.prisma.user.findUnique({ where: { id: session.userId } });
     return user ? { userId: user.id, email: user.email } : null;

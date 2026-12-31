@@ -87,6 +87,25 @@ describe('connecting an assistant', () => {
     expect(screen.queryByText(copy.examples.sentences[0])).toBeNull();
   });
 
+  it('points at the chosen assistant’s own page, and says nothing it cannot link to', () => {
+    render(wrapNav(<ConnectAssistant />));
+    fireEvent.click(screen.getByRole('radio', { name: 'ChatGPT' }));
+    expect(screen.getByRole('link').getAttribute('href')).toBe('https://chatgpt.com/plugins');
+    expect(screen.getByText(copy.connect.limit.chatgpt)).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: copy.connect.other }));
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('goes back to the steps to add another, until that one is connected', async () => {
+    fetchAssistantConnections.mockResolvedValue([CLAUDE]);
+    render(wrapNav(<ConnectAssistant />));
+    fireEvent.click(await screen.findByText(copy.examples.another));
+    expect(screen.getByText(copy.connect.which)).toBeTruthy();
+    fetchAssistantConnections.mockResolvedValue([CLAUDE, { ...CLAUDE, id: 'c2' }]);
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(await screen.findByText(copy.examples.sentences[0])).toBeTruthy();
+  });
+
   it('offers sentences once the person comes back from connecting', async () => {
     render(wrapNav(<ConnectAssistant />));
     await waitFor(() => expect(fetchAssistantConnections).toHaveBeenCalledTimes(1));
@@ -227,7 +246,8 @@ describe('the permission page', () => {
     request();
     show();
     await screen.findByText('claude.ai');
-    expect(box(copy.permission.read.label)).toBeTruthy();
+    expect(screen.getByText(copy.permission.read.label)).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: /לקרוא/ })).toBeNull();
     expect(screen.queryByText(copy.permission.plans.label)).toBeNull();
     expect(screen.queryByText(copy.permission.bookings.label)).toBeNull();
   });
@@ -237,8 +257,15 @@ describe('the permission page', () => {
     grantAssistant.mockResolvedValue(RETURN);
     show();
     await screen.findByText('claude.ai');
+    const scope = () => screen.getByRole('button', { name: new RegExp(copy.permission.scope) });
+    expect(scope().textContent).toContain(copy.permission.allTrips);
+    expect(scope().textContent).toContain(copy.permission.withoutSecrets);
+    fireEvent.click(scope());
     fireEvent.click(screen.getByRole('radio', { name: copy.permission.chosenTrips }));
+    fireEvent.click(scope());
     allow();
+    // Folded away, the field that refused opens again.
+    expect(scope().getAttribute('aria-expanded')).toBe('true');
     expect(await screen.findByText(copy.permission.needTrip)).toBeTruthy();
     expect(grantAssistant).not.toHaveBeenCalled();
     expect((box('רומא') as HTMLInputElement).disabled).toBe(true);

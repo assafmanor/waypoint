@@ -1,10 +1,4 @@
 /* The assistant screens (ADR-0245). Everything not here is the settings screens' own. */
-.asst-lead {
-  margin: var(--space-4) 4px;
-  font-size: var(--text-body);
-  line-height: 1.5;
-}
-
 .asst-sub {
   display: block;
   color: var(--muted);
@@ -14,14 +8,99 @@
 }
 
 /* ── Connect ── */
-.asst-address {
-  padding: var(--space-4);
+/* The picture: Travelive, joined to the assistant. */
+.asst-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding-block: var(--space-5) var(--space-4);
 }
 
-.asst-address h2 {
-  margin: 0;
+.asst-pair .assistant-mark,
+.asst-pair-app {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-16);
+  font-size: 32px;
+  animation: asst-meet var(--t-deliberate) var(--ease-arrive) both;
+}
+
+/* Logical "toward the middle" needs a sign: each comes in from its own side. */
+.asst-pair-app {
+  --from: calc(var(--dir) * -14px);
+}
+.asst-pair .assistant-mark {
+  --from: calc(var(--dir) * 14px);
+}
+
+.asst-pair-app svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.asst-pair-line {
+  width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ok);
+  font-size: 26px;
+}
+
+.asst-pair.is-done .asst-pair-line {
+  justify-content: center;
+}
+
+.asst-pair-line i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.6;
+}
+
+@keyframes asst-meet {
+  from {
+    transform: translateX(var(--from));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asst-pair > * {
+    animation: none;
+  }
+}
+
+.asst-title {
+  margin: 0 0 var(--space-3);
+  font: 400 var(--text-h2) / 1.25 var(--font-head);
+  text-align: center;
+}
+
+.asst-foot {
+  margin: var(--space-3) 4px;
   color: var(--muted);
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.asst-quiet {
+  display: block;
+  min-height: 44px;
+  margin: var(--space-2) auto 0;
+  padding-inline: var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--ink);
   font: 600 var(--text-secondary) var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .asst-url {
@@ -51,7 +130,14 @@
   background: var(--cta);
   color: var(--cta-text);
   font: 700 var(--text-body) var(--font-body);
+  text-decoration: none;
   cursor: pointer;
+}
+
+.asst-primary.is-second {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
 }
 
 .asst-steps {
@@ -59,7 +145,7 @@
   padding: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-5);
   list-style: none;
   counter-reset: step;
 }
@@ -69,6 +155,15 @@
   gap: var(--space-3);
   line-height: 1.5;
   counter-increment: step;
+}
+
+.asst-steps li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.asst-steps .asst-sub + .asst-primary {
+  margin-block-start: var(--space-3);
 }
 
 .asst-steps li::before {
@@ -84,9 +179,13 @@
   font-weight: 700;
 }
 
+.asst-examples {
+  text-align: center;
+}
+
 .asst-examples h2 {
-  margin: var(--space-4) 4px 0;
-  font: 400 var(--text-h3) / 1.3 var(--font-head);
+  margin: 0;
+  font: 400 var(--text-h2) / 1.25 var(--font-head);
 }
 
 .asst-examples > p:not(.field-error) {
@@ -215,11 +314,11 @@
 }
 
 .asst-asker {
-  padding: var(--space-4) 4px 0;
+  text-align: center;
 }
 
 .asst-asker h2 {
-  margin: 0 0 var(--space-1);
+  margin: 0 0 var(--space-2);
   font: 400 var(--text-h2) / 1.25 var(--font-head);
   overflow-wrap: anywhere;
 }
@@ -230,11 +329,6 @@
 
 .asst-asker p {
   margin: var(--space-2) 0 0;
-  line-height: 1.45;
-}
-
-.asst-asker p.asst-sub {
-  overflow-wrap: anywhere;
 }
 
 .asst-check {
@@ -262,6 +356,21 @@
   color-scheme: dark;
 }
 
+.asst-check > .icon {
+  flex: none;
+  margin-block-start: 2px;
+  color: var(--ok);
+  font-size: 20px;
+}
+
+.asst-scope {
+  margin-block-start: var(--space-3);
+}
+
+.asst-scope fieldset {
+  margin: 0;
+}
+
 .asst-secrets {
   margin-block-start: var(--space-3);
 }
@@ -279,20 +388,6 @@
 
 .asst-trips {
   margin-block-start: var(--space-3);
-}
-
-.asst-never {
-  display: flex;
-  gap: var(--space-2);
-  margin: var(--space-4) 4px;
-  color: var(--muted);
-  font-size: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.asst-never .icon {
-  flex: none;
-  margin-block-start: 3px;
 }
 
 /* Not pinned, unlike in a sheet: the way to the button runs past everything it agrees to. */

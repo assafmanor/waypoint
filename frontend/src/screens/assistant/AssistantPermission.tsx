@@ -5,6 +5,7 @@ import type {
   AssistantPermissionRequest,
   Trip,
 } from '@waypoint/shared';
+import { DOT_SEPARATOR } from '../../constants';
 import { assistantCopy } from '../../i18n/he-assistant';
 import { assistantMay, returnAddress } from '../../lib/assistant-access';
 import {
@@ -18,10 +19,12 @@ import { useTripList } from '../../lib/useTripList';
 import { useAuth } from '../../state/auth-state';
 import { EmptyState, ErrorState, LoadingState } from '../../ui/feedback';
 import { Icon } from '../../ui/Icon';
+import { ChoiceDisclosure } from '../../ui/primitives/ChoiceDisclosure';
 import { ChoiceGrid } from '../../ui/primitives/ChoiceGrid';
 import { FormActions } from '../../ui/primitives/FormActions';
 import { FormError } from '../../ui/primitives/FormError';
 import { useFormErrors, type FieldProblem } from '../../ui/primitives/useFormErrors';
+import { AssistantLink } from './AssistantLink';
 import { AssistantScreen } from './AssistantScreen';
 import './assistant.css';
 
@@ -108,6 +111,7 @@ function PermissionForm({
   const [secrets, setSecrets] = useState(false);
   const [scope, setScope] = useState<TripScope>(TRIP_SCOPE.ALL);
   const [tripIds, setTripIds] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const errors = useFormErrors<'permissions' | 'trips'>();
   const permissionsMark = errors.field('permissions');
@@ -133,6 +137,7 @@ function PermissionForm({
       problems.push({ field: 'permissions', message: copy.needPermission });
     if (scope === TRIP_SCOPE.CHOSEN && tripIds.length === 0)
       problems.push({ field: 'trips', message: copy.needTrip });
+    if (problems.some((p) => p.field === 'trips')) setOpen(true);
     if (errors.report(problems)) return;
     const allTrips = scope === TRIP_SCOPE.ALL;
     void send(true, () =>
@@ -145,6 +150,14 @@ function PermissionForm({
     );
   };
 
+  const scopeWords = () => {
+    if (scope === TRIP_SCOPE.ALL) return copy.allTrips;
+    if (tripIds.length === 0) return copy.noTrips;
+    return assistantCopy.connected.tripCount(tripIds.length);
+  };
+  const codes = reads && secrets ? copy.withSecrets : copy.withoutSecrets;
+  const scopeSummary = `${scopeWords()} ${DOT_SEPARATOR} ${codes}`;
+
   return (
     <form
       className="asst-form"
@@ -156,80 +169,85 @@ function PermissionForm({
       {...errors.formProps}
     >
       <div className="asst-asker">
-        <h2>
-          <bdi>{request.name}</bdi>
-        </h2>
+        <AssistantLink />
+        <h2>{copy.asks(request.name)}</h2>
         <span className="set-dev-here asst-domain">
           <bdi>{request.domain ?? assistantCopy.connected.noDomain}</bdi>
         </span>
-        <p>{copy.asks}</p>
         <p className="asst-sub">{request.domain ? copy.checkName : copy.checkLocal}</p>
-        {me && (
-          <p className="asst-sub">
-            {copy.account} <bdi>{me.user.email}</bdi>
-          </p>
-        )}
       </div>
 
       <fieldset ref={permissionsMark.ref} data-invalid={permissionsMark.error ? '' : undefined}>
         <legend className="set-sec-title">{copy.heading}</legend>
         <div className="set-card">
-          {offered.map((permission) => (
-            <CheckRow
-              key={permission}
-              label={copy[permission].label}
-              hint={copy[permission].hint}
-              checked={permissions.includes(permission)}
-              onChange={(next) => setPermissions((list) => toggled(list, permission, next))}
-            />
-          ))}
+          {/* One thing on offer is a statement: a box that may not be unticked asks nothing. */}
+          {offered.length === 1 ? (
+            <div className="asst-check">
+              <Icon name="check" />
+              <PermissionWords permission={offered[0]} />
+            </div>
+          ) : (
+            offered.map((permission) => (
+              <CheckRow
+                key={permission}
+                label={copy[permission].label}
+                hint={copy[permission].hint}
+                checked={permissions.includes(permission)}
+                onChange={(next) => setPermissions((list) => toggled(list, permission, next))}
+              />
+            ))
+          )}
         </div>
-        {offered.includes('read') && (
-          <div className="set-card asst-secrets">
-            <CheckRow
-              label={copy.secrets.label}
-              hint={copy.secrets.hint}
-              checked={reads && secrets}
-              disabled={!reads}
-              onChange={setSecrets}
-            />
-          </div>
-        )}
         <FormError>{permissionsMark.error}</FormError>
       </fieldset>
 
-      <fieldset ref={tripsMark.ref} data-invalid={tripsMark.error ? '' : undefined}>
-        <legend className="set-sec-title">{copy.trips}</legend>
-        <ChoiceGrid
-          options={[
-            { value: TRIP_SCOPE.ALL, icon: '', label: copy.allTrips },
-            { value: TRIP_SCOPE.CHOSEN, icon: '', label: copy.chosenTrips },
-          ]}
-          value={scope}
-          onChange={setScope}
-          ariaLabel={copy.trips}
-        />
-        {scope === TRIP_SCOPE.ALL ? (
-          <div className="set-hint-block">{copy.allTripsHint}</div>
-        ) : (
-          <TripChoices
-            trips={trips}
-            chosen={tripIds}
-            onChange={(id, next) => setTripIds((list) => toggled(list, id, next))}
-          />
-        )}
-        <FormError>{tripsMark.error}</FormError>
-      </fieldset>
-
-      <div className="asst-never">
-        <Icon name="lock" />
-        <div>
-          {copy.never}
-          <br />
-          {copy.sharing}
-        </div>
+      {/* The defaults are said in the closed row, so nobody agrees to something unseen. */}
+      <div className="asst-scope">
+        <ChoiceDisclosure
+          glyph="🧳"
+          label={scopeSummary}
+          ariaLabel={`${copy.scope}: ${scopeSummary}`}
+          open={open}
+          onToggle={() => setOpen((was) => !was)}
+        >
+          <fieldset ref={tripsMark.ref} data-invalid={tripsMark.error ? '' : undefined}>
+            <ChoiceGrid
+              options={[
+                { value: TRIP_SCOPE.ALL, icon: '', label: copy.allTrips },
+                { value: TRIP_SCOPE.CHOSEN, icon: '', label: copy.chosenTrips },
+              ]}
+              value={scope}
+              onChange={setScope}
+              ariaLabel={copy.trips}
+            />
+            {scope === TRIP_SCOPE.ALL ? (
+              <div className="set-hint-block">{copy.allTripsHint}</div>
+            ) : (
+              <TripChoices
+                trips={trips}
+                chosen={tripIds}
+                onChange={(id, next) => setTripIds((list) => toggled(list, id, next))}
+              />
+            )}
+            <FormError>{tripsMark.error}</FormError>
+          </fieldset>
+          {offered.includes('read') && (
+            <div className="set-card asst-secrets">
+              <CheckRow
+                label={copy.secrets.label}
+                hint={copy.secrets.hint}
+                checked={reads && secrets}
+                disabled={!reads}
+                onChange={setSecrets}
+              />
+            </div>
+          )}
+        </ChoiceDisclosure>
       </div>
 
+      <p className="asst-foot">
+        {copy.never} {copy.sharing}
+      </p>
       <FormError>{errors.formError}</FormError>
       <FormActions
         primary={{ label: copy.allow, type: 'submit', busy }}
@@ -239,7 +257,21 @@ function PermissionForm({
           onClick: () => void send(false, () => declineAssistant(request.id)),
         }}
       />
+      {me && (
+        <p className="asst-foot">
+          {copy.account} <bdi>{me.user.email}</bdi>
+        </p>
+      )}
     </form>
+  );
+}
+
+function PermissionWords({ permission }: { permission: Permission }) {
+  return (
+    <span>
+      <b>{copy[permission].label}</b>
+      <span className="asst-sub">{copy[permission].hint}</span>
+    </span>
   );
 }
 

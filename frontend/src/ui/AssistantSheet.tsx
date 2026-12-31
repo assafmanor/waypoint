@@ -10,6 +10,7 @@ import { useAuth } from '../state/auth-state';
 import { ASSISTANTS_FROM_TRIP, CONNECT_ASSISTANT_FROM_TRIP } from '../state/nav-state';
 import { useTrip } from '../state/trip-state';
 import { Icon } from './Icon';
+import { Collapsible, CollapseToggle } from './primitives/Collapsible';
 import { FormError } from './primitives/FormError';
 import { Sheet } from './Sheet';
 import { useToast } from './Toast';
@@ -96,6 +97,7 @@ function ConnectSection() {
 function CopyTrip({ onCopied, secondary }: { onCopied: () => void; secondary: boolean }) {
   const { trip, maybeItems, enrichments, zoneEvidence } = useTrip();
   const toast = useToast();
+  const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const lines = useMemo(
     () => tripTextLines({ trip, maybeItems, enrichments, zoneEvidence }),
@@ -113,14 +115,8 @@ function CopyTrip({ onCopied, secondary }: { onCopied: () => void; secondary: bo
     onCopied();
   };
 
-  return (
-    <section className="copy-trip" aria-labelledby="copy-trip-title">
-      <div>
-        <h3 className="copy-trip-title" id="copy-trip-title">
-          {copy.title}
-        </h3>
-        <p className="copy-trip-hint">{copy.hint}</p>
-      </div>
+  const preview = (
+    <>
       {/* Focusable because it scrolls: a keyboard has no other way down it. */}
       <div className="copy-trip-text" role="region" aria-label={copy.preview} tabIndex={0}>
         {lines.map((line, i) => (
@@ -136,6 +132,36 @@ function CopyTrip({ onCopied, secondary }: { onCopied: () => void; secondary: bo
           <p className="copy-trip-check">{copy.check}</p>
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <section className="copy-trip" aria-labelledby="copy-trip-title">
+      <div>
+        <h3 className="copy-trip-title" id="copy-trip-title">
+          {copy.title}
+        </h3>
+        <p className="copy-trip-hint">{copy.hint}</p>
+      </div>
+      {/* Beside connecting this is the second way, so its preview waits to be asked for. */}
+      {secondary ? (
+        <>
+          <CollapseToggle
+            expanded={open}
+            onToggle={() => setOpen((was) => !was)}
+            expandLabel={copy.show}
+            collapseLabel={copy.hide}
+            className="copy-trip-toggle"
+          />
+          <Collapsible expanded={open}>
+            <div className="copy-trip" inert={!open}>
+              {preview}
+            </div>
+          </Collapsible>
+        </>
+      ) : (
+        preview
+      )}
       {failed && <FormError>{copy.failed}</FormError>}
       <button
         type="button"
