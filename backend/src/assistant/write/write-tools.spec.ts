@@ -10,7 +10,11 @@ import type { EnrichmentScheduler } from '../../enrichment/enrichment.scheduler'
 import { EventsService } from '../../events/events.service';
 import { MaybeItemsService } from '../../maybe-items/maybe-items.service';
 import { NotesService } from '../../notes/notes.service';
-import type { GeocodedPlace, GooglePlacesClient } from '../../places/google-places.client';
+import type {
+  GeocodedPlace,
+  GooglePlacesClient,
+  PlaceExtent,
+} from '../../places/google-places.client';
 import { DestinationsService } from '../../places/destinations.service';
 import { PlacesService } from '../../places/places.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -55,7 +59,8 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
   const textSearch = vi.fn<(input: string) => Promise<PlaceResult[]>>();
   const autocomplete = vi.fn<() => Promise<PlacePrediction[]>>();
   const geocode = vi.fn<(id: string) => Promise<GeocodedPlace>>();
-  const google = { textSearch, autocomplete, geocode } as unknown as GooglePlacesClient;
+  const extent = vi.fn<(id: string) => Promise<PlaceExtent>>();
+  const google = { textSearch, autocomplete, geocode, extent } as unknown as GooglePlacesClient;
   const scheduler = { schedule: () => {} } as unknown as EnrichmentScheduler;
   const events = new EventsService(prisma, changes);
   const ideas = new MaybeItemsService(prisma, changes);
@@ -86,9 +91,14 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     geocode
       .mockReset()
       .mockResolvedValue({ googlePlaceId: 'g-tokyo', name: 'טוקיו', countryCode: 'JP', ...TOKYO });
+    extent.mockReset().mockResolvedValue({
+      isCountry: false,
+      bounds: { south: 35.5, west: 139.5, north: 35.9, east: 139.9 },
+    });
     storage = new ThrottlerStorageService();
+    const destinations = new DestinationsService(google);
     const trips = new WriteTripService(prisma);
-    const finder = new PlaceFinderService(prisma, places, storage);
+    const finder = new PlaceFinderService(prisma, places, destinations, storage);
     tools = new Map(
       [
         new PlanToolsService(prisma, trips, finder, events, ideas, notes),
@@ -98,7 +108,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
           trips,
           finder,
           tripsService,
-          new DestinationFinderService(new DestinationsService(google), finder),
+          new DestinationFinderService(destinations, finder),
         ),
         new UndoToolService(trips, new UndoService(prisma, changes)),
       ]
@@ -111,6 +121,8 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
         destination: 'Tokyo',
         destinationLat: TOKYO.lat,
         destinationLng: TOKYO.lng,
+        destinationGooglePlaceId: 'g-tokyo',
+        destinationCountryCode: 'JP',
         timezone: 'Asia/Tokyo',
         startDate: new Date('2027-04-01'),
         endDate: new Date('2027-04-10'),
@@ -295,6 +307,65 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
       });
       textSearch.mockResolvedValue([result('tlv', 'Ichiran', { lat: 32.08, lng: 34.78 })]);
       expect((await addPlan({ place })).notSaved[0].placeOptions).toHaveLength(1);
+    });
+
+    describe('when the destination is a whole country', () => {
+      const TBILISI = { lat: 41.69, lng: 44.81 };
+      const BATUMI = { lat: 41.69, lng: 41.71 };
+      const TSKALTUBO = { lat: 42.34, lng: 42.6 };
+      const YEREVAN = { lat: 40.18, lng: 44.51 };
+      const GEORGIA = { south: 40, west: 39.9, north: 43.6, east: 46.8 };
+      const inGeorgia = (id: string, name: string, at: typeof TBILISI) => ({
+        ...result(id, name, at, 'Georgia'),
+        countryCode: 'GE',
+      });
+
+      beforeEach(async () => {
+        extent.mockResolvedValue({ isCountry: true, bounds: GEORGIA });
+        await prisma.trip.update({
+          where: { id: tripId },
+          data: {
+            destination: 'Georgia',
+            destinationLat: 42.32,
+            destinationLng: 43.36,
+            destinationGooglePlaceId: 'g-georgia',
+            destinationCountryCode: 'GE',
+          },
+        });
+      });
+
+      it('asks about a name found in several towns, even one near the middle', async () => {
+        textSearch.mockResolvedValue([
+          inGeorgia('tsk', 'Khinkali house+', TSKALTUBO),
+          inGeorgia('tbs', 'Khinkali Tbilisi', TBILISI),
+        ]);
+        const { notSaved } = await addPlan({ place: { name: 'Khinkali House' } });
+        expect(notSaved[0].placeOptions).toHaveLength(2);
+        expect(notSaved[0].placeOptions![0]).not.toHaveProperty('farFromTrip');
+      });
+
+      it('pins a landmark anywhere in the country, searching all of it', async () => {
+        textSearch.mockResolvedValue([inGeorgia('bbg', 'Batumi Botanical Garden', BATUMI)]);
+        const { saved } = await addPlan({ place: { name: 'Batumi Botanical Garden' } });
+        expect(saved[0].place).toMatchObject({ onMap: true });
+        expect(textSearch).toHaveBeenCalledWith('Batumi Botanical Garden', GEORGIA, undefined);
+      });
+
+      it('asks about a place across the border, though the box covers it', async () => {
+        textSearch.mockResolvedValue([{ ...result('evn', 'Cascade', YEREVAN), countryCode: 'AM' }]);
+        const { notSaved } = await addPlan({ place: { name: 'Cascade' } });
+        expect(notSaved[0].placeOptions).toMatchObject([{ choice: 'evn', farFromTrip: true }]);
+      });
+
+      it('looks its size up once, and asks when it cannot', async () => {
+        textSearch.mockResolvedValue([inGeorgia('tsk', 'Khinkali house+', TSKALTUBO)]);
+        extent.mockRejectedValueOnce(new ServiceUnavailableException());
+        const place = { name: 'Khinkali House' };
+        expect((await addPlan({ place })).notSaved[0].placeOptions).toHaveLength(1);
+        await addPlan({ place });
+        await addPlan({ place: { name: 'Another house' } });
+        expect(extent).toHaveBeenCalledTimes(2);
+      });
     });
 
     it('saves without a pin when nothing is found or Google is down', async () => {
