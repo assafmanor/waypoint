@@ -21,6 +21,6 @@ import { PlacesService } from './places.service';
     MembershipGuard,
     PlacesThrottlerGuard,
   ],
-  exports: [PlacesService],
+  exports: [PlacesService, DestinationsService],
 })
 export class PlacesModule {}
