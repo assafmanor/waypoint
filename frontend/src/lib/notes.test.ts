@@ -107,17 +107,17 @@ describe('noteWhen (never a non-finite duration)', () => {
   const NOW = Date.parse('2026-08-07T12:00:00Z');
 
   it('phrases an elapsed length off the shared ladder', () => {
-    expect(noteWhen('2026-08-04T12:00:00Z', NOW)).toBe(t.changeFeed.relTime.agoPrefix('3 ימים'));
+    expect(noteWhen('2026-08-04T12:00:00Z', NOW)).toBe(t.relTime.agoPrefix('3 ימים'));
   });
 
   it('reads "now" for a timestamp that will not parse', () => {
     for (const createdAt of ['', 'not a date', undefined as unknown as string])
-      expect(noteWhen(createdAt, NOW)).toBe(t.changeFeed.relTime.now);
+      expect(noteWhen(createdAt, NOW)).toBe(t.relTime.now);
   });
 
   it('reads "now" for a note stamped a moment ago, or ahead of this clock', () => {
-    expect(noteWhen('2026-08-07T11:59:59Z', NOW)).toBe(t.changeFeed.relTime.now);
-    expect(noteWhen('2026-08-07T12:05:00Z', NOW)).toBe(t.changeFeed.relTime.now);
+    expect(noteWhen('2026-08-07T11:59:59Z', NOW)).toBe(t.relTime.now);
+    expect(noteWhen('2026-08-07T12:05:00Z', NOW)).toBe(t.relTime.now);
   });
 });
 

@@ -57,6 +57,15 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **From the assistant**, only requests its own person made, and never a booking or a hard event.
 - **An undo cannot be undone.** An assistant told "undo that" twice would otherwise bring the change back. A deleted document cannot be restored either, because its file is gone.
 
+### How the updates page is served
+
+`GET /me/updates` reads the change log on request; nothing is stored per person except "seen", which stays on the device. Four rules a reader would not guess:
+
+- **What an undo writes back is not shown as news.** The undone request's line says it was undone instead. An undo does not mark its own changes, so they are recognised by who undid it and when, within ten seconds.
+- **A change to the trip itself is undoable only by an admin**, so nobody else is offered the button.
+- **What waits for a yes is amber, on the bell and on the page; news stays neutral** (owner: it should stand out more than plain updates). Amber's rule holds: a waiting request is a commitment with a deadline.
+- **Someone who just joined sees nothing from before they joined**: that is the trip, not news.
+
 ### Signing in (2026-12-31)
 
 `backend/src/assistant/oauth/`, on the `oidc-provider` library with our storage and our permission page.

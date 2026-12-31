@@ -77,6 +77,7 @@ const deleted: string[] = [];
 
 vi.mock('../state/trip-state', () => ({
   useTrip: () => ({
+    assistantMarks: [],
     trip: {
       id: 't1',
       name: 'טוקיו',
