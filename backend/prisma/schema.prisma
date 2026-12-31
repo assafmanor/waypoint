@@ -195,13 +195,16 @@ model AuthIdentity {
 
 // Rotating refresh-token store (ADR-0020).
 model Session {
-  id               String    @id @default(cuid())
-  userId           String
-  refreshTokenHash String    @unique
-  expiresAt        DateTime
-  createdAt        DateTime  @default(now())
-  revokedAt        DateTime?
-  userAgent        String?
+  id                String    @id @default(cuid())
+  userId            String
+  refreshTokenHash  String    @unique
+  // The token this one replaced. Accepted until the current one is presented, which is the
+  // proof the client received it (ADR-0020).
+  previousTokenHash String?   @unique
+  expiresAt         DateTime
+  createdAt         DateTime  @default(now())
+  revokedAt         DateTime?
+  userAgent         String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

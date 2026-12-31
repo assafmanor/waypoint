@@ -117,10 +117,30 @@ describe('a refresh that was not answered is not an expired session', () => {
   });
 });
 
+describe('a refresh nobody answers', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('gives up as a network error, and the next one starts fresh', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise<Response>(() => {}))
+      .mockImplementation(
+        async () => new Response(JSON.stringify({ accessToken: 'tok' }), { status: 200 }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const hung = refreshAccessToken().catch((e: unknown) => e);
+    await vi.advanceTimersByTimeAsync(API_TIMEOUT_MS.FETCH);
+    expect(isNetworkError(await hung)).toBe(true);
+
+    await expect(refreshAccessToken()).resolves.toBe(true);
+  });
+});
+
 describe('refreshAccessToken coalescing (ADR-0020: rotating refresh token)', () => {
   it('collapses concurrent calls into a single POST /auth/refresh', async () => {
-    // The token rotates on every use, so overlapping refreshes would race and
-    // corrupt the session (StrictMode double-mount, simultaneous 401 retries).
+    // StrictMode double-mount, simultaneous 401 retries.
     let resolveFetch: (r: Response) => void = () => {};
     const fetchMock = vi.fn().mockImplementation(
       () =>
