@@ -5492,13 +5492,8 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 .roster-list {
   border-top: 1px solid var(--line);
 }
-.roster-foot {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.6;
-  padding: 12px 4px 0;
-  border-top: 1px solid var(--line);
-  margin-top: 6px;
+.roster-share {
+  margin-top: var(--space-3);
 }
 
 /* The member surface's identity block is now a centred hero + detail rows, since it
@@ -6021,9 +6016,6 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   justify-content: space-between;
 }
 
-/* The trip header's share control. The All Trips card no longer renders one at all — the
-   way in there is a hold (ADR-0033's 2026-08-30 amendment §1) — so this is the visible,
-   keyboard-reachable twin that pays for that gesture (ADR-0157 §2). */
 .share-header-btn:focus-visible {
   outline: 2.5px solid var(--teal);
   outline-offset: -2px;

@@ -220,6 +220,11 @@ export async function bootIntoTrip(
      *  would otherwise open under a full-screen beat, and every spec but the beat's own is about
      *  the Home beneath it. */
     comingHome?: boolean;
+    /** Other people on the trip, by name, and the account's other trips: together what fills
+     *  the header's first row. */
+    coMembers?: string[];
+    tripName?: string;
+    otherTrips?: unknown[];
   } = {},
 ): Promise<void> {
   // **The window and `now` come out of the same number**, which is `shortLiveTripDates`'s own
@@ -228,9 +233,16 @@ export async function bootIntoTrip(
   // `hero-in-transit` shipped green and went red four days later with every assertion still
   // correct — the trip had simply stopped being live.
   const trip = { ...TRIP, ...shortLiveTripDates(opts.now ?? Date.now()), ...opts.dates };
+  if (opts.tripName) trip.name = opts.tripName;
+  const coMembers = opts.coMembers ?? [];
   const snapshot = {
     ...SNAPSHOT,
     trip,
+    users: [USER, ...coMembers.map((displayName, i) => ({ ...USER, id: `co${i}`, displayName }))],
+    members: [
+      MEMBERSHIP,
+      ...coMembers.map((_, i) => ({ ...MEMBERSHIP, id: `mco${i}`, userId: `co${i}` })),
+    ],
     bookings: opts.bookings ?? SNAPSHOT.bookings,
     events: opts.events ?? SNAPSHOT.events,
     maybeItems: opts.maybeItems ?? SNAPSHOT.maybeItems,
@@ -269,7 +281,10 @@ export async function bootIntoTrip(
   // there (the back-parity one) could not.
   await page.route(
     (u) => u.pathname === '/trips',
-    (r) => (r.request().resourceType() === 'document' ? r.continue() : r.fulfill({ json: [trip] })),
+    (r) =>
+      r.request().resourceType() === 'document'
+        ? r.continue()
+        : r.fulfill({ json: [trip, ...(opts.otherTrips ?? [])] }),
   );
   await page.route(
     (u) => u.pathname === '/trips/t1/snapshot',
