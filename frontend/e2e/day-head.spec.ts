@@ -180,8 +180,13 @@ for (const theme of ['light', 'dark'] as const) {
             const el = document.querySelector(`${sel} .wp-dayhead`) as HTMLElement;
             const h = el.getBoundingClientRect();
             const b = scroller.getBoundingClientRect();
+            // The strip's bottom edge at rest: the header overhangs the body by the part of its
+            // padding that is not `--body-pad` (ADR-0149 §7).
+            const style = getComputedStyle(scroller);
+            const strip =
+              parseFloat(style.paddingTop) - parseFloat(style.getPropertyValue('--body-pad'));
             return {
-              gap: Math.round(h.y - b.y + scroller.scrollTop),
+              gap: Math.round(h.y - b.y + scroller.scrollTop - strip),
               x: Math.round(h.x),
               w: Math.round(h.width),
             };

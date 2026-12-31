@@ -142,16 +142,10 @@ async function settleChrome(page: Page) {
   // Then wait for the transitions THEMSELVES rather than for a height that happens
   // to repeat. `getAnimations` reports running CSS transitions, so this asks the
   // question exactly instead of inferring it from samples.
-  //
-  // …and for the chrome to be at an END. A scroll leaves it wherever the finger
-  // did and it SNAPS on an idle timer afterwards (ADR-0149 §7's 2026-08-04
-  // amendment), so "nothing is animating" is true twice: once mid-gesture, before
-  // the snap has even started, at a height nothing will still be at.
   await page.waitForFunction(
     () => {
       const el = document.querySelector('.header');
       if (!el) return true;
-      if (document.querySelector('.app[data-chrome-row="mid"]')) return false;
       return el.getAnimations({ subtree: true }).every((a) => a.playState !== 'running');
     },
     null,
@@ -165,6 +159,10 @@ async function settleChrome(page: Page) {
 async function boxOf(page: Page, selector: string): Promise<Box> {
   const el = page.locator(selector).first();
   await el.scrollIntoViewIfNeeded();
+  await settleChrome(page);
+  // The header overhangs the body's top while it is open, and the scroll above may have opened
+  // it over this very element. `nearest` honours the body's `scroll-padding`, so it clears it.
+  await el.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
   await settleChrome(page);
   const box = await el.boundingBox();
   if (!box) throw new Error(`no box for ${selector}`);
@@ -220,11 +218,19 @@ async function holdOver(
 }
 
 /** The app's scroll container is `.body`, and the edge auto-scroll's bands are
- *  measured against ITS box (not the viewport's), so every y in these tests is
+ *  measured against the part of ITS box the header is not covering, so every y in these tests is
  *  derived from it — a hard-coded y lands in a different band on a different
  *  header height and the test starts lying. */
-async function bodyBands(page: Page) {
+async function visibleBody(page: Page): Promise<Box> {
   const box = await boxOf(page, '.body');
+  const covered = await page
+    .locator('.body')
+    .evaluate((el) => parseFloat(getComputedStyle(el).scrollPaddingTop) || 0);
+  return { ...box, y: box.y + covered, height: box.height - covered };
+}
+
+async function bodyBands(page: Page) {
+  const box = await visibleBody(page);
   return {
     /** Inside the top band: the auto-scroll runs, and the finger is still over the
      *  list, so what scrolls under it can become the drop target. */
@@ -608,7 +614,7 @@ test.describe('a drag lifted inside an edge band', () => {
     await settleChrome(page);
     const row = (await page.locator('[data-event="ev-5"]').boundingBox())!;
     const bands = await bodyBands(page);
-    const body = await boxOf(page, '.body');
+    const body = await visibleBody(page);
     expect(row.y, 'the row really is in the top band').toBeLessThan(
       body.y + DRAG_EDGE_SCROLL_ZONE_PX,
     );
@@ -646,7 +652,7 @@ test.describe('a drag lifted inside an edge band', () => {
     await page.locator('.body').evaluate((el) => (el.scrollTop -= 50));
     await settleChrome(page);
     const row = (await page.locator('[data-event="ev-5"]').boundingBox())!;
-    const body = await boxOf(page, '.body');
+    const body = await visibleBody(page);
     const from = row.y + 8;
     expect(from, 'lifted inside the top band').toBeLessThan(body.y + DRAG_EDGE_SCROLL_ZONE_PX);
     expect(from, 'with room to push toward the edge').toBeGreaterThan(
