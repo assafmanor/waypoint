@@ -116,7 +116,10 @@ export async function recentChanges(
     prisma.place.findMany({ where, select: { id: true, name: true, nickname: true } }),
     prisma.maybeItem.findMany({ where, select: { id: true, title: true } }),
     prisma.note.findMany({ where, select: { id: true, title: true, documentId: true } }),
-    prisma.task.findMany({ where, select: { id: true, title: true, documentId: true } }),
+    prisma.task.findMany({
+      where,
+      select: { id: true, title: true, documentId: true, parentTaskId: true },
+    }),
   ]);
 
   const asRow = (json: Prisma.JsonValue) =>
@@ -151,9 +154,19 @@ export async function recentChanges(
     return text(all.find((state) => text(state?.[field]))?.[field]);
   };
 
+  /** A step of a task belongs to what the task is on. When the task went without a trace, as a
+   *  deleted document takes its tasks, nobody can say what that was, so the step stays out. */
+  const onDocument = (id: string): boolean => {
+    if (known(id, 'documentId')) return true;
+    const parent = known(id, 'parentTaskId');
+    if (!parent) return false;
+    const traced = current.has(parent) || states.has(parent);
+    return !traced || Boolean(known(parent, 'documentId'));
+  };
+
   const lines = new Map<string, RecentChange>();
   for (const row of log) {
-    if (known(row.entityId, 'documentId')) continue;
+    if (onDocument(row.entityId)) continue;
     const bookingId =
       row.entityType === ENTITY_TYPE.EVENT ? known(row.entityId, 'bookingId') : undefined;
     const id = bookingId ?? row.entityId;

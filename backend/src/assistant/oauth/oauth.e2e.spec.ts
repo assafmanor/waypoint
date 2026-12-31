@@ -208,6 +208,25 @@ const refresh = (clientId: string, token: string) =>
 const mcp = (token: string) =>
   realFetch(`${origin}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${token}` } });
 
+async function callTool(token: string, name: string, args: Record<string, unknown>) {
+  const res = await realFetch(`${origin}/mcp`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    }),
+  });
+  expect(res.status).toBe(200);
+  return res.text();
+}
+
 const asUser = (user: typeof ANA, path: string, init: RequestInit = {}) =>
   realFetch(origin + path, {
     ...init,
@@ -516,6 +535,39 @@ describe('refusing', () => {
     const both = await Promise.all([redeem(clientId, code), redeem(clientId, code)]);
     expect(both.filter((r) => r.status === 200).length).toBeLessThanOrEqual(1);
     expect((await redeem(clientId, code)).status).toBe(400);
+  });
+
+  it('answers with only the trips the person picked', async () => {
+    const other = `${TRIP}-second`;
+    const trip = await prisma.trip.findUniqueOrThrow({ where: { id: TRIP } });
+    await prisma.trip.create({
+      data: { ...trip, id: other, memberships: { create: { userId: ANA.id, role: 'admin' } } },
+    });
+    const list = async (input: Record<string, unknown>) =>
+      callTool((await connect(ANA, input)).access_token, 'list_trips', {});
+    expect(await list({ allTrips: true })).toContain(other);
+    const picked = await list({ allTrips: false, tripIds: [TRIP] });
+    expect(picked).toContain(TRIP);
+    expect(picked).not.toContain(other);
+  });
+
+  it('changes a trip only for a person who allowed that, and records who did it', async () => {
+    const add = async (permissions: string[]) => {
+      const { access_token, clientId } = await connect(ANA, { permissions });
+      const ideas = [{ title: `Idea from ${permissions}` }];
+      await callTool(access_token, 'add_ideas', { trip: TRIP, ideas });
+      return clientId;
+    };
+    await add(['read']);
+    expect(await prisma.maybeItem.count({ where: { tripId: TRIP } })).toBe(0);
+
+    const clientId = await add(['read', 'plans']);
+    const idea = await prisma.maybeItem.findFirstOrThrow({ where: { tripId: TRIP } });
+    const change = await prisma.change.findFirstOrThrow({
+      where: { entityId: idea.id },
+      include: { assistantRequest: { include: { connection: true } } },
+    });
+    expect(change.assistantRequest?.connection.clientId).toBe(clientId);
   });
 
   it('does not accept an app token, a made-up one, or DEV_AUTH at /mcp', async () => {
