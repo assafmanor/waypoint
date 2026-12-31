@@ -1,0 +1,41 @@
+# 0245 — People bring their own AI assistant
+
+**Status:** Accepted (2026-12-31); nothing built
+**Relates:** [0004](0004-integrations-are-pipes.md) (integrations are pipes), [0011](0011-hard-soft-event-model.md) (hard/soft), [0012](0012-conflict-lww-undo.md) (undo), [0013](0013-google-only-auth-v1.md) and [0020](0020-auth-session-architecture.md) (sign-in, tokens), [0081](0081-group-change-feed.md) (the change feed)
+
+## Context
+
+The owner wants people to ask about and edit their trips from the AI assistant they already use, inside that assistant's own app, with any assistant rather than a chosen few. Assistants that accept outside tools have converged on remote MCP over HTTPS, mostly with OAuth sign-in. They differ in who may add a server by address, and some let people switch off the "allow this?" prompt, so the backend cannot rely on that prompt.
+
+## Decision
+
+Travelive serves one remote MCP endpoint from the existing backend, in front of the existing services. It has no per-assistant code and runs no model of its own.
+
+- **Connecting is one pasted address.** Then Google sign-in and a permission page: read my trips, add and edit plans, request booking changes, optionally limited to chosen trips. Travelive becomes a small OAuth authorization server, with Google still proving identity. Assistant tokens and app tokens never work in each other's place. Settings lists connections and revokes them.
+- **Soft plans apply at once. Hard events, bookings (including new ones) and every deletion wait for approval.** The server holds the pending change and writes the old and new values from its own data. An assistant saying "the user agreed" never counts.
+- **Approval happens inside the assistant where it supports MCP elicitation, otherwise on a Travelive page opened from a link** (owner's call). The link works only for the signed-in person who asked, for 24 hours. Either way, approval is refused if the booking changed meanwhile.
+- **Reads name their fields.** Confirmation codes and WiFi are hidden unless the person turns them on for the connection and a trip admin allows it for the trip. Documents, emails, invite links and share links are never sent. Notes pass through the code filter in `narrative-redaction.ts`.
+- **A trip admin can turn assistants off for a trip**, because connecting shares the whole group's plan with one member's AI provider.
+- **The group sees it.** Changes are labelled as made by the person through their assistant, on the item and in a recent-changes list on Home, and one request is undone as a whole on the server.
+- **Limits are per person, not per IP**, because hosted assistants share addresses. Assistants get no tool to send messages, fetch URLs, invite people, create share links or delete a trip, and places they add trigger no paid Google lookup.
+- **"Copy trip for AI"** copies the plan as text, without codes, passwords or documents, for people who have not connected an assistant.
+
+Build order: connect, read-only questions and the copy button; then soft plans with undo and labels; then new trips and booking changes.
+
+## Consequences
+
+- **Elicitation trusts the assistant** to show the question and return the person's real answer. The owner accepted this for convenience; the change is still visible and undoable. Support varies, so test each assistant before building booking changes.
+- **Today's hard-event guard cannot be reused as it is.** `confirm` is a boolean the caller sends, `BookingsService.update` writes the linked hard event without it, and `setStatus` is unguarded. The `HARD_EVENT_REQUIRES_CONFIRM` error and the trip snapshot both carry confirmation codes, so neither may reach an assistant.
+- **Server-side undo is new work.** Undo lives on the client, status changes log no `before`, and the change log has no field for the connection.
+- Text in a trip can still fool an assistant. It can then add misleading soft plans, which are visible and undoable, or pass on what it read to another service, which Travelive cannot prevent. A code typed into a note in an unusual shape can slip past the filter.
+- Upkeep is the real cost: the sign-in server, and two generations of the MCP standard until assistants move to the 2026-07-28 one.
+- Assistants or plans that accept only listed connectors will not work.
+
+## Alternatives considered
+
+- **One integration per assistant.** More code, and it limits people to the assistants we pick.
+- **Official connector directories.** Each needs a company's review; the owner judged the app too small for it.
+- **A chat inside Travelive.** We would pay for the model. Reconsider only if a completely free one hosted by someone else fits.
+- **Approving only on a Travelive page.** Travelive could be sure the person saw the change, but it takes people out of their assistant every time. Kept as the fallback.
+- **A personal access key to paste.** Several assistants expect OAuth, and a pasted key leaks easily.
+- **An outside sign-in provider** instead of our own OAuth server. Still open; compare one before building the connection.
