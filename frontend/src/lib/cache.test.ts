@@ -484,6 +484,22 @@ describe('wipeLocalData (sign-out / session loss, F-01)', () => {
     updatedBy: 'u-assaf',
   });
 
+  it('keeps only the unsynced edits when the session lapsed rather than ended', async () => {
+    await cacheSnapshot(TRIP_ID, snapshot({ bookings: [], documents: [doc('d-1')] }));
+    await db.outbox.clear();
+    await db.outbox.add({
+      tripId: TRIP_ID,
+      op: { verb: OUTBOX_VERB.DELETE, eventId: EVENTS[0].id, confirm: false },
+    });
+
+    await wipeLocalData({ keepOutbox: true });
+
+    expect(await db.outbox.count()).toBe(1);
+    expect(await db.events.count()).toBe(0);
+    expect(await db.documents.count()).toBe(0);
+    await db.outbox.clear();
+  });
+
   it('clears every Dexie table, the active-trip pointer, and does not throw', async () => {
     // The node test env has no localStorage; back it with a plain Map.
     const store = new Map<string, string>();

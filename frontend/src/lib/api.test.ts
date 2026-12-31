@@ -36,6 +36,7 @@ import {
 import { BOOKINGS, EVENTS, TRIP } from '../fixtures';
 import { API_TIMEOUT_MS, LOCAL_READ_TIMEOUT_MS } from '../constants';
 import { PhaseTimeoutError } from './deadline';
+import { isNetworkError } from './outbox';
 
 const snapshotBody = {
   trip: TRIP,
@@ -87,6 +88,32 @@ describe('apiFetch 401 → silent refresh (ADR-0020: 15-min access JWT)', () => 
     const res = await apiFetch('/x');
     expect(res.status).toBe(401);
     expect(onExpired).toHaveBeenCalledOnce();
+  });
+});
+
+// Only the server saying "no such session" ends one. Anything else is the refresh not having
+// been answered, and expiring on it wipes the device's offline trip (ADR-0066 amendment).
+describe('a refresh that was not answered is not an expired session', () => {
+  const unanswered: [string, () => Response][] = [
+    ['a 502 mid-deploy', () => new Response('bad gateway', { status: 502 })],
+    ['a 429 from the rate limit', () => new Response(null, { status: 429 })],
+    ['a 200 that is not ours', () => new Response('<html>hotel wifi</html>', { status: 200 })],
+  ];
+  it.each(unanswered)('%s fails as a network error and expires nothing', async (_name, refresh) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.endsWith('/auth/refresh') ? refresh() : new Response(null, { status: 401 }),
+        ),
+      ),
+    );
+    const onExpired = vi.fn();
+    setOnSessionExpired(onExpired);
+
+    const err: unknown = await apiFetch('/x').catch((e: unknown) => e);
+    expect(isNetworkError(err)).toBe(true);
+    expect(onExpired).not.toHaveBeenCalled();
   });
 });
 
@@ -311,6 +338,25 @@ const place = {
   updatedAt: '2026-07-01T00:00:00Z',
   updatedBy: 'u1',
 };
+
+describe('uploadDocument', () => {
+  it('sends an in-memory copy of the file, never the stored blob itself (WebKit bug 319985)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 500 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const stored = new File(['%PDF-1.4'], 'passport.pdf', { type: 'application/pdf' });
+
+    await expect(
+      uploadDocument(TRIP.id, { type: DOCUMENT_TYPE.PASSPORT, title: 'p' }, stored),
+    ).rejects.toThrow();
+
+    const sent = (fetchMock.mock.calls[0][1] as RequestInit).body as FormData;
+    const file = sent.get('file') as File;
+    expect(file).not.toBe(stored);
+    expect(file.name).toBe('passport.pdf');
+    expect(file.type).toBe('application/pdf');
+    expect(await file.text()).toBe('%PDF-1.4');
+  });
+});
 
 describe('booking + place write calls', () => {
   it('createBooking posts the input to /bookings and parses the returned booking', async () => {

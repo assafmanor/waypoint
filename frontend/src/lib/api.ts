@@ -203,13 +203,29 @@ function withRefreshLock(run: () => Promise<boolean>): Promise<boolean> {
   return locks.request('wp-refresh', () => run()) as unknown as Promise<boolean>;
 }
 
+/** The refresh was not answered: a gateway mid-deploy, a rate limit, somebody else's login
+ *  page. It says nothing about the session, so it must never reach `onSessionExpired`, which
+ *  wipes the device. A `TypeError` because that is what `fetch` throws when the network did
+ *  not work, and so what `isNetworkError` already routes to queueing and cached reads. */
+class RefreshUnavailableError extends TypeError {
+  constructor(status: number) {
+    super(`token refresh unavailable: ${status}`);
+    this.name = 'RefreshUnavailableError';
+  }
+}
+
+/** `false` means exactly one thing: the server refused this session. Every other failure
+ *  throws. */
 async function doRefresh(): Promise<boolean> {
   const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
     method: HTTP_METHOD.POST,
     credentials: 'include',
   });
-  if (!res.ok) return false;
-  accessToken = accessTokenResponseSchema.parse(await res.json()).accessToken;
+  if (res.status === 401) return false;
+  if (!res.ok) throw new RefreshUnavailableError(res.status);
+  const body = accessTokenResponseSchema.safeParse(await res.json().catch(() => null));
+  if (!body.success) throw new RefreshUnavailableError(res.status);
+  accessToken = body.data.accessToken;
   return true;
 }
 
@@ -1035,7 +1051,14 @@ export async function resolveDestination(input: {
 }
 
 /** Upload a document (multipart). The browser sets the multipart `Content-Type`
- *  boundary, so we must NOT set it ourselves. */
+ *  boundary, so we must NOT set it ourselves.
+ *
+ *  **The file is copied into memory before it is sent.** Every upload rides the outbox, so
+ *  `file` is the one IndexedDB handed back — and WebKit (every iOS browser) sends such a
+ *  `File` in a `FormData` with an EMPTY body (WebKit bug 319985). The server then answers
+ *  `Multipart: Unexpected end of form` as a plain 400, and the notes and attachments queued
+ *  behind the upload fail after it for want of their document. Reading the bytes works where
+ *  sending the stored blob does not, so the copy is the repair, not a defensive extra. */
 export async function uploadDocument(
   tripId: string,
   input: CreateDocumentInput,
@@ -1046,7 +1069,7 @@ export async function uploadDocument(
   form.set('title', input.title);
   if (input.id) form.set('id', input.id);
   if (input.ownerUserId) form.set('ownerUserId', input.ownerUserId);
-  form.set('file', file);
+  form.set('file', new File([await file.arrayBuffer()], file.name, { type: file.type }));
   const res = await apiFetch(documentsUrl(tripId), { method: HTTP_METHOD.POST, body: form });
   if (!res.ok) return throwApiError(res);
   return tripDocumentSchema.parse(await readJson(res));

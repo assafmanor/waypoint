@@ -22,6 +22,10 @@ export const MS_PER_DAY = 86_400_000;
 export const MS_PER_SECOND = 1000;
 export const MS_PER_MINUTE = 60_000;
 
+/** **How many pictures `lib/image-warm.ts` holds decoded.** Every day of a long trip, with room
+ *  to spare: a delivered photo is ~840px wide, so this bounds the held set to tens of MB. */
+export const WARM_IMAGE_LIMIT = 32;
+
 /**
  * **How long a landing stays under watch** (`lib/land-at-top.ts`, 2026-08-20).
  *
@@ -1771,6 +1775,11 @@ export const ACTIVE_TRIP_STORAGE_KEY = 'wp_active_trip_id';
  *  access token stays in-memory only (ADR-0020); this is identity, not a
  *  credential. Cleared on real sign-out / auth loss. */
 export const ME_STORAGE_KEY = 'wp_me';
+
+/** Whose unsynced edits a lapsed session left behind (ADR-0066 amendment). The outbox flushes
+ *  under whatever session is live, so this is what keeps one person's queue from being sent
+ *  as another. */
+export const OUTBOX_OWNER_STORAGE_KEY = 'wp_outbox_owner';
 
 /** Deep-link path saved across the login gate, resumed after sign-in (ADR-0024). */
 export const AUTH_INTENT_STORAGE_KEY = 'wp_auth_intent';

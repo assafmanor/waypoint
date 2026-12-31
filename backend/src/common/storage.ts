@@ -65,7 +65,13 @@ function s3Client(): S3Client {
   });
 }
 
-export async function putObject(key: string, body: Buffer): Promise<void> {
+/** `cache: false` is for bytes nobody opens twice (a database backup), which would otherwise
+ *  push real documents out of the bounded tiers and be read back from memory, not the bucket. */
+export async function putObject(
+  key: string,
+  body: Buffer,
+  { cache = true }: { cache?: boolean } = {},
+): Promise<void> {
   const bucket = storageBucket();
   if (bucket) {
     await s3Client().send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body }));
@@ -75,12 +81,15 @@ export async function putObject(key: string, body: Buffer): Promise<void> {
     await writeFile(join(dir, key), body);
   }
   // Warm the cache so the first open after an upload is served locally (ADR-0055).
-  await putCachedBlob(key, body);
+  if (cache) await putCachedBlob(key, body);
 }
 
-export async function getObject(key: string): Promise<Buffer> {
+export async function getObject(
+  key: string,
+  { cache = true }: { cache?: boolean } = {},
+): Promise<Buffer> {
   // Read-through: memory → filesystem → S3, populating the tiers that missed (ADR-0055).
-  const cached = await getCachedBlob(key);
+  const cached = cache ? await getCachedBlob(key) : null;
   if (cached) return cached;
 
   const bucket = storageBucket();
@@ -91,7 +100,7 @@ export async function getObject(key: string): Promise<Buffer> {
   } else {
     bytes = await readFile(join(localDir(), key));
   }
-  await putCachedBlob(key, bytes);
+  if (cache) await putCachedBlob(key, bytes);
   return bytes;
 }
 

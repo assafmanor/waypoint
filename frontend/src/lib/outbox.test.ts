@@ -153,6 +153,19 @@ describe('flushOutbox (FIFO)', () => {
     expect(await db.outbox.count()).toBe(0);
   });
 
+  it('keeps the entry on a 401: the session was refused, not the edit', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(null, { status: 401 }))),
+    );
+    await enqueueOutbox('trip-401', bookingOp('b-401'));
+
+    await expect(flushOutbox('trip-401')).rejects.toThrow();
+
+    expect(await db.outbox.where('tripId').equals('trip-401').count()).toBe(1);
+    expect(getSyncFailures()).toEqual([]);
+  });
+
   it('records a non-allowlisted 4xx as a sync failure, drops the entry, and continues to the next', async () => {
     let call = 0;
     vi.stubGlobal(

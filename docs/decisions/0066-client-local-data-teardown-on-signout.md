@@ -22,6 +22,15 @@ ADR-0065 sharpened why this matters now: Waypoint is a many-trip, many-user app,
 
 This is device-local hygiene, not a new trust boundary: server-side encryption and membership authorization are unchanged and remain the real enforcement (ADR-0015/0034).
 
+### Amendment (2026-12-31): only a refusal is a loss, and a lapse keeps unsynced edits
+
+"Genuine session loss" was implemented as "the refresh was not `ok`", so a `502` during a deploy or a `429` from the rate limit signed people out and wiped the offline trip **and the outbox** (reproduced in a browser). Two rules replace that:
+
+- **Only a `401` from `/auth/refresh` ends a session.** Any other failure throws as a network error: writes stay queued and a cold boot uses the cached identity.
+- **A lapse is not a sign-out, so it keeps the outbox.** Everything else is still wiped, documents included, but edits that never reached the server have no other copy. They are marked with their owner (`OUTBOX_OWNER_STORAGE_KEY`). The same person signing in gets them flushed; anyone else signing in wipes them **before** the app is `authed`, so failure (2) above stays closed. A deliberate sign-out still wipes everything.
+
+The accepted cost: after a lapse, a queued document upload stays in IndexedDB until someone signs in. The app shows none of it while signed out, but DevTools on that device can read it. Dropping it would silently lose the only copy of a write the app had accepted.
+
 ## Consequences
 
 - A signed-out (or session-expired) device no longer retains another user's trip data or decrypted documents. Cross-session leakage on a shared device is closed for the wipe-on-sign-out case, and a stale outbox can't flush under a different session.

@@ -9,6 +9,13 @@ export const FRONTEND_URL = 'FRONTEND_URL';
 export const DEV_AUTH = 'DEV_AUTH';
 export const DOC_ENCRYPTION_KEY = 'DOC_ENCRYPTION_KEY';
 
+// Set only while rotating an at-rest key: the NEW value. It encrypts from then on, and the
+// plain var keeps decrypting until the boot-time re-encryption (`key-rotation/`) is done.
+// The new key goes in a new var, rather than the old one moving aside, so a rotation never
+// needs anyone to read the old value back out of the host.
+export const TOKEN_ENCRYPTION_KEY_NEXT = 'TOKEN_ENCRYPTION_KEY_NEXT';
+export const DOC_ENCRYPTION_KEY_NEXT = 'DOC_ENCRYPTION_KEY_NEXT';
+
 // Google Maps Platform server key (ADR-0108 §1): Places API (New) + (later) Routes,
 // held only by the backend proxy, never sent to the browser. Read via requireEnv at
 // call time so a dev/test box without the key still boots (the picker routes 500 if hit).
@@ -40,6 +47,12 @@ export const S3_BUCKET = 'S3_BUCKET';
 export const S3_ACCESS_KEY_ID = 'S3_ACCESS_KEY_ID';
 export const S3_SECRET_ACCESS_KEY = 'S3_SECRET_ACCESS_KEY';
 export const S3_REGION = 'S3_REGION';
+
+/** Stops the daily database backup (ADR-0244); any truthy value, read per tick. */
+export const DB_BACKUP_DISABLED = 'DB_BACKUP_DISABLED';
+/** Set by Railway. Part of every backup's key, so staging pointed at production's bucket by
+ *  mistake cannot overwrite production's backups. */
+export const RAILWAY_ENVIRONMENT_NAME = 'RAILWAY_ENVIRONMENT_NAME';
 
 /** The upstream planet archive an offline extract is cut from (ADR-0186 §3). Env-named
  *  rather than hard-coded because Protomaps state their build URLs may change and ask
