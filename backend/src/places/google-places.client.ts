@@ -57,6 +57,8 @@ const TEXT_SEARCH_FIELD_MASK = [
   'places.displayName',
   'places.formattedAddress',
   'places.location',
+  // The same tier as `displayName` and `location` here (checked 2026-12-31), so the country is free.
+  'places.addressComponents',
 ].join(',');
 
 /**
@@ -101,6 +103,10 @@ const TEXT_SEARCH_MAX_RESULTS = 8;
  *  component. */
 const GEOCODE_FIELD_MASK = ['id', 'displayName', 'location', 'addressComponents'].join(',');
 
+/** How large a destination is. Without `displayName` this bills at Essentials, the cheapest tier
+ *  that has these fields (checked 2026-12-31). */
+const EXTENT_FIELD_MASK = ['viewport', 'types'].join(',');
+
 /** Destination autocomplete is restricted to geo place types (ADR-0113 §1) so a
  *  city, region, or whole country resolves — never a business/POI. Kept ≤5 per the
  *  Places API (New) cap on `includedPrimaryTypes`. */
@@ -129,6 +135,20 @@ export interface GeocodedPlace {
   lng?: number;
 }
 
+/** How far a destination reaches, which its point alone does not say. */
+export interface PlaceExtent {
+  bounds?: GeoBounds;
+  isCountry: boolean;
+}
+
+interface AddressComponent {
+  shortText?: string;
+  longText?: string;
+  types?: string[];
+}
+const countryCodeOf = (components?: AddressComponent[]): string | undefined =>
+  components?.find((c) => c.types?.includes('country'))?.shortText;
+
 // Shapes of the Google responses we read — only the fields the mask requests.
 interface AutocompleteResponse {
   suggestions?: {
@@ -145,6 +165,7 @@ interface TextSearchResponse {
     displayName?: { text?: string };
     formattedAddress?: string;
     location?: { latitude?: number; longitude?: number };
+    addressComponents?: AddressComponent[];
   }[];
 }
 interface PlaceDetailsResponse {
@@ -152,7 +173,12 @@ interface PlaceDetailsResponse {
   displayName?: { text?: string };
   formattedAddress?: string;
   location?: { latitude?: number; longitude?: number };
-  addressComponents?: { shortText?: string; longText?: string; types?: string[] }[];
+  addressComponents?: AddressComponent[];
+  types?: string[];
+  viewport?: {
+    low?: { latitude?: number; longitude?: number };
+    high?: { latitude?: number; longitude?: number };
+  };
 }
 
 /**
@@ -259,6 +285,7 @@ export class GooglePlacesClient {
         secondaryText: p.formattedAddress,
         lat: p.location?.latitude,
         lng: p.location?.longitude,
+        countryCode: countryCodeOf(p.addressComponents),
       }));
   }
 
@@ -295,13 +322,34 @@ export class GooglePlacesClient {
     const body = await this.get<PlaceDetailsResponse>(url.toString(), {
       headers: { 'X-Goog-Api-Key': this.key(), 'X-Goog-FieldMask': GEOCODE_FIELD_MASK },
     });
-    const country = (body.addressComponents ?? []).find((c) => c.types?.includes('country'));
     return {
       googlePlaceId: body.id ?? googlePlaceId,
       name: body.displayName?.text ?? '',
-      countryCode: country?.shortText,
+      countryCode: countryCodeOf(body.addressComponents),
       lat: body.location?.latitude,
       lng: body.location?.longitude,
+    };
+  }
+
+  /** The area a destination covers, and whether it is a whole country. */
+  async extent(googlePlaceId: string): Promise<PlaceExtent> {
+    const url = `${PLACE_DETAILS_BASE}/${encodeURIComponent(googlePlaceId)}`;
+    const { viewport, types } = await this.get<PlaceDetailsResponse>(url, {
+      headers: { 'X-Goog-Api-Key': this.key(), 'X-Goog-FieldMask': EXTENT_FIELD_MASK },
+    });
+    // Google leaves out a coordinate that is exactly 0.
+    const { low, high } = viewport ?? {};
+    return {
+      isCountry: types?.includes('country') ?? false,
+      ...(low &&
+        high && {
+          bounds: {
+            south: low.latitude ?? 0,
+            west: low.longitude ?? 0,
+            north: high.latitude ?? 0,
+            east: high.longitude ?? 0,
+          },
+        }),
     };
   }
 

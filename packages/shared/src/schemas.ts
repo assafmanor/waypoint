@@ -298,6 +298,8 @@ export type SearchPlacesInput = z.infer<typeof searchPlacesSchema>;
 export const placeResultSchema = placePredictionSchema.extend({
   lat: z.number().optional(),
   lng: z.number().optional(),
+  /** ISO 3166-1 alpha-2, as in `DestinationResult`. */
+  countryCode: z.string().optional(),
 });
 export type PlaceResult = z.infer<typeof placeResultSchema>;
 

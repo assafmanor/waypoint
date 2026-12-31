@@ -39,7 +39,9 @@ describe('GooglePlacesClient (ADR-0113: Hebrew-first place names)', () => {
     const mask = (init.headers as Record<string, string>)['X-Goog-FieldMask'];
     // `places.`-prefixed, which is what this endpoint requires — and `location` is the
     // field that makes the whole SKU switch worth it.
-    expect(mask).toBe('places.id,places.displayName,places.formattedAddress,places.location');
+    expect(mask).toBe(
+      'places.id,places.displayName,places.formattedAddress,places.location,places.addressComponents',
+    );
     const body = JSON.parse(init.body as string);
     expect(body.textQuery).toBe('קפה');
     expect(body.languageCode).toBe('he');
@@ -150,7 +152,7 @@ describe('GooglePlacesClient (ADR-0113: Hebrew-first place names)', () => {
     // ADR-0108 §3: the mask is the single lever on what we are billed. `includedType` is a
     // request parameter, so a restricted search costs exactly what an unrestricted one does.
     expect((init.headers as Record<string, string>)['X-Goog-FieldMask']).toBe(
-      'places.id,places.displayName,places.formattedAddress,places.location',
+      'places.id,places.displayName,places.formattedAddress,places.location,places.addressComponents',
     );
   });
 
@@ -183,6 +185,19 @@ describe('GooglePlacesClient (ADR-0113: Hebrew-first place names)', () => {
     const url = mock.mock.calls[0][0] as string;
     expect(url).toContain('languageCode=he');
     expect(url).toContain('regionCode=IL');
+  });
+
+  it('extent reads the area and whether it is a country, at the cheapest tier', async () => {
+    const mock = stubFetch({
+      viewport: { low: { latitude: 41, longitude: 40 }, high: { latitude: 43.6, longitude: 46.7 } },
+      types: ['country', 'political'],
+    });
+    expect(await client.extent('g')).toEqual({
+      isCountry: true,
+      bounds: { south: 41, west: 40, north: 43.6, east: 46.7 },
+    });
+    const init = mock.mock.calls[0][1] as RequestInit;
+    expect((init.headers as Record<string, string>)['X-Goog-FieldMask']).toBe('viewport,types');
   });
 
   it('geocode carries the language params and reads the ISO country code + Hebrew name', async () => {

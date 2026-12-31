@@ -10,6 +10,7 @@ import type { EnrichmentScheduler } from '../../enrichment/enrichment.scheduler'
 import { EventsService } from '../../events/events.service';
 import { MaybeItemsService } from '../../maybe-items/maybe-items.service';
 import { NotesService } from '../../notes/notes.service';
+import { DestinationsService } from '../../places/destinations.service';
 import type { GooglePlacesClient } from '../../places/google-places.client';
 import { PlacesService } from '../../places/places.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -67,12 +68,14 @@ describe('changes that wait for approval (ADR-0245)', () => {
   const notes = new NotesService(prisma, changes);
   const tasks = new TasksService(prisma, changes);
   const bookings = new BookingsService(prisma, changes);
-  const places = new PlacesService(
-    prisma,
-    changes,
-    { textSearch } as unknown as GooglePlacesClient,
-    { schedule: () => {} } as unknown as EnrichmentScheduler,
-  );
+  const extent = async () => ({
+    isCountry: false,
+    bounds: { south: 35.5, west: 139.5, north: 35.9, east: 139.9 },
+  });
+  const google = { textSearch, extent } as unknown as GooglePlacesClient;
+  const places = new PlacesService(prisma, changes, google, {
+    schedule: () => {},
+  } as unknown as EnrichmentScheduler);
   const approvals = new ApprovalsService(
     prisma,
     changes,
@@ -93,7 +96,7 @@ describe('changes that wait for approval (ADR-0245)', () => {
   beforeEach(async () => {
     vi.stubEnv(ASSISTANT_ACCESS, 'bookings');
     storage = new ThrottlerStorageService();
-    const finder = new PlaceFinderService(prisma, places, storage);
+    const finder = new PlaceFinderService(prisma, places, new DestinationsService(google), storage);
     tools = new BookingToolsService(
       prisma,
       new WriteTripService(prisma),
@@ -106,6 +109,7 @@ describe('changes that wait for approval (ADR-0245)', () => {
         destination: 'Tokyo',
         destinationLat: TOKYO.lat,
         destinationLng: TOKYO.lng,
+        destinationGooglePlaceId: 'g-tokyo',
         timezone: 'Asia/Tokyo',
         startDate: new Date('2027-04-01'),
         endDate: new Date('2027-04-10'),
