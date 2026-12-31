@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, type Trip, type User } from '@prisma/client';
 import {
+  dueZone,
   ENTITY_TYPE,
   eventDisplayZones,
   MEMBERSHIP_ROLE,
@@ -9,6 +10,7 @@ import {
   type Booking,
   type EntityType,
   type Place,
+  type Task,
   type TripEvent,
   type UpdateLine,
   type UpdateMoment,
@@ -18,7 +20,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { TripRows, type Row } from '../../sync/trip-rows';
 import { toUserDto } from '../../trips/trips.mapper';
 import { UndoService } from '../undo/undo.service';
-import { toLines, type BurstLine, type LoggedChange } from './bursts';
+import { rowName, toLines, type BurstLine, type LoggedChange } from './bursts';
 
 type Tx = Prisma.TransactionClient;
 
@@ -92,15 +94,20 @@ export class UpdatesService {
         const current = await TripRows.read(tx, trip.id);
         const documents = await tx.document.findMany({
           where: { tripId: trip.id },
-          select: { id: true },
+          select: { id: true, title: true },
         });
-        const documentIds = new Set(documents.map(({ id }) => id));
+        const documentTitles = new Map(documents.map(({ id, title }) => [id, title]));
+        const byKey = loggedRows(rows);
         const names = await memberNames(tx, rows);
         const lines = toLines(logged.map(toLogged), {
           nowMs,
-          moments: momentsIn(trip, current, rows),
+          ...clocksIn(trip, current, rows, nowMs),
           exists: (type, id) =>
-            type === ENTITY_TYPE.DOCUMENT ? documentIds.has(id) : current.get(type, id) !== null,
+            type === ENTITY_TYPE.DOCUMENT ? documentTitles.has(id) : current.get(type, id) !== null,
+          nameOf: (type, id) => {
+            const row = current.get(type, id) ?? byKey.get(`${type}:${id}`);
+            return documentTitles.get(id) ?? (row ? rowName(row) || null : null);
+          },
           memberName: (id) => names.get(id) ?? '',
         });
 
@@ -177,7 +184,7 @@ const toLogged = (row: ChangeRow): LoggedChange => ({
  * The hour the screens print. A deleted flight's booking and airports are gone from the trip,
  * and without them its time would read on the destination's clock, so the logged rows fill in.
  */
-function momentsIn(trip: Trip, current: TripRows, rows: ChangeRow[]) {
+function clocksIn(trip: Trip, current: TripRows, rows: ChangeRow[], nowMs: number) {
   const byType = (type: EntityType): Row[] => {
     const known = new Map<string, Row>();
     for (const { entityType, entityId, before } of rows) {
@@ -193,7 +200,13 @@ function momentsIn(trip: Trip, current: TripRows, rows: ChangeRow[]) {
   const places = byType(ENTITY_TYPE.PLACE) as unknown as Place[];
   const crossings = tripZoneCrossings(events as unknown as TripEvent[], bookings, places);
 
-  return (event: Row): { start: UpdateMoment; end: UpdateMoment } => {
+  const due = (task: Row): UpdateMoment => {
+    const { dueAt, dueHasTime } = task as unknown as Task;
+    const clock = { nowMs, crossings, primaryZone: trip.timezone };
+    const at = moment(dueAt, '', dueZone(task as unknown as Task, clock));
+    return dueHasTime ? at : { ...at, time: null };
+  };
+  const moments = (event: Row): { start: UpdateMoment; end: UpdateMoment } => {
     const zones = eventDisplayZones(event as unknown as TripEvent, {
       bookings,
       places,
@@ -206,6 +219,17 @@ function momentsIn(trip: Trip, current: TripRows, rows: ChangeRow[]) {
       end: moment(event.endsAt, (event.endDate as string | null) ?? date, zones.end),
     };
   };
+  return { moments, due };
+}
+
+/** The last the log knew of each item, for naming one that is gone. */
+function loggedRows(rows: ChangeRow[]): Map<string, Row> {
+  const known = new Map<string, Row>();
+  for (const { entityType, entityId, before, after } of rows) {
+    const key = `${entityType}:${entityId}`;
+    known.set(key, { ...known.get(key), ...(before as Row | null), ...(after as Row | null) });
+  }
+  return known;
 }
 
 function moment(instant: unknown, date: string, timeZone: string): UpdateMoment {
@@ -222,9 +246,14 @@ function moment(instant: unknown, date: string, timeZone: string): UpdateMoment 
 }
 
 async function memberNames(tx: Tx, rows: ChangeRow[]): Promise<Map<string, string>> {
+  const field: Partial<Record<string, string>> = {
+    [ENTITY_TYPE.MEMBERSHIP]: 'userId',
+    [ENTITY_TYPE.TASK]: 'assigneeUserId',
+  };
   const ids = rows
-    .filter((row) => row.entityType === ENTITY_TYPE.MEMBERSHIP)
-    .map((row) => ((row.after ?? row.before) as Row | null)?.userId)
+    .flatMap(({ entityType, before, after }) =>
+      [before, after].map((row) => (row as Row | null)?.[field[entityType] ?? '']),
+    )
     .filter((id): id is string => typeof id === 'string');
   if (ids.length === 0) return new Map();
   const users = await tx.user.findMany({

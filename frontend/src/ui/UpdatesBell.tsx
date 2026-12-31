@@ -1,4 +1,5 @@
-// The way to the updates page, first in the trip header (ADR-0245). A NUMBER is only what waits
+// The way to the updates page, in the trip header and on My trips (ADR-0245). Inside a trip the
+// dot is about that trip only, or it would send people looking for a change that is not there. A NUMBER is only what waits
 // for this person's yes; anything new to read is a dot, never a count to work off.
 import { assistantCopy } from '../i18n/he-assistant';
 import { useUpdates } from '../state/updates';
@@ -7,8 +8,9 @@ import './updates-bell.css';
 
 const MAX_COUNT = 9;
 
-export function UpdatesBell({ onOpen }: { onOpen: () => void }) {
-  const { waiting, hasNew } = useUpdates();
+export function UpdatesBell({ tripId, onOpen }: { tripId?: string; onOpen: () => void }) {
+  const { waiting, hasNew: hasNewIn } = useUpdates();
+  const hasNew = hasNewIn(tripId);
   return (
     <button
       type="button"
