@@ -49,7 +49,7 @@ describe('/mcp', () => {
     const connect = (userId: string, permissions = ['read']) =>
       vi
         .spyOn(AssistantAuthGuard.prototype, 'canActivate')
-        .mockImplementation((context: ExecutionContext) => {
+        .mockImplementation(async (context: ExecutionContext) => {
           context.switchToHttp().getRequest().assistantConnection = {
             id: 'c',
             name: 'Testbot',
