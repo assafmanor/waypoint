@@ -64,7 +64,9 @@ export function showValue(
   if (field.format === 'date' && isCalendarDay(value)) {
     return { text: formatDayDate(value), clock: false };
   }
-  const words = (copy.values as Record<string, Record<string, string>>)[field.field];
+  const words = (
+    { ...copy.values, category: t.iconPicker.categories } as Record<string, Record<string, string>>
+  )[field.field];
   return { text: words?.[value] ?? value, clock: false };
 }
 

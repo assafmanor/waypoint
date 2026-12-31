@@ -53,6 +53,19 @@ const HOTEL = {
   ],
 } as unknown as ApprovalItem;
 
+const PLAN = {
+  entityType: 'event',
+  entityId: 'e1',
+  action: 'update',
+  title: 'ארוחת ערב',
+  startZone: 'Asia/Tokyo',
+  endZone: 'Asia/Tokyo',
+  fields: [
+    { field: 'status', before: null, after: 'skipped' },
+    { field: 'category', before: 'other', after: 'food' },
+  ],
+} as unknown as ApprovalItem;
+
 const view = (over: Partial<ApprovalView> = {}): ApprovalView =>
   approvalViewSchema.parse({
     id: 'a1',
@@ -103,6 +116,15 @@ describe('a waiting change', () => {
     expect(text()).toContain('צ׳ק-אין · יום ג׳, 6 באפר׳');
     expect(text()).toContain('ביקשתם דרך Claude היום ב-');
     expect(text()).toContain('יפן 2027');
+  });
+
+  it('says what a large edit does to a flexible plan in words', async () => {
+    fetchApproval.mockResolvedValue(view({ items: [PLAN, { ...PLAN, entityId: 'e2' }] }));
+    render(page());
+    await screen.findByText(copy.ask.many(2));
+    expect(screen.getAllByText('דילגנו')).toHaveLength(2);
+    expect(screen.getAllByText('אוכל')).toHaveLength(2);
+    expect(text()).not.toContain('skipped');
   });
 
   it('approves only on a press, and shows the answer the server gives', async () => {
@@ -204,6 +226,16 @@ describe('a request that cannot be approved', () => {
     expect(screen.getByText('15:00')).toBeTruthy();
     expect(screen.getByText('18:00')).toBeTruthy();
     expect(text()).toContain('נועם');
+  });
+
+  it('leaves out what was asked for when an outdated request was to delete', async () => {
+    const changedSince = { by: 'נועם', at: '2026-12-31T11:40:00.000Z', deleted: false };
+    const fields = [{ ...HOTEL.fields[0], after: null, now: '2027-04-06T07:30:00.000Z' }];
+    const items = [{ ...HOTEL, action: 'delete' as const, fields, changedSince }];
+    fetchApproval.mockResolvedValue(view({ status: 'stale', items }));
+    render(page());
+    await screen.findByText('16:30');
+    expect(text()).not.toContain(copy.staleAfter);
   });
 
   it('tells the wrong person nothing about the trip or whose request it is', async () => {

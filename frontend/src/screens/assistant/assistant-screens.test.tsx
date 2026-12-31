@@ -252,7 +252,7 @@ describe('the trip admin’s switches', () => {
     const { unmount } = render(wrapNav(<TripAssistantSettings isAdmin />));
     expect(document.body.textContent).toContain(copy.trip.blockedWaiting);
     unmount();
-    access = 'plans';
+    access = 'read';
     render(wrapNav(<TripAssistantSettings isAdmin />));
     expect(document.body.textContent).toContain(copy.trip.blocked);
     expect(document.body.textContent).not.toContain(copy.trip.blockedWaiting);

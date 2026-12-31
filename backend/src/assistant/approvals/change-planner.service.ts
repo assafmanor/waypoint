@@ -419,7 +419,8 @@ export class ChangePlannerService {
     return ids;
   }
 
-  private async place(draft: Draft, input: PlaceInput, anywhere: boolean): Promise<Place> {
+  /** The place as it will be, saved or not. */
+  async place(draft: Draft, input: PlaceInput, anywhere: boolean): Promise<Place> {
     const { trip, userId, found } = draft;
     const asked = input.choice ?? input.name.toLocaleLowerCase();
     const known = found.get(asked);

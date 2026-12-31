@@ -8,6 +8,7 @@ import { AppModule } from '../../app.module';
 import { signAccessToken } from '../../auth/token.util';
 import {
   ASSISTANT_ACCESS,
+  ASSISTANT_FREE_EDITS,
   ASSISTANT_PLACE_LOOKUPS_PER_DAY,
   DEV_AUTH,
   GOOGLE_OAUTH_REDIRECT_URI,
@@ -110,6 +111,8 @@ beforeEach(async () => {
   vi.stubEnv(DEV_AUTH, '');
   vi.stubEnv(GOOGLE_OAUTH_REDIRECT_URI, `${origin}/auth/google/callback`);
   vi.stubEnv(ASSISTANT_PLACE_LOOKUPS_PER_DAY, '1000000');
+  // Out of the way, so that each tool meets its own rules. The attack on it is below.
+  vi.stubEnv(ASSISTANT_FREE_EDITS, '1000000');
   await seed();
 });
 afterEach(async () => {
@@ -448,6 +451,18 @@ describe('an assistant that aims every tool at everything', () => {
     },
     120_000,
   );
+
+  it('holds every edit of flexible plans too, once it has made enough of them', async () => {
+    vi.stubEnv(ASSISTANT_FREE_EDITS, '1');
+    const { broken, asked } = await attack(['plans']);
+    expect(broken).toEqual([]);
+    const single = ['change_trip', 'create_trip', 'pin_place', 'undo'];
+    const assistant = await connect({ permissions: ['plans'] });
+    const edits = (await assistant.tools()).filter(({ annotations }) => !annotations?.readOnlyHint);
+    // A new tool that edits plans has to be held as well, or named here with a reason: these
+    // four change one thing that no list can multiply.
+    expect([...asked, ...single].sort()).toEqual(edits.map(({ name }) => name).sort());
+  }, 120_000);
 });
 
 const switchTrip = async (assistantsAllowed: boolean): Promise<void> => {

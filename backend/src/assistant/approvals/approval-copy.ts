@@ -7,6 +7,7 @@ import {
   type ApprovalField,
   type ApprovalItem,
   type BookingType,
+  type EventCategory,
 } from '@waypoint/shared';
 
 /** What stands where a value may not reach the assistant, whose app draws this box. */
@@ -49,6 +50,28 @@ const FIELD: Record<string, string> = {
   body: 'תוכן',
   url: 'קישור',
   dueAt: 'תאריך יעד',
+  category: 'קטגוריה',
+  status: 'מצב',
+  important: 'חשוב',
+  assignee: 'באחריות',
+  host: 'שייך ל',
+};
+const CATEGORY: Record<EventCategory, string> = {
+  transport: 'תחבורה',
+  food: 'אוכל',
+  lodging: 'לינה',
+  sightseeing: 'אתרים',
+  nature: 'טבע',
+  activity: 'פעילות',
+  shopping: 'קניות',
+  services: 'מעשי',
+  other: 'כללי',
+};
+const WORDS: Record<string, Record<string, string>> = {
+  category: CATEGORY,
+  status: { planned: 'מתוכנן', open: 'פתוח', done: 'בוצע', skipped: 'דילגנו' },
+  important: { yes: 'כן' },
+  assignee: { me: 'אני' },
 };
 const ACTION: Record<string, string> = { create: 'חדש', delete: 'יימחק' };
 
@@ -83,6 +106,7 @@ export function itemLines(item: ApprovalItem, { clean, showSecrets }: BoxOptions
     // The new code came from the assistant, so showing it back tells it nothing.
     if (field.field === 'confirmationCode') return side === 'after' || showSecrets ? raw : HIDDEN;
     if (field.field === 'type') return TYPE[raw as BookingType] ?? raw;
+    if (WORDS[field.field]?.[raw]) return WORDS[field.field][raw];
     if (field.field === 'kind') return raw === 'hard' ? 'קשיח' : 'גמיש';
     const zone = END_FIELDS.has(field.field) ? item.endZone : item.startZone;
     if (field.format === 'instant') return dayAndClock(raw, zone);

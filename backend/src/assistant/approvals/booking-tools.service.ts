@@ -148,7 +148,8 @@ export class BookingToolsService implements AssistantToolSource {
         title: 'Check what is waiting for approval',
         description:
           'Says what became of the changes you asked for in the last day: approved, declined or still waiting. Use it when the person says they answered on the Travelive page.',
-        permission: 'bookings',
+        // A large edit waits too, and that takes no bookings permission.
+        permission: 'plans',
         readOnly: true,
         input: z.object({}),
         run: (caller) => this.recent(caller),
@@ -193,7 +194,7 @@ export class BookingToolsService implements AssistantToolSource {
   }
 }
 
-function waitingAnswer(
+export function waitingAnswer(
   { id, expiresAt, items }: ApprovalView,
   trip: WriteTrip,
 ): Record<string, unknown> {
@@ -208,7 +209,7 @@ function waitingAnswer(
   };
 }
 
-async function eachOf<T>(
+export async function eachOf<T>(
   items: T[],
   label: (item: T) => Record<string, unknown>,
   work: (item: T) => Promise<void>,

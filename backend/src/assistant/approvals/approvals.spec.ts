@@ -85,6 +85,7 @@ describe('changes that wait for approval (ADR-0245)', () => {
     notes,
     tasks,
     places,
+    undefined as never, // runs large edits, which have their own spec
   );
   const box = new ApprovalBoxService(prisma, approvals);
 

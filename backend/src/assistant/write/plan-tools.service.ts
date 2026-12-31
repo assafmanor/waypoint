@@ -31,7 +31,7 @@ import { assertNothingHidden, WriteTripService, type WriteTrip } from './write-t
 const PLACE_RULE =
   'Give the place whenever there is one, so it gets a map pin. If placeOptions come back, ask the person which one and call again for that item alone. Tell them which place was pinned.';
 
-const newEventInput = z.object({
+export const newEventInput = z.object({
   title: titleInput
     .optional()
     .describe("Needed unless ideaId is given, which brings the idea's own title."),
@@ -42,7 +42,7 @@ const newEventInput = z.object({
   place: placeInputSchema.optional(),
   ideaId: idInput.optional().describe('Schedules this idea, which then leaves the ideas list.'),
 });
-const eventChangeInput = z.object({
+export const eventChangeInput = z.object({
   eventId: idInput,
   title: titleInput.optional(),
   date: dateInput.optional(),
@@ -52,7 +52,7 @@ const eventChangeInput = z.object({
   place: placeInputSchema.optional(),
   status: z.enum(['planned', 'done', 'skipped']).optional(),
 });
-const newIdeaInput = z.object({
+export const newIdeaInput = z.object({
   title: titleInput,
   category: categoryInput.optional(),
   place: placeInputSchema.optional(),
@@ -196,7 +196,7 @@ export class PlanToolsService implements AssistantToolSource {
     }
   }
 
-  private async openIdea(trip: WriteTrip, ideaId: string) {
+  async openIdea(trip: WriteTrip, ideaId: string) {
     const idea = await this.prisma.maybeItem.findFirst({ where: { id: ideaId, tripId: trip.id } });
     if (!idea) throw new ToolProblem('There is no such idea in this trip.');
     if (idea.consumed) throw new ToolProblem('This idea is already in the plan.');
@@ -220,33 +220,27 @@ export class PlanToolsService implements AssistantToolSource {
     await this.ideas.consume(trip.id, ideaId, userId);
   }
 
-  private async changeEvent(
-    trip: WriteTrip,
-    userId: string,
-    change: z.output<typeof eventChangeInput>,
-  ): Promise<Record<string, unknown>> {
+  /** The plan a change is for, once everything that needs no place lookup has been checked:
+   *  a lookup costs money. */
+  changeable(trip: WriteTrip, change: z.output<typeof eventChangeInput>): TripEvent {
     const event = trip.evidence.events.find(({ id }) => id === change.eventId);
     if (!event) throw new ToolProblem('There is no such plan in this trip.');
-    // Before the place lookup, which costs money.
     if (event.kind === EVENT_KIND.HARD || event.bookingId) throw new ToolProblem(BOOKING_PROBLEM);
     assertNothingHidden(trip, event.title, change.title);
     if (change.date) assertInTrip(trip, change.date);
     // Checked with the old place first, so bad times are refused before a lookup too.
     changedEventTimes(event, change, event.placeId, trip.evidence);
+    return event;
+  }
 
+  private async changeEvent(
+    trip: WriteTrip,
+    userId: string,
+    change: z.output<typeof eventChangeInput>,
+  ): Promise<Record<string, unknown>> {
+    const event = this.changeable(trip, change);
     const found = change.place && (await this.finder.find(trip, userId, change.place));
-    const moves = change.date || change.startTime || change.endTime || found;
-    const patch: UpdateEventInput = {
-      title: change.title,
-      category: change.category,
-      status: change.status,
-      placeId: found?.place.id,
-      ...(moves &&
-        changedEventTimes(event, change, found?.place.id ?? event.placeId, trip.evidence)),
-    };
-    if (Object.values(patch).every((value) => value === undefined)) {
-      throw new ToolProblem('Nothing to change was given.');
-    }
+    const patch = eventPatch(trip, event, change, found?.place.id);
     // Checked, not taken: its output carries a default `source` that would rewrite where the
     // plan came from.
     updateEventSchema.parse(patch);
@@ -287,6 +281,27 @@ export class PlanToolsService implements AssistantToolSource {
       ...describePlace(trip, found),
     };
   }
+}
+
+/** What a change writes. `trip.evidence` has to know the new place by now. */
+export function eventPatch(
+  trip: WriteTrip,
+  event: TripEvent,
+  change: z.output<typeof eventChangeInput>,
+  placeId: string | undefined,
+): UpdateEventInput {
+  const moves = change.date || change.startTime || change.endTime || placeId;
+  const patch: UpdateEventInput = {
+    title: change.title,
+    category: change.category,
+    status: change.status,
+    placeId,
+    ...(moves && changedEventTimes(event, change, placeId ?? event.placeId, trip.evidence)),
+  };
+  if (Object.values(patch).every((value) => value === undefined)) {
+    throw new ToolProblem('Nothing to change was given.');
+  }
+  return patch;
 }
 
 export function describePlace(

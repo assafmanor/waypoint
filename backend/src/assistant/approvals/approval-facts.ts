@@ -76,12 +76,15 @@ function factsOf(subject: Subject | undefined, evidence: ZoneEvidence): Facts {
     add('body', task.body);
     if (task.dueHasTime) add('dueAt', task.dueAt, { format: 'instant', zone: zones.start });
     else add('dueAt', task.dueAt && dayIn(task.dueAt, zones.start), { format: 'date' });
+    if (task.important) add('important', 'yes');
+    add('status', task.status);
     return facts;
   }
   if (subject.type === 'maybeItem') {
     add('title', subject.idea.title);
     place('placeId', subject.idea.placeId);
     add('date', subject.idea.targetDate, { format: 'date' });
+    add('category', subject.idea.category);
     return facts;
   }
 
@@ -95,6 +98,8 @@ function factsOf(subject: Subject | undefined, evidence: ZoneEvidence): Facts {
   } else {
     add('title', subject.event.title);
     place('placeId', subject.event.placeId);
+    add('category', subject.event.category);
+    add('status', subject.event.status);
   }
   const { event } = subject;
   if (event) {
@@ -157,8 +162,8 @@ export function describeChange(
   const fields: ApprovalField[] = [];
   for (const field of new Set([...was.keys(), ...will.keys()])) {
     const [from, to] = [was.get(field), will.get(field)];
-    // Said by the heading already.
-    if (action !== CHANGE_ACTION.UPDATE && (field === 'title' || field === 'kind')) continue;
+    // Said by the heading already, or news only when it changes.
+    if (action !== CHANGE_ACTION.UPDATE && ['title', 'kind', 'status'].includes(field)) continue;
     const same = from?.value === to?.value && from?.format === to?.format;
     if (same && !always.includes(field)) continue;
     const moved = Boolean(from?.zone && to?.zone && from.zone !== to.zone);

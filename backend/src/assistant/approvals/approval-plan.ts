@@ -1,5 +1,6 @@
 import type {
   ApprovalItem,
+  AssistantPermission,
   CreateBookingInput,
   UpdateBookingInput,
   UpdateEventInput,
@@ -39,8 +40,22 @@ export interface PlannedChange {
   items: PlannedItem[];
 }
 
+/** A large edit to flexible plans: the call itself waits, and the yes runs it as it stands here.
+ *  Every place in it is named by its id or by a `NewPlace` ref. */
+export interface HeldCall {
+  tool: string;
+  input: Record<string, unknown>;
+}
+
 /** `PendingApproval.operations`. Written and read only here, so it is not parsed. */
 export interface StoredPlan extends PlannedChange {
   /** What the assistant sent. The same request sent again finds the row already waiting. */
   asked: unknown;
+  /** Set for a large edit, which then has no `steps`. */
+  call?: HeldCall;
 }
+
+/** The switch a request needs. A large edit has no booking in it, and the booking lock still
+ *  stands when it runs. */
+export const accessNeeded = (operations: unknown): AssistantPermission =>
+  (operations as StoredPlan).call ? 'plans' : 'bookings';

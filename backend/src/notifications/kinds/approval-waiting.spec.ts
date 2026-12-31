@@ -12,6 +12,7 @@ interface Row {
   id: string;
   userId?: string;
   askedAgo: number;
+  largeEdit?: boolean;
 }
 
 function input(
@@ -25,13 +26,14 @@ function input(
         queries.push(where);
         return Promise.resolve(
           rows
-            .map(({ id, userId = 'dana', askedAgo }) => ({
+            .map(({ id, userId = 'dana', askedAgo, largeEdit }) => ({
               id,
               userId,
               tripId: 'jp',
               createdAt: new Date(NOW - askedAgo),
               expiresAt: new Date(NOW - askedAgo + 24 * HOUR),
               trip: { name: 'יפן 2027' },
+              operations: largeEdit ? { call: {} } : {},
             }))
             .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
         );
@@ -75,11 +77,17 @@ afterEach(() => {
 });
 
 describe('approval.waiting', () => {
-  it('asks the database nothing while assistants cannot change bookings', async () => {
-    process.env[ASSISTANT_ACCESS] = 'plans';
+  it('asks the database nothing while assistants cannot change anything', async () => {
+    process.env[ASSISTANT_ACCESS] = 'read';
     const { due, queries } = input([{ id: 'a', askedAgo: HOUR }]);
     expect(await approvalWaitingKind.due(due)).toEqual([]);
     expect(queries).toEqual([]);
+  });
+
+  it('speaks only of large edits while assistants cannot change bookings', async () => {
+    process.env[ASSISTANT_ACCESS] = 'plans';
+    expect(await run([{ id: 'a', askedAgo: HOUR }])).toEqual([]);
+    expect(await run([{ id: 'a', askedAgo: HOUR, largeEdit: true }])).toHaveLength(1);
   });
 
   it('waits for the assistant’s own box to be answered first', async () => {

@@ -57,6 +57,11 @@ export const ASSISTANT_ACCESS = 'ASSISTANT_ACCESS';
 export const ASSISTANT_PLACE_LOOKUPS_PER_DAY = 'ASSISTANT_PLACE_LOOKUPS_PER_DAY';
 export const DEFAULT_ASSISTANT_PLACE_LOOKUPS_PER_DAY = 30;
 
+/** How many flexible items an assistant may add or change in a trip within a few minutes before
+ *  the person has to approve the rest (ADR-0245). */
+export const ASSISTANT_FREE_EDITS = 'ASSISTANT_FREE_EDITS';
+export const DEFAULT_ASSISTANT_FREE_EDITS = 5;
+
 /** How many requests one person's assistants may make together (ADR-0245). One question is a
  *  handful: the assistant also asks what tools there are. */
 export const ASSISTANT_LIMIT_PER_MIN = 'ASSISTANT_LIMIT_PER_MIN';

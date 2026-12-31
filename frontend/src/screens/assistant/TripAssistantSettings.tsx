@@ -57,7 +57,7 @@ export function TripAssistantSettings({ isAdmin }: { isAdmin: boolean }) {
             <Icon name="lock" />
             <span>
               {allowed ? copy.peer : copy.blocked}
-              {!allowed && assistantMay(me, 'bookings') && ` ${copy.blockedWaiting}`}
+              {!allowed && assistantMay(me, 'plans') && ` ${copy.blockedWaiting}`}
             </span>
           </div>
         )}
