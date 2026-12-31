@@ -25,6 +25,7 @@ import {
   ERROR_CODE,
   MAX_AVATAR_SIZE_BYTES,
   meSchema,
+  SIGN_IN_RETURN_PATTERN,
   updateMeSchema,
   type AccessTokenResponse,
   type Me,
@@ -64,6 +65,10 @@ interface AvatarResponse {
 const AVATAR_CACHE_TTL_SECONDS = 60 * 60 * 24 * 365;
 
 const OAUTH_COOKIE = 'wp_oauth';
+/** The page to come back to, apart from `OAUTH_COOKIE` because it must outlive it: when the
+ *  installed app and the browser both get Google's answer, the second one finds the transaction
+ *  spent, and is often the window the person is looking at (ADR-0245). */
+const RETURN_COOKIE = 'wp_return';
 const REFRESH_COOKIE = 'wp_refresh';
 const OAUTH_COOKIE_TTL_MS = 10 * 60 * 1000;
 const REFRESH_COOKIE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -86,9 +91,18 @@ export class AuthController {
 
   @Get('google')
   @Public()
-  beginGoogleAuth(@Res() res: CookieResponse): void {
+  beginGoogleAuth(@Res() res: CookieResponse, @Query('returnTo') returnTo?: string): void {
     const { url, state, codeVerifier } = this.auth.beginGoogleAuth();
     this.setOAuthCookie(res, state, codeVerifier);
+    if (typeof returnTo === 'string' && SIGN_IN_RETURN_PATTERN.test(returnTo)) {
+      res.cookie(RETURN_COOKIE, returnTo, {
+        ...baseCookieOptions(),
+        path: '/auth',
+        maxAge: OAUTH_COOKIE_TTL_MS,
+      });
+    } else {
+      res.clearCookie(RETURN_COOKIE, { path: '/auth' });
+    }
     res.redirect(url);
   }
 
@@ -102,6 +116,10 @@ export class AuthController {
     @Res() res: CookieResponse,
   ): Promise<void> {
     const cookies = parseCookieHeader(req.headers.cookie);
+    const returnTo = cookies[RETURN_COOKIE] ?? '';
+    const home = SIGN_IN_RETURN_PATTERN.test(returnTo)
+      ? new URL(returnTo, frontendUrl()).href
+      : frontendUrl();
     const transaction = cookies[OAUTH_COOKIE]
       ? (JSON.parse(cookies[OAUTH_COOKIE]) as { state: string; codeVerifier: string })
       : undefined;
@@ -109,7 +127,7 @@ export class AuthController {
       // User cancelled consent (error=access_denied) or the callback is otherwise
       // unusable (expired/replayed) — send them home instead of a raw 401 JSON body.
       res.clearCookie(OAUTH_COOKIE, { path: '/auth' });
-      res.redirect(frontendUrl());
+      res.redirect(home);
       return;
     }
 
@@ -131,7 +149,7 @@ export class AuthController {
     } catch (err) {
       this.logger.warn(`Google callback could not be completed: ${(err as Error).message}`);
       res.clearCookie(OAUTH_COOKIE, { path: '/auth' });
-      res.redirect(frontendUrl());
+      res.redirect(home);
       return;
     }
     if (!result) {
@@ -149,7 +167,7 @@ export class AuthController {
       path: '/',
       maxAge: REFRESH_COOKIE_TTL_MS,
     });
-    res.redirect(frontendUrl());
+    res.redirect(home);
   }
 
   @Post('refresh')

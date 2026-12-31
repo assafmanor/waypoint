@@ -51,16 +51,16 @@ describe('PdfBrowserService concurrency', () => {
     const previous = { ...process.env };
     process.env[PDF_RENDER_CONCURRENCY] = '1';
     process.env[PDF_RENDER_TIMEOUT_MS] = '50';
-    // A launch that never resolves holds the one slot, so the second caller queues.
+    // A launch that never resolves holds the one slot, so the other caller queues. Which of
+    // the two that is depends on whose QR code is drawn first, so the race asks for either.
     const service = withStubbedBrowser(new Promise(() => undefined));
+    const renders = [1, 2].map(() => service.render(NINE_DAY_REFERENCE_TRIP, URL_UNDER_TEST));
 
-    const first = service.render(NINE_DAY_REFERENCE_TRIP, URL_UNDER_TEST);
-    await expect(service.render(NINE_DAY_REFERENCE_TRIP, URL_UNDER_TEST)).rejects.toBeInstanceOf(
-      ServiceUnavailableException,
-    );
-
-    void first.catch(() => undefined);
-    process.env = previous;
+    try {
+      await expect(Promise.race(renders)).rejects.toBeInstanceOf(ServiceUnavailableException);
+    } finally {
+      process.env = previous;
+    }
   });
 
   /**
