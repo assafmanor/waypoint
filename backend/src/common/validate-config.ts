@@ -1,4 +1,6 @@
+import { assistantAccessSchema } from '@waypoint/shared';
 import {
+  ASSISTANT_ACCESS,
   DOC_ENCRYPTION_KEY,
   DOC_ENCRYPTION_KEY_NEXT,
   FRONTEND_URL,
@@ -120,6 +122,11 @@ export function validateConfig(env: NodeJS.ProcessEnv = process.env): void {
         `(a www./apex split here silently signs everyone out — pick one host for both, ` +
         `and for the Google Cloud console's redirect URI)`,
     );
+  }
+
+  const access = env[ASSISTANT_ACCESS];
+  if (access && !assistantAccessSchema.safeParse(access).success) {
+    problems.push(`${ASSISTANT_ACCESS} must be one of ${assistantAccessSchema.options.join(', ')}`);
   }
 
   validateVapid(env, problems, isProd);

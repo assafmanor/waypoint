@@ -131,6 +131,10 @@ import { memberCluster } from './lib/member-cluster';
 import { useNarrowScreen } from './lib/useMediaQuery';
 const UserSettings = lazyRoute(() => import('./screens/UserSettings'));
 const UserPicture = lazyRoute(() => import('./screens/UserPicture'));
+const ConnectedAssistants = lazyRoute(() => import('./screens/assistant/ConnectedAssistants'));
+const ConnectAssistant = lazyRoute(() => import('./screens/assistant/ConnectAssistant'));
+const AssistantPermission = lazyRoute(() => import('./screens/assistant/AssistantPermission'));
+const AssistantApproval = lazyRoute(() => import('./screens/assistant/AssistantApproval'));
 
 // Small tail added past the transition's own duration before disarming the
 // mode-switch class, so we never clear it a frame early (which would snap the
@@ -944,6 +948,12 @@ function AppRoutes() {
               they must be reachable with no trip at all. */}
             <Route path="settings" element={<UserSettings />} />
             <Route path="settings/picture" element={<UserPicture />} />
+            <Route path="settings/assistants" element={<ConnectedAssistants />} />
+            <Route path="settings/assistants/connect" element={<ConnectAssistant />} />
+            {/* Opened from outside the app, so a signed-out person comes through `AuthGate`,
+              which remembers the PATH and drops the query (ADR-0245). The id stays in the path. */}
+            <Route path="assistant/permission/:requestId" element={<AssistantPermission />} />
+            <Route path="assistant/approve/:approvalId" element={<AssistantApproval />} />
             <Route path="*" element={<RootSurface />} />
           </Route>
         </Routes>

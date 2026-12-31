@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { Change, ChangeAction } from '@waypoint/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { AssistantLock } from './assistant-lock';
 import { toChangeDto } from './change.mapper';
 import { SyncGateway } from './sync.gateway';
 
@@ -104,6 +105,9 @@ async function latestTripSeq(tx: Prisma.TransactionClient, tripId: string): Prom
 /**
  * The single choke point for data-plane mutations (ADR-0019): entity write + Change
  * insert commit in one transaction, and the WS broadcast fires only after commit.
+ *
+ * It is also where an assistant is held to the booking lock (`assistant-lock.ts`, ADR-0245):
+ * every write passes here, so a mistake in an assistant tool cannot get around it.
  */
 @Injectable()
 export class ChangeService {
@@ -113,10 +117,12 @@ export class ChangeService {
   ) {}
 
   async mutate<T>(input: MutateInput<T>): Promise<MutateResult<T>> {
-    const [entity, changeRow, prevSeq] = await this.prisma.$transaction(async (tx) => {
+    const [entity, changeRow, prevSeq, lock] = await this.prisma.$transaction(async (tx) => {
       await lockTrip(tx, input.tripId);
+      const lock = await AssistantLock.open(tx, input.tripId, input.actorUserId);
       const prevSeq = await latestTripSeq(tx, input.tripId);
       const entity = await input.apply(tx);
+      await lock?.verify([input]);
       const after = typeof input.after === 'function' ? input.after(entity) : input.after;
       const changeRow = await tx.change.create({
         data: {
@@ -127,12 +133,14 @@ export class ChangeService {
           action: input.action,
           before: input.before as Prisma.InputJsonValue | undefined,
           after: after as Prisma.InputJsonValue | undefined,
+          assistantRequestId: await lock?.recordRequest(),
         },
       });
-      return [entity, changeRow, prevSeq] as const;
+      return [entity, changeRow, prevSeq, lock] as const;
     });
 
-    const change = toChangeDto(changeRow);
+    lock?.settle();
+    const change = toChangeDto(changeRow, lock?.assistant.assistantName);
     this.gateway.broadcast(input.tripId, change, prevSeq.toString());
     return { entity, change };
   }
@@ -144,10 +152,13 @@ export class ChangeService {
    * entities — e.g. auto-creating an Event alongside its Booking (ADR-0047 §1).
    */
   async mutateMany<T>(input: MutateManyInput<T>): Promise<MutateManyResult<T>> {
-    const [entity, changeRows, firstPrevSeq] = await this.prisma.$transaction(async (tx) => {
+    const [entity, changeRows, firstPrevSeq, lock] = await this.prisma.$transaction(async (tx) => {
       await lockTrip(tx, input.tripId);
+      const lock = await AssistantLock.open(tx, input.tripId, input.actorUserId);
       const firstPrevSeq = await latestTripSeq(tx, input.tripId);
       const { entity, ops } = await input.apply(tx);
+      await lock?.verify(ops);
+      const assistantRequestId = ops.length > 0 ? await lock?.recordRequest() : undefined;
       const changeRows = [];
       for (const op of ops) {
         changeRows.push(
@@ -160,14 +171,16 @@ export class ChangeService {
               action: op.action,
               before: op.before as Prisma.InputJsonValue | undefined,
               after: op.after as Prisma.InputJsonValue | undefined,
+              assistantRequestId,
             },
           }),
         );
       }
-      return [entity, changeRows, firstPrevSeq] as const;
+      return [entity, changeRows, firstPrevSeq, lock] as const;
     });
 
-    const changes = changeRows.map(toChangeDto);
+    lock?.settle();
+    const changes = changeRows.map((row) => toChangeDto(row, lock?.assistant.assistantName));
     // Each op's predecessor is the op broadcast just before it — these rows were inserted
     // in array order under the trip lock, so within one `mutateMany` they ARE contiguous.
     let prevSeq = firstPrevSeq.toString();

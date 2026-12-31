@@ -1,7 +1,8 @@
 import type { Change as PrismaChange } from '@prisma/client';
 import type { Change as SharedChange } from '@waypoint/shared';
 
-export const toChangeDto = (c: PrismaChange): SharedChange => ({
+/** `assistantName` comes from the caller because the row holds only the request's id. */
+export const toChangeDto = (c: PrismaChange, assistantName?: string): SharedChange => ({
   id: c.id,
   seq: c.seq.toString(), // BigInt serialized as string (ADR-0019)
   tripId: c.tripId,
@@ -14,4 +15,8 @@ export const toChangeDto = (c: PrismaChange): SharedChange => ({
   before: (c.before as Record<string, unknown> | null) ?? undefined,
   after: (c.after as Record<string, unknown> | null) ?? undefined,
   createdAt: c.createdAt.toISOString(),
+  assistant:
+    c.assistantRequestId && assistantName !== undefined
+      ? { requestId: c.assistantRequestId, name: assistantName }
+      : undefined,
 });
