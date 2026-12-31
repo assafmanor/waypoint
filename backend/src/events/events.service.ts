@@ -197,7 +197,7 @@ export class EventsService {
     status: EventStatus,
     edge: EventEdge = 'start',
   ): Promise<TripEvent> {
-    await this.requireEvent(tripId, eventId);
+    const before = await this.requireEvent(tripId, eventId);
     const column = edge === 'end' ? { endStatus: status } : { status };
     const { entity } = await this.changes.mutate({
       tripId,
@@ -205,6 +205,7 @@ export class EventsService {
       entityType: ENTITY_TYPE.EVENT,
       entityId: eventId,
       action: 'status',
+      before: toEventDto(before),
       after: toEventChangePayload,
       apply: (tx) =>
         tx.event.update({ where: { id: eventId }, data: { ...column, updatedBy: actorUserId } }),

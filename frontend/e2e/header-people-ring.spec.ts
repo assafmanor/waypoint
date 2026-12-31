@@ -2,8 +2,7 @@
 //
 // `.hdr-top` clips (its `overflow` is what makes the condense collapse), and the stack
 // sits at the clipped edge. Your "this is you" ring is a box-shadow, so it paints OUTSIDE
-// the avatar's box and the row shaved it. It only ever showed on a SOLO trip: with
-// co-members the outer circle is a plain one with no shadow to lose.
+// the avatar's box and the row shaved it.
 //
 // jsdom is blind to this twice over — no CSS, and every rect zero — so the assertion is
 // geometry against the clipper's own box, the one thing only a browser knows.
@@ -21,14 +20,13 @@ async function ringSpread(page: Page): Promise<number> {
   });
 }
 
-test('a solo trip draws your whole ring inside the row that clips it', async ({ page }) => {
+test('the header draws your whole ring inside the row that clips it', async ({ page }) => {
   await bootIntoTrip(page);
   await page.goto('/');
   const row = page.locator('.hdr-top');
   await expect(row).toBeVisible();
   // Guard the premise: if the row stops clipping, this spec is passing for free.
   await expect(row).toHaveCSS('overflow', 'hidden');
-  // ...and that it really is the solo case, which is the only one that ever broke.
   await expect(page.locator('.hdr-people .av')).toHaveCount(1);
 
   const clip = (await row.boundingBox())!;

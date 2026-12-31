@@ -214,6 +214,7 @@ export const toTaskDto = (t: Task): SharedTask => ({
   body: t.body ?? undefined,
   dueAt: t.dueAt?.toISOString(),
   dueHasTime: t.dueHasTime,
+  displayTimezone: t.displayTimezone ?? undefined,
   assigneeUserId: t.assigneeUserId ?? undefined,
   important: t.important,
   status: t.status,

@@ -68,6 +68,8 @@ Writes go over **REST**, not the socket. The socket is for receiving. (Simpler a
 
 **Undo (ADR-0019):** scoped to **your own last action** (client-local, via the toast) — no shared/global undo stack, no redo. Undo **appends a new inverse `Change`** (it never rewrites history, keeping `seq` monotonic): for `move`/`update`, PATCH back to `before`; for `create`, delete; for `delete`, re-create from the `before` snapshot (client ids keep the same id, so references survive). Because hard events are guarded, undo never silently resurrects a conflicting commitment.
 
+An **assistant's request** is undone on the server instead, as a whole and by any member ([ADR-0245](../decisions/0245-people-bring-their-own-assistant.md)). `ChangeService` logs an assistant's changes as whole rows for this, including rows deleted by a database cascade, so one assistant write can produce more `Change` records than the service declared.
+
 ## Conflict resolution (ADR-0012 / ADR-0019)
 
 - **Soft events:** **row-level, server-authoritative last-writer-wins** — the server stamps `updatedAt = now()`; whichever write commits last wins the whole row. (Not field-level: that needs a per-field clock, i.e. a CRDT, which we don't build.) Two people editing the same block → later commit wins; both actions appear in the change-feed; either is undoable. Concurrent edits to _different_ fields can clobber — accepted at this scale; upgrade path is an optimistic-concurrency `version` column.

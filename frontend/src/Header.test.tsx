@@ -111,7 +111,6 @@ const renderHeader = (props: Partial<Parameters<typeof Header>[0]> & { at?: stri
         onOpenSwitcher={props.onOpenSwitcher ?? noop}
         onOpenPeople={props.onOpenPeople ?? noop}
         onOpenSettings={props.onOpenSettings ?? noop}
-        onShare={props.onShare ?? noop}
         onOpenAssistant={props.onOpenAssistant ?? noop}
         otherTripCount={props.otherTripCount}
         allDays={props.allDays}
@@ -359,27 +358,21 @@ describe('the day strip per surface', () => {
   });
 });
 
-describe('the people stack', () => {
-  it('is one control led by your own ring, opening one people sheet', () => {
-    users = [ME, { id: 'u-dana', displayName: 'דנה' }];
+describe('the people control', () => {
+  it('is your own circle with the size of the group, opening one people sheet', () => {
+    users = [ME, ...['a', 'b', 'c', 'd'].map((id) => ({ id, displayName: id }))];
     const onOpenPeople = vi.fn();
     const { container } = renderHeader({ onOpenPeople });
-    fireEvent.click(screen.getByRole('button', { name: t.settings.rosterOpen(2) }));
+    fireEvent.click(screen.getByRole('button', { name: t.settings.rosterOpen(5) }));
     expect(onOpenPeople).toHaveBeenCalled();
-    expect(container.querySelectorAll('.hdr-people .av.is-me')).toHaveLength(1);
+    expect(container.querySelectorAll('.hdr-people .av')).toHaveLength(1);
+    expect(container.querySelector('.hdr-people-count')?.textContent).toBe('5');
   });
 
-  it('draws you even on a solo trip — the stack is also the way to your account', () => {
+  it('draws you on a solo trip, the way to your account, and counts nobody', () => {
     const { container } = renderHeader();
     expect(container.querySelectorAll('.hdr-people .av')).toHaveLength(1);
-  });
-
-  it('caps the circles and counts the rest, so the row never grows', () => {
-    users = [ME, ...['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, displayName: id }))];
-    const { container } = renderHeader();
-    // Four boxes: you, two others, and the bubble carrying the remaining three.
-    expect(container.querySelectorAll('.hdr-people .av')).toHaveLength(4);
-    expect(container.querySelector('.hdr-people .av.more')?.textContent).toContain('3');
+    expect(container.querySelector('.hdr-people-count')).toBeNull();
   });
 });
 
@@ -397,15 +390,6 @@ describe('the mode control', () => {
     phase = 'before';
     const { container } = renderHeader();
     expect(container.querySelector('.hdr-mode')).toBeNull();
-  });
-
-  // ADR-0213: sharing is one of the trip's visible capabilities, not something behind a
-  // menu — the header entry and the All Trips card entry are the two, and both are 44px.
-  it('offers sharing beside the trip actions', () => {
-    const onShare = vi.fn();
-    renderHeader({ onShare });
-    fireEvent.click(screen.getByRole('button', { name: t.share.entry }));
-    expect(onShare).toHaveBeenCalledTimes(1);
   });
 
   it('opens the assistant sheet from the trip itself (ADR-0245)', () => {

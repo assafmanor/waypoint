@@ -49,6 +49,14 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **Which trip is meant** is decided once, in `assistant/trip-choice.ts`: the one named, else the one happening today where it is, else the only upcoming one, else the assistant asks. **A name that matches nothing asks too**, because falling back to the current trip would answer about, or change, the wrong one.
 - **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
 
+### How a request is undone
+
+- **An assistant's changes are logged as whole rows, before and after, read under the trip's lock** (`sync/trip-rows.ts`). What the services pass is not enough to restore from: `before` is read ahead of the lock, so of two parallel requests each can miss the other's edit, and `after` is often only the fields that were sent. Rows no service declares are logged too: notes, tasks and links the database deletes with their host, and references it clears. A person's own changes are logged as before.
+- **All or nothing** (`assistant/undo/`). Undo compares every item with what the request left. It undoes nothing if any was edited since, or if someone attached something to an item the request added. The one exception is a place the request added that others now use: it stays, because a place shows nowhere on its own.
+- **Any member can undo from the app**, also with `ASSISTANT_ACCESS` off. A trip's name and dates need an admin; a booking or a hard event needs the hard-edit confirm.
+- **From the assistant**, only requests its own person made, and never a booking or a hard event.
+- **An undo cannot be undone.** An assistant told "undo that" twice would otherwise bring the change back. A deleted document cannot be restored either, because its file is gone.
+
 ### Signing in (2026-12-31)
 
 `backend/src/assistant/oauth/`, on the `oidc-provider` library with our storage and our permission page.
@@ -65,7 +73,6 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 
 - **Elicitation trusts the assistant** to show the question and return the person's real answer. The owner accepted this for convenience; the change is still visible and undoable. Support varies, so test each assistant before building booking changes.
 - **Today's hard-event guard cannot be reused as it is.** `confirm` is a boolean the caller sends, `BookingsService.update` writes the linked hard event without it, and `setStatus` is unguarded. The `HARD_EVENT_REQUIRES_CONFIRM` error and the trip snapshot both carry confirmation codes, so neither may reach an assistant.
-- **Server-side undo is new work.** Undo lives on the client, status changes log no `before`, and the change log has no field for the connection.
 - Text in a trip can still fool an assistant. It can then add misleading soft plans, which are visible and undoable, or pass on what it read to another service, which Travelive cannot prevent. A code typed into a note in an unusual shape can slip past the filter.
 - **Lookups can cost money.** Google bills this search at its Pro tier: 5,000 free a month, shared with the app's own map search, then $32 per 1,000 (2026-12-30).
 - Upkeep is the real cost: the sign-in server, and two generations of the MCP standard until assistants move to the 2026-07-28 one.
