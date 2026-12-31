@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssistantAccess, AssistantConnection } from '@waypoint/shared';
@@ -25,12 +25,14 @@ vi.mock('../../state/trip-state', () => ({
 }));
 vi.mock('../../lib/outbox', () => ({ useIsOffline: () => offline }));
 vi.mock('../../lib/leave-app', () => ({ leaveApp }));
+const TRIPS = [
+  { id: 't1', name: 'יפן' },
+  { id: 't2', name: 'איסלנד' },
+  { id: 't3', name: 'רומא', assistantsAllowed: false },
+];
+let tripList: typeof TRIPS = TRIPS;
 vi.mock('../../lib/useTripList', () => ({
-  useTripList: () => [
-    { id: 't1', name: 'יפן' },
-    { id: 't2', name: 'איסלנד' },
-    { id: 't3', name: 'רומא', assistantsAllowed: false },
-  ],
+  useTripList: () => tripList,
 }));
 vi.mock('../../lib/assistant-api', () => ({
   fetchAssistantConnections,
@@ -47,6 +49,7 @@ const { default: ConnectedAssistants } = await import('./ConnectedAssistants');
 const { AssistantSettings } = await import('./AssistantSettings');
 const { TripAssistantSettings } = await import('./TripAssistantSettings');
 const { assistantCopy: copy } = await import('../../i18n/he-assistant');
+const { AssistantWayIn } = await import('../../ui/AssistantWayIn');
 const { returnAddress } = await import('../../lib/assistant-access');
 const { wrapNav } = await import('../../test/nav-harness');
 
@@ -68,6 +71,7 @@ Element.prototype.scrollIntoView = vi.fn();
 beforeEach(() => {
   access = 'bookings';
   offline = false;
+  tripList = TRIPS;
   trip = {};
   updateTrip.mockResolvedValue(undefined);
   fetchAssistantConnections.mockResolvedValue([]);
@@ -115,6 +119,14 @@ describe('connecting an assistant', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(copy.examples.sentences[0]));
   });
 
+  it('starts someone with no trips on opening one', async () => {
+    tripList = [];
+    fetchAssistantConnections.mockResolvedValue([CLAUDE]);
+    render(wrapNav(<ConnectAssistant />));
+    expect(await screen.findByText(copy.examples.firstTrip)).toBeTruthy();
+    expect(screen.queryByText(copy.examples.sentences[0])).toBeNull();
+  });
+
   it('says it is not ready, with no address, while access is off', () => {
     access = undefined;
     render(wrapNav(<ConnectAssistant />));
@@ -124,13 +136,37 @@ describe('connecting an assistant', () => {
   });
 });
 
+describe('the line on the main screen', () => {
+  const line = async (hasTrips: boolean) => {
+    const { container } = render(wrapNav(<AssistantWayIn hasTrips={hasTrips} offline={false} />));
+    await act(async () => {});
+    return container.textContent;
+  };
+
+  it('promises only what this deployment allows', async () => {
+    access = 'off';
+    expect(await line(true)).toBe('');
+    access = 'read';
+    expect(await line(false)).toBe('');
+    expect(await line(true)).toBe(copy.wayIn.ask);
+    access = 'plans';
+    expect(await line(false)).toBe(copy.wayIn.newcomer);
+    expect(await line(true)).toBe(copy.wayIn.plan);
+  });
+
+  it('goes once an assistant is connected', async () => {
+    fetchAssistantConnections.mockResolvedValue([CLAUDE]);
+    expect(await line(true)).toBe('');
+  });
+});
+
 describe('the connected list', () => {
   it('names the assistant beside its domain, what it may do and where', async () => {
     fetchAssistantConnections.mockResolvedValue([CLAUDE]);
     render(wrapNav(<ConnectedAssistants />));
     expect(await screen.findByText('Claude')).toBeTruthy();
     expect(screen.getByText('claude.ai')).toBeTruthy();
-    expect(screen.getByText('קריאה, עריכה · רק יפן')).toBeTruthy();
+    expect(screen.getByText('קריאה, עריכה ופתיחת טיולים · רק יפן')).toBeTruthy();
     expect(screen.getByText(copy.connected.secrets)).toBeTruthy();
   });
 
@@ -275,6 +311,23 @@ describe('the permission page', () => {
       expect(grantAssistant).toHaveBeenCalledWith(
         'r1',
         expect.objectContaining({ allTrips: false, tripIds: ['t2'] }),
+      ),
+    );
+  });
+
+  it('connects someone with no trips to whatever trips come', async () => {
+    tripList = [];
+    request({ permissions: ['read', 'plans'] });
+    grantAssistant.mockResolvedValue(RETURN);
+    show();
+    await screen.findByText('claude.ai');
+    expect(screen.getByText(copy.permission.noTripsHint)).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    allow();
+    await waitFor(() =>
+      expect(grantAssistant).toHaveBeenCalledWith(
+        'r1',
+        expect.objectContaining({ allTrips: true }),
       ),
     );
   });

@@ -11,6 +11,7 @@ export const assistantCopy = {
   connect: {
     title: 'חיבור העוזר שלכם',
     which: 'איזה עוזר מחברים?',
+    firstTrip: 'אחרי החיבור תוכלו לבקש ממנו לפתוח את הטיול הראשון.',
     other: 'אחר',
     copyStep: 'מעתיקים את הכתובת',
     copy: 'העתקת הכתובת',
@@ -40,6 +41,9 @@ export const assistantCopy = {
     title: (names: string[]) =>
       names.length === 1 ? `${autoIsolate(names[0])} מחובר` : 'העוזרים מחוברים',
     hint: 'אפשר להתחיל מאחת השאלות. לחיצה מעתיקה, ומדביקים בעוזר.',
+    // For someone with no trip yet: the questions above would have nothing to answer about.
+    firstTripHint: 'אפשר להתחיל מהמשפט הזה. לחיצה מעתיקה, ומדביקים בעוזר.',
+    firstTrip: 'בואו נתכנן טיול חדש. תשאלו אותי לאן ומתי, ואז תפתחו אותו ב-Travelive.',
     another: 'חיבור עוזר נוסף',
     copy: (sentence: string) => `העתקה: ${sentence}`,
     copied: 'המשפט הועתק · אפשר להדביק בעוזר',
@@ -65,7 +69,7 @@ export const assistantCopy = {
     used: (ago: string) => `שימוש אחרון ${ago}`,
     unused: 'עוד לא בשימוש',
     reads: 'קריאה',
-    plans: 'עריכה',
+    plans: 'עריכה ופתיחת טיולים',
     bookings: 'בקשת שינויים בהזמנות',
     allTrips: 'כל הטיולים',
     onlyTrips: (names: string) => `רק ${names}`,
@@ -106,7 +110,7 @@ export const assistantCopy = {
     checkLocal: 'כל אפליקציה יכולה לבחור כל שם. המשיכו רק אם התחלתם את החיבור ממש עכשיו.',
     account: 'החשבון ב-Travelive:',
     read: { label: 'לקרוא את הטיולים שלי', hint: 'תוכנית, מקומות, משימות ופתקים' },
-    plans: { label: 'להוסיף ולערוך תוכניות', hint: 'נשמר מיד, ואפשר לבטל' },
+    plans: { label: 'לפתוח טיולים ולערוך תוכניות', hint: 'נשמר מיד, ואפשר לבטל שינויים' },
     bookings: { label: 'לבקש שינויים בהזמנות', hint: 'כל שינוי מחכה לאישור שלכם' },
     secrets: {
       label: 'לראות קודי אישור וסיסמאות WiFi',
@@ -120,6 +124,7 @@ export const assistantCopy = {
     allTrips: 'כל הטיולים',
     chosenTrips: 'רק חלק',
     allTripsHint: 'גם טיולים שתצטרפו אליהם בהמשך.',
+    noTripsHint: 'אין לכם עדיין טיולים. החיבור יחול על כל טיול שיהיה לכם.',
     tripBlocked: 'המנהל כיבה גישה לעוזרים',
     never: 'העוזר אף פעם לא רואה דרכונים ומסמכים.',
     sharing: 'מה שהוא קורא, גם מה שכתבו אחרים בקבוצה, מגיע לחברה שמפעילה אותו.',
@@ -146,6 +151,12 @@ export const assistantCopy = {
     // The first line answers the wrong guess: there is no assistant inside Travelive.
     lead: 'שואלים בעוזר שכבר יש לכם',
     where: 'ב-ChatGPT, ב-Claude, ב-Gemini או בכל עוזר אחר. השיחה עצמה לא קורית כאן, אלא שם.',
+  },
+  /** The main screen's line. It promises only what the switch allows. */
+  wayIn: {
+    newcomer: 'אפשר גם דרך עוזר ה-AI שלכם',
+    ask: 'לשאול על הטיולים בעוזר ה-AI שלכם',
+    plan: 'לתכנן טיול בעוזר ה-AI שלכם',
   },
   /** The sheet's section above copying. */
   connectTrip: {

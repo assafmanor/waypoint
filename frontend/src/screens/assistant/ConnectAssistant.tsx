@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { CONTROL_ICON } from '../../constants';
 import { assistantCopy } from '../../i18n/he-assistant';
-import { assistantAddress, assistantsAreOn } from '../../lib/assistant-access';
+import { assistantAddress, assistantMay, assistantsAreOn } from '../../lib/assistant-access';
 import { useAssistantConnections } from '../../lib/useAssistantConnections';
+import { useTripList } from '../../lib/useTripList';
 import { useAuth } from '../../state/auth-state';
 import { Icon } from '../../ui/Icon';
 import { ChoiceGrid } from '../../ui/primitives/ChoiceGrid';
@@ -34,7 +35,10 @@ export default function ConnectAssistant() {
 }
 
 function Connect() {
+  const { me } = useAuth();
   const { connections } = useAssistantConnections();
+  const noTrips = useTripList()?.length === 0;
+  const firstTrip = noTrips && assistantMay(me, 'plans');
   /** How many there were when the person asked to add another; one more ends the asking. */
   const [addingTo, setAddingTo] = useState<number | null>(null);
   const names = (connections ?? [])
@@ -42,11 +46,11 @@ function Connect() {
     .map((c) => c.name);
   const adding = addingTo !== null && names.length <= addingTo;
 
-  if (names.length === 0 || adding) return <Steps />;
+  if (names.length === 0 || adding) return <Steps noTrips={noTrips} firstTrip={firstTrip} />;
   return (
     <>
       <AssistantLink done />
-      <Examples names={names} />
+      <Examples names={names} firstTrip={firstTrip} />
       <button type="button" className="asst-quiet" onClick={() => setAddingTo(names.length)}>
         {assistantCopy.examples.another}
       </button>
@@ -54,7 +58,7 @@ function Connect() {
   );
 }
 
-function Steps() {
+function Steps({ noTrips, firstTrip }: { noTrips: boolean; firstTrip: boolean }) {
   const toast = useToast();
   const [id, setId] = useState<AssistantId>('claude');
   const [copied, setCopied] = useState(false);
@@ -78,6 +82,7 @@ function Steps() {
     <>
       <AssistantLink />
       <h2 className="asst-title">{copy.which}</h2>
+      {firstTrip && <p className="asst-foot asst-under">{copy.firstTrip}</p>}
       <ChoiceGrid
         options={ASSISTANTS.map((a) => ({ value: a.id, icon: '', label: a.name }))}
         value={id}
@@ -118,15 +123,16 @@ function Steps() {
           </div>
         </li>
       </ol>
-      <p className="asst-foot">{copy.fallback}</p>
+      {!noTrips && <p className="asst-foot">{copy.fallback}</p>}
     </>
   );
 }
 
-function Examples({ names }: { names: string[] }) {
+function Examples({ names, firstTrip }: { names: string[]; firstTrip: boolean }) {
   const toast = useToast();
   const [failed, setFailed] = useState(false);
   const words = assistantCopy.examples;
+  const sentences = firstTrip ? [words.firstTrip] : words.sentences;
 
   const copySentence = (sentence: string) =>
     navigator.clipboard.writeText(sentence).then(
@@ -140,9 +146,9 @@ function Examples({ names }: { names: string[] }) {
   return (
     <section className="asst-examples" aria-labelledby="asst-examples-title">
       <h2 id="asst-examples-title">{words.title(names)}</h2>
-      <p>{words.hint}</p>
+      <p>{firstTrip ? words.firstTripHint : words.hint}</p>
       <div className="set-card">
-        {words.sentences.map((sentence) => (
+        {sentences.map((sentence) => (
           <button
             key={sentence}
             type="button"

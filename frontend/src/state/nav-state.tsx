@@ -51,6 +51,7 @@ export const SETTINGS_FROM = {
   TRIPS: 'trips',
   TRIP: 'trip',
   TRIP_ASSISTANTS: 'trip-assistants',
+  MAIN: 'main',
 } as const;
 export type SettingsFrom = (typeof SETTINGS_FROM)[keyof typeof SETTINGS_FROM];
 
@@ -61,6 +62,8 @@ export const CONNECT_ASSISTANT_PATH = '/settings/assistants/connect';
 /** Both pages also open from a trip's assistant sheet, and back then returns to that trip. */
 export const ASSISTANTS_FROM_TRIP = `${ASSISTANTS_PATH}?${SETTINGS_FROM_PARAM}=${SETTINGS_FROM.TRIP}`;
 export const CONNECT_ASSISTANT_FROM_TRIP = `${CONNECT_ASSISTANT_PATH}?${SETTINGS_FROM_PARAM}=${SETTINGS_FROM.TRIP}`;
+/** From the main screen's quiet line, before any trip is open. */
+export const CONNECT_ASSISTANT_FROM_MAIN = `${CONNECT_ASSISTANT_PATH}?${SETTINGS_FROM_PARAM}=${SETTINGS_FROM.MAIN}`;
 
 /** Connecting from the list. A list opened from a trip needs its own value: `trip` on the
  *  connect page means the sheet opened it directly. */
@@ -280,6 +283,7 @@ function parentRoute(pathname: string, search = ''): string {
   if (pathname === ASSISTANTS_PATH || pathname === CONNECT_ASSISTANT_PATH) {
     const from = new URLSearchParams(search).get(SETTINGS_FROM_PARAM);
     if (from === SETTINGS_FROM.TRIP) return '/';
+    if (from === SETTINGS_FROM.MAIN) return EXIT_TRIP_TO;
     if (from === SETTINGS_FROM.TRIP_ASSISTANTS) return ASSISTANTS_FROM_TRIP;
     return pathname === ASSISTANTS_PATH
       ? `${SETTINGS_PATH}${search}`

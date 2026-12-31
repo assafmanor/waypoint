@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ASSISTANTS_FROM_TRIP,
+  CONNECT_ASSISTANT_FROM_MAIN,
   CONNECT_ASSISTANT_FROM_TRIP,
   connectFromList,
   RESET_TO_HOME_AFTER_HIDDEN_MS,
@@ -123,6 +124,7 @@ describe('resolveBack — the one layer-peeling decision (ADR-0090, behavior of 
       [`${list}?from=home`, '/settings?from=home'],
       [ASSISTANTS_FROM_TRIP, '/'],
       [CONNECT_ASSISTANT_FROM_TRIP, '/'],
+      [CONNECT_ASSISTANT_FROM_MAIN, '/trips'],
       [connectFromList('?from=home'), `${list}?from=home`],
       [connectFromList('?from=trip'), ASSISTANTS_FROM_TRIP],
       [connect, list],

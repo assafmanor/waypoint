@@ -28,6 +28,7 @@ import { tripAnniversaries, tripsLifetime, type Anniversary } from '../lib/resur
 import { autoIsolate } from '../lib/bidi';
 import type { DayShot } from '../lib/day-photo';
 import { DEFAULT_TRIP_ICON, GLYPH } from '../constants';
+import { AssistantWayIn } from '../ui/AssistantWayIn';
 import { NavArrow } from '../ui/NavArrow';
 import { t } from '../i18n/he';
 import { Avatar } from '../ui/primitives/Avatar';
@@ -356,6 +357,7 @@ export function AllTrips({
           <Icon name="plus" /> {t.shell.allTrips.create}
         </button>
         {offline && <p className="offline-note">{t.shell.allTrips.offlineNote}</p>}
+        <AssistantWayIn hasTrips offline={offline} />
       </main>
     </div>
   );

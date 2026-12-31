@@ -211,23 +211,29 @@ function PermissionForm({
           onToggle={() => setOpen((was) => !was)}
         >
           <fieldset ref={tripsMark.ref} data-invalid={tripsMark.error ? '' : undefined}>
-            <ChoiceGrid
-              options={[
-                { value: TRIP_SCOPE.ALL, icon: '', label: copy.allTrips },
-                { value: TRIP_SCOPE.CHOSEN, icon: '', label: copy.chosenTrips },
-              ]}
-              value={scope}
-              onChange={setScope}
-              ariaLabel={copy.trips}
-            />
-            {scope === TRIP_SCOPE.ALL ? (
-              <div className="set-hint-block">{copy.allTripsHint}</div>
+            {trips?.length === 0 ? (
+              <div className="set-hint-block">{copy.noTripsHint}</div>
             ) : (
-              <TripChoices
-                trips={trips}
-                chosen={tripIds}
-                onChange={(id, next) => setTripIds((list) => toggled(list, id, next))}
-              />
+              <>
+                <ChoiceGrid
+                  options={[
+                    { value: TRIP_SCOPE.ALL, icon: '', label: copy.allTrips },
+                    { value: TRIP_SCOPE.CHOSEN, icon: '', label: copy.chosenTrips },
+                  ]}
+                  value={scope}
+                  onChange={setScope}
+                  ariaLabel={copy.trips}
+                />
+                {scope === TRIP_SCOPE.ALL ? (
+                  <div className="set-hint-block">{copy.allTripsHint}</div>
+                ) : (
+                  <TripChoices
+                    trips={trips}
+                    chosen={tripIds}
+                    onChange={(id, next) => setTripIds((list) => toggled(list, id, next))}
+                  />
+                )}
+              </>
             )}
             <FormError>{tripsMark.error}</FormError>
           </fieldset>
