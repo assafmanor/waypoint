@@ -25,7 +25,13 @@ import {
   pkceChallengeFromVerifier,
   revokeGoogleToken,
 } from './google-oauth.client';
-import { generateRefreshToken, hashRefreshToken, signAccessToken } from './token.util';
+import { findLiveSession } from './live-session';
+import {
+  generateRefreshToken,
+  hashRefreshToken,
+  signAccessToken,
+  successorRefreshToken,
+} from './token.util';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -195,36 +201,31 @@ export class AuthService {
     await deleteObject(blobKey).catch(() => undefined);
   }
 
+  /** Safe to repeat: a client that never saw the reply presents the same token again and gets
+   *  the same successor. The presented token stops working once that successor is presented. */
   async refresh(refreshTokenRaw: string): Promise<CallbackResult> {
-    const session = await this.prisma.session.findUnique({
-      where: { refreshTokenHash: hashRefreshToken(refreshTokenRaw) },
-    });
-    if (!session || session.revokedAt || session.expiresAt < new Date()) {
-      throw new UnauthorizedException('Invalid or expired session');
-    }
+    const session = await findLiveSession(this.prisma, refreshTokenRaw);
+    if (!session) throw new UnauthorizedException('Invalid or expired session');
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: session.userId } });
 
-    // Rotate in place: replacing the hash invalidates the presented token immediately.
-    const newRefreshToken = generateRefreshToken();
-    await this.prisma.session.update({
-      where: { id: session.id },
+    const refreshToken = successorRefreshToken(refreshTokenRaw);
+    const { count } = await this.prisma.session.updateMany({
+      // Only if nobody rotated it since the read, or a slow duplicate would wind it back.
+      where: { id: session.id, refreshTokenHash: session.refreshTokenHash },
       data: {
-        refreshTokenHash: hashRefreshToken(newRefreshToken),
+        refreshTokenHash: hashRefreshToken(refreshToken),
+        previousTokenHash: hashRefreshToken(refreshTokenRaw),
         expiresAt: new Date(Date.now() + SESSION_TTL_MS),
       },
     });
+    if (count === 0) return this.refresh(refreshTokenRaw);
 
-    return {
-      accessToken: signAccessToken({ sub: user.id, email: user.email }),
-      refreshToken: newRefreshToken,
-    };
+    return { accessToken: signAccessToken({ sub: user.id, email: user.email }), refreshToken };
   }
 
   /** Idempotent: presenting an already-invalid/unknown token is not an error. */
   async logout(refreshTokenRaw: string): Promise<void> {
-    const session = await this.prisma.session.findUnique({
-      where: { refreshTokenHash: hashRefreshToken(refreshTokenRaw) },
-    });
+    const session = await findLiveSession(this.prisma, refreshTokenRaw);
     if (!session) return;
 
     await this.prisma.session.delete({ where: { id: session.id } });

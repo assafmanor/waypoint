@@ -138,11 +138,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // FIRST await of the whole app, and with the radios on but no upstream it never
       // settled — so the boot screen stayed up before the trip snapshot was even asked for.
       //
-      // What is bounded here is only this WAIT. `refreshAccessToken` itself, its in-flight
-      // coalescing and its cross-tab lock are untouched, deliberately: bounding the refresh
-      // would turn a slow-but-alive one into a forced sign-out, which is a product call and
-      // not this fix's to make. Giving up on the wait costs nothing — it is what a *failed*
-      // refresh already does here, and a late one still installs its token for the next call.
+      // The refresh bounds its own request and body; this bounds the two together. Giving up
+      // costs nothing: it is what a *failed* refresh already does here.
       //
       // **And a bound is only half of it** (owner report, low reception abroad): the wait it
       // ends is twenty seconds long, and on a link that is alive but crawling the whole boot

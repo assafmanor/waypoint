@@ -48,7 +48,7 @@ One per (user, provider). Holds the provider identity **and** that provider's OA
 
 Our own refresh-token store (the access token is a stateless in-memory JWT, not stored).
 
-- `id`, `userId`, `refreshTokenHash`, `expiresAt`, `createdAt`, `revokedAt?`, `userAgent?`
+- `id`, `userId`, `refreshTokenHash`, `previousTokenHash?` (accepted until the current one is presented, ADR-0020 amendment), `expiresAt`, `createdAt`, `revokedAt?`, `userAgent?`
 
 ### Trip
 
