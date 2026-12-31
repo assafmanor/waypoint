@@ -1759,6 +1759,13 @@ export const ACTIVE_TRIP_STORAGE_KEY = 'wp_active_trip_id';
  *  credential. Cleared on real sign-out / auth loss. */
 export const ME_STORAGE_KEY = 'wp_me';
 
+/** The last updates page this person saw, for reading it offline, and how far they have read.
+ *  Both go with the session. */
+export const UPDATES_STORAGE_KEY = 'waypoint:updates';
+export const UPDATES_SEEN_STORAGE_KEY = 'waypoint:updates-seen';
+/** Peers' edits come in runs, and the list joins a run anyway, so the bell waits one out. */
+export const UPDATES_REFRESH_DEBOUNCE_MS = 5_000;
+
 /** Whose unsynced edits a lapsed session left behind (ADR-0066 amendment). The outbox flushes
  *  under whatever session is live, so this is what keeps one person's queue from being sent
  *  as another. */

@@ -154,9 +154,7 @@ vi.mock('../state/trip-state', () => ({
       primaryZone: 'Europe/Rome',
     },
     activeDate: tripActiveDate,
-    changeFeed: [],
-    dismissChange: () => {},
-    clearChangeFeed: () => {},
+    assistantMarks: [],
     // Money (ADR-0180). Null is the honest fixture for this file: the trip above
     // carries no `currency`, so `מבט מהיר` is absent either way and the lift
     // wiring — the one thing here — is measured against the same Home as before.

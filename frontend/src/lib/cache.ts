@@ -28,7 +28,14 @@ import {
 } from '@waypoint/shared';
 import { type Table } from 'dexie';
 import { db } from '../db';
-import { ACTIVE_TRIP_STORAGE_KEY, LOCAL_READ_PHASE, LOCAL_READ_TIMEOUT_MS } from '../constants';
+import { marksAfterChange } from './assistant-marks';
+import {
+  ACTIVE_TRIP_STORAGE_KEY,
+  LOCAL_READ_PHASE,
+  LOCAL_READ_TIMEOUT_MS,
+  UPDATES_SEEN_STORAGE_KEY,
+  UPDATES_STORAGE_KEY,
+} from '../constants';
 import { fetchTrips } from './api';
 import { bestEffort } from './deadline';
 import { clearAllCachedDocuments } from './doc-cache';
@@ -208,7 +215,8 @@ async function reconstructSnapshot(tripId: string): Promise<TripSnapshot | null>
 
 /** The fields of a `Change` the appliers actually read (ADR-0094). A live WS echo
  *  passes a full `Change`; an offline optimistic write passes this subset. */
-export type EntityChange = Pick<Change, 'entityType' | 'entityId' | 'action' | 'after'>;
+export type EntityChange = Pick<Change, 'entityType' | 'entityId' | 'action' | 'after'> &
+  Partial<Pick<Change, 'actorUserId' | 'assistant' | 'createdAt'>>;
 
 function applyToRow<T extends { id: string }>(
   existing: T | undefined,
@@ -361,6 +369,14 @@ async function clearCachedPlaceRefs(tripId: string, change: EntityChange): Promi
     });
 }
 
+async function moveCachedAssistantMark(tripId: string, change: EntityChange): Promise<void> {
+  const meta = await db.snapshotMeta.get(tripId);
+  if (!meta) return;
+  const marks = meta.assistantMarks ?? [];
+  const next = marksAfterChange(marks, change);
+  if (next !== marks) await db.snapshotMeta.put({ ...meta, assistantMarks: next });
+}
+
 /** Keeps the Dexie cache coherent with every data-plane entity type in the
  *  snapshot so a change (a WS echo or an offline optimistic write) never silently
  *  falls out of the offline cache. Table-driven off `CACHE_CHANNELS`. */
@@ -379,6 +395,7 @@ export async function applyChangeToCache(tripId: string, change: EntityChange): 
   // position: a deleted place's change is routed to the place channel, and the events,
   // bookings and ideas it leaves pointing at nothing belong to none of them.
   await clearCachedPlaceRefs(tripId, change);
+  await moveCachedAssistantMark(tripId, change);
   const channel = CACHE_CHANNELS[change.entityType];
   if (!channel) return;
   if ('table' in channel) {
@@ -454,6 +471,8 @@ export async function wipeLocalData({ keepOutbox = false } = {}): Promise<void> 
   }
   try {
     localStorage.removeItem(ACTIVE_TRIP_STORAGE_KEY);
+    localStorage.removeItem(UPDATES_STORAGE_KEY);
+    localStorage.removeItem(UPDATES_SEEN_STORAGE_KEY);
   } catch {
     // ignore
   }

@@ -111,6 +111,7 @@ vi.mock('../state/map-scope-state', () => ({
 
 vi.mock('../state/trip-state', () => ({
   useTrip: () => ({
+    assistantMarks: [],
     zoneCrossings: [],
     // The row's clocks read in each event's OWN resolved zone (ADR-0107).
     zoneEvidence: {
