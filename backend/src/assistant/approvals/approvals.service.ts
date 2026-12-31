@@ -114,13 +114,26 @@ export class ApprovalsService {
 
   /** Everything this person can still answer, the oldest first. */
   async waitingFor(userId: string): Promise<ApprovalView[]> {
+    return Promise.all((await this.waitingRows(userId)).map((row) => this.view(row)));
+  }
+
+  /** How many of those each connection asked for, by connection id. */
+  async waitingByConnection(userId: string): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    for (const { connectionId } of await this.waitingRows(userId)) {
+      counts.set(connectionId, (counts.get(connectionId) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  private async waitingRows(userId: string): Promise<Row[]> {
     const rows = await this.prisma.pendingApproval.findMany({
       where: { ...answerable(), userId, trip: { ...inTripOf(userId), assistantsAllowed: true } },
       orderBy: { createdAt: 'asc' },
       ...withContext,
     });
-    const views = await Promise.all(rows.map((row) => this.view(row)));
-    return views.filter(({ status }) => status === 'pending');
+    const statuses = await Promise.all(rows.map((row) => this.statusOf(row)));
+    return rows.filter((_, i) => statuses[i] === 'pending');
   }
 
   /** What one connection asked for lately, newest first. */

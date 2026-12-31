@@ -57,13 +57,14 @@ export class AuthService {
     private readonly images: EnrichmentImagePipeline,
   ) {}
 
-  beginGoogleAuth(forceConsent = false): OAuthTransaction {
+  beginGoogleAuth({ forceConsent = false, chooseAccount = false } = {}): OAuthTransaction {
     const state = generateOAuthState();
     const codeVerifier = generatePkceVerifier();
     const url = buildGoogleAuthUrl({
       state,
       codeChallenge: pkceChallengeFromVerifier(codeVerifier),
       forceConsent,
+      chooseAccount,
     });
     return { url, state, codeVerifier };
   }

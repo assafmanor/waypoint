@@ -94,8 +94,9 @@ function clearOutboxOwner(): void {
 interface AuthContextValue {
   status: AuthStatus;
   me: Me | null;
-  login: () => void;
-  logout: () => void;
+  /** `chooseAccount` makes Google ask which account, even when only one is signed in. */
+  login: (opts?: { chooseAccount?: boolean }) => void;
+  logout: () => Promise<void>;
   /** Edit your own identity. Throws on failure so the caller can surface it. */
   patchMe: (input: UpdateMeInput) => Promise<void>;
   /** Upload an already-normalized avatar (see `lib/avatar-image.ts`). Throws. */
@@ -204,10 +205,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Full navigation, not a client route — this is server-driven OAuth (ADR-0020).
-  const login = () => {
+  const login: AuthContextValue['login'] = ({ chooseAccount = false } = {}) => {
     const returnTo = signInReturnPath();
-    const query = returnTo ? `?${new URLSearchParams({ returnTo })}` : '';
-    window.location.href = `${API_BASE_URL}/auth/google${query}`;
+    const query = new URLSearchParams({
+      ...(returnTo && { returnTo }),
+      ...(chooseAccount && { chooseAccount: '1' }),
+    }).toString();
+    window.location.href = `${API_BASE_URL}/auth/google${query && `?${query}`}`;
   };
 
   const logout = async () => {

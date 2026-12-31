@@ -51,6 +51,7 @@ export function buildGoogleAuthUrl(opts: {
   state: string;
   codeChallenge: string;
   forceConsent: boolean;
+  chooseAccount: boolean;
 }): string {
   const params = new URLSearchParams({
     client_id: requireEnv(GOOGLE_CLIENT_ID),
@@ -64,7 +65,11 @@ export function buildGoogleAuthUrl(opts: {
   });
   // Google only returns a refresh token on first consent — force the consent
   // screen again when the callback comes back without one (auth-and-google.md).
-  if (opts.forceConsent) params.set('prompt', 'consent');
+  // Without `select_account`, someone signed in to one Google account is never asked which.
+  const prompt = [opts.forceConsent && 'consent', opts.chooseAccount && 'select_account'].filter(
+    Boolean,
+  );
+  if (prompt.length) params.set('prompt', prompt.join(' '));
   return `${AUTH_URL}?${params.toString()}`;
 }
 
