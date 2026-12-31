@@ -12,6 +12,7 @@ import { SyncGateway } from './sync.gateway';
 const SEEDED_TRIP = 'trip-japan-26';
 const DEV_USER = 'u-assaf';
 const REFRESH_TOKEN = 'b02-test-refresh-token';
+const REPLACED_TOKEN = `${REFRESH_TOKEN}-replaced`;
 
 describe('SyncGateway.disconnectUser (B-02)', () => {
   const prisma = new PrismaService();
@@ -24,6 +25,7 @@ describe('SyncGateway.disconnectUser (B-02)', () => {
       data: {
         userId: DEV_USER,
         refreshTokenHash: hashRefreshToken(REFRESH_TOKEN),
+        previousTokenHash: hashRefreshToken(REPLACED_TOKEN),
         expiresAt: new Date(Date.now() + 3_600_000),
       },
     });
@@ -41,9 +43,9 @@ describe('SyncGateway.disconnectUser (B-02)', () => {
     await prisma.$disconnect();
   });
 
-  function connect(): Promise<WebSocket> {
+  function connect(token = REFRESH_TOKEN): Promise<WebSocket> {
     const ws = new WebSocket(`ws://127.0.0.1:${port}/trips/${SEEDED_TRIP}/stream`, {
-      headers: { Cookie: `wp_refresh=${REFRESH_TOKEN}` },
+      headers: { Cookie: `wp_refresh=${token}` },
     });
     // Resolve once the server has registered us (the `hello` frame follows onConnection).
     return new Promise((resolve, reject) => {
@@ -51,6 +53,11 @@ describe('SyncGateway.disconnectUser (B-02)', () => {
       ws.once('error', reject);
     });
   }
+
+  it('accepts the cookie of a device that lost the reply to its last refresh', async () => {
+    const ws = await connect(REPLACED_TOKEN);
+    ws.close();
+  });
 
   it("closes a removed member's live socket and delivers no further frames", async () => {
     const ws = await connect();

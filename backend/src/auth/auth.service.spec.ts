@@ -114,7 +114,44 @@ describe('AuthService', () => {
     if (user) createdUserIds.push(user.id);
   });
 
-  it('rotates the refresh token on use and invalidates the old one', async () => {
+  const signIn = async () => {
+    const email = `${randomUUID()}@example.com`;
+    vi.mocked(googleClient.fetchGoogleUserinfo).mockResolvedValue(
+      fakeUserinfo(`sub-${randomUUID()}`, email),
+    );
+    const { refreshToken } = (await service.handleGoogleCallback('code', 'verifier'))!;
+    const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+    createdUserIds.push(user.id);
+    return { refreshToken, userId: user.id };
+  };
+
+  it('keeps a client signed in when the reply to its refresh was lost, however often', async () => {
+    const { refreshToken } = await signIn();
+    const lost = await service.refresh(refreshToken);
+    const lostAgain = await service.refresh(refreshToken);
+    const received = await service.refresh(refreshToken);
+    expect(lostAgain.refreshToken).toBe(lost.refreshToken);
+    expect(received.refreshToken).toBe(lost.refreshToken);
+
+    await expect(service.refresh(received.refreshToken)).resolves.toBeDefined();
+  });
+
+  it('gives concurrent refreshes of one token the same successor, and it works', async () => {
+    const { refreshToken } = await signIn();
+    const all = await Promise.all(Array.from({ length: 5 }, () => service.refresh(refreshToken)));
+    expect(new Set(all.map((r) => r.refreshToken)).size).toBe(1);
+    await expect(service.refresh(all[0]!.refreshToken)).resolves.toBeDefined();
+  });
+
+  it('logout after a lost reply ends the session the client no longer holds', async () => {
+    const { refreshToken, userId } = await signIn();
+    const lost = await service.refresh(refreshToken);
+    await service.logout(refreshToken);
+    expect(await prisma.session.count({ where: { userId } })).toBe(0);
+    await expect(service.refresh(lost.refreshToken)).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('rotates the refresh token, and the old one dies once the new one is used', async () => {
     const sub = `sub-${randomUUID()}`;
     const email = `${randomUUID()}@example.com`;
     vi.mocked(googleClient.fetchGoogleUserinfo).mockResolvedValue(fakeUserinfo(sub, email));
@@ -126,6 +163,7 @@ describe('AuthService', () => {
     expect(rotated.refreshToken).not.toEqual(first!.refreshToken);
     expect(verifyAccessToken(rotated.accessToken)?.sub).toBe(user.id);
 
+    await service.refresh(rotated.refreshToken);
     await expect(service.refresh(first!.refreshToken)).rejects.toThrow(UnauthorizedException);
   });
 

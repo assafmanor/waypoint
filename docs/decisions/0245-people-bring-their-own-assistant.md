@@ -1,6 +1,6 @@
 # 0245 — People bring their own AI assistant
 
-**Status:** Accepted (2026-12-31); "Copy trip for AI" built; foundation built, switched off, and the assistant address refuses everyone
+**Status:** Accepted (2026-12-31); "Copy trip for AI" built; foundation and sign-in built, switched off
 **Relates:** [0004](0004-integrations-are-pipes.md) (integrations are pipes), [0011](0011-hard-soft-event-model.md) (hard/soft), [0012](0012-conflict-lww-undo.md) (undo), [0013](0013-google-only-auth-v1.md) and [0020](0020-auth-session-architecture.md) (sign-in, tokens), [0081](0081-group-change-feed.md) (the change feed)
 
 ## Context
@@ -48,11 +48,30 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **Which trip is meant** is decided once, in `assistant/trip-choice.ts`: the one named, else the one happening today where it is, else the only upcoming one, else the assistant asks. **A name that matches nothing asks too**, because falling back to the current trip would answer about, or change, the wrong one.
 - **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
 
+### How a request is undone
+
+- **An assistant's changes are logged as whole rows, before and after, read under the trip's lock** (`sync/trip-rows.ts`). What the services pass is not enough to restore from: `before` is read ahead of the lock, so of two parallel requests each can miss the other's edit, and `after` is often only the fields that were sent. Rows no service declares are logged too: notes, tasks and links the database deletes with their host, and references it clears. A person's own changes are logged as before.
+- **All or nothing** (`assistant/undo/`). Undo compares every item with what the request left. It undoes nothing if any was edited since, or if someone attached something to an item the request added. The one exception is a place the request added that others now use: it stays, because a place shows nowhere on its own.
+- **Any member can undo from the app**, also with `ASSISTANT_ACCESS` off. A trip's name and dates need an admin; a booking or a hard event needs the hard-edit confirm.
+- **From the assistant**, only requests its own person made, and never a booking or a hard event.
+- **An undo cannot be undone.** An assistant told "undo that" twice would otherwise bring the change back. A deleted document cannot be restored either, because its file is gone.
+
+### Signing in (2026-12-31)
+
+`backend/src/assistant/oauth/`, on the `oidc-provider` library with our storage and our permission page.
+
+- **Only the browser that started a connection can answer it.** The permission calls need a cookie set at the start. Without that, someone could send their own permission link to another member and collect a token for that member's trips.
+- **Every connection asks again.** The library would remember the person in the browser and skip the question; its session is destroyed after each answer. The person is whoever is signed in to the app at that moment.
+- **The domain shown is the redirect address's host**, because that is who receives the token. A name or website the assistant states for itself is only its claim. A program on the person's own computer has no domain.
+- **Tokens are opaque, looked up on every call, and stored as hashes.** That is what makes disconnecting immediate, and keeps a database backup from being a set of working tokens. `/mcp` accepts nothing else, and the app's API does not accept them.
+- **A connection ends after 90 days unused, or a year in any case.** Shorter would disconnect people between trips. The list shows only connections that still have a live token.
+- **Both registration methods stay on.** Published client documents are the standard's direction; the older registration call is deprecated there, and many assistants still need it. All clients follow the library's `native` rules, which refuse plain http except on the person's own computer.
+- **A second Google answer returns to the same page.** The page to return to lives in its own cookie, which outlives the sign-in transaction, because on Android the installed app often gets the second answer.
+
 ## Consequences
 
 - **Elicitation trusts the assistant** to show the question and return the person's real answer. The owner accepted this for convenience; the change is still visible and undoable. Support varies, so test each assistant before building booking changes.
 - **Today's hard-event guard cannot be reused as it is.** `confirm` is a boolean the caller sends, `BookingsService.update` writes the linked hard event without it, and `setStatus` is unguarded. The `HARD_EVENT_REQUIRES_CONFIRM` error and the trip snapshot both carry confirmation codes, so neither may reach an assistant.
-- **Server-side undo is new work.** Undo lives on the client, status changes log no `before`, and the change log has no field for the connection.
 - Text in a trip can still fool an assistant. It can then add misleading soft plans, which are visible and undoable, or pass on what it read to another service, which Travelive cannot prevent. A code typed into a note in an unusual shape can slip past the filter.
 - **Lookups can cost money.** Google bills this search at its Pro tier: 5,000 free a month, shared with the app's own map search, then $32 per 1,000 (2026-12-30).
 - Upkeep is the real cost: the sign-in server, and two generations of the MCP standard until assistants move to the 2026-07-28 one.
@@ -66,4 +85,4 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **Approving only on a Travelive page.** Travelive could be sure the person saw the change, but it takes people out of their assistant every time. Kept as the fallback.
 - **A personal access key to paste.** Several assistants expect OAuth, and a pasted key leaks easily.
 - **Google's free ID-only search plus a details call.** Without names and addresses the server cannot tell a clear match from several, and fetching them means one paid call per candidate.
-- **An outside sign-in provider** instead of our own OAuth server. Still open; compare one before building the connection.
+- **An outside sign-in provider** instead of our own OAuth server. Refused: free at our size, but its custom domain costs about $99 a month (WorkOS, 2026-12), and identity would live in two places.

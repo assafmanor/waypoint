@@ -33,7 +33,20 @@
 - Single-origin steers T-021 hosting and the `api-contract.md` auth section (refresh/logout use the cookie, not Bearer).
 - Deferred (noted): refresh-token **reuse-detection** chain (rotate + logout-deletes only for v1).
 
+## Amendment (2026-12-31): a refresh can be repeated
+
+Rotation killed the presented token at once, so a phone that lost the _reply_ to a refresh held a dead token and was signed out at its next one. On weak signal that is an ordinary event.
+
+- **The previous token works until its successor is presented**, which is the proof that the client received it. No time limit: someone who loses a reply and then flies for ten hours is the case this is for.
+- **The successor is derived from the presented token** (HMAC with `JWT_SECRET`), not random. Repeats and concurrent tabs all get the same one, so none can invalidate another's. Replacing `JWT_SECRET` still signs nobody out.
+- **Refresh, logout and the WS upgrade look a cookie up through one function** (`findLiveSession`). Logout has to accept the previous token too, or signing out after a lost reply would leave the session alive on the server.
+- **The client's refresh is bounded, and its cross-tab Web Lock is gone** ([0076](0076-auth-and-document-low-severity-hardening.md) B-11). The lock existed because tabs invalidated each other. They no longer can, and a hung tab held it against all the others.
+
+The cost: a copied refresh token stays usable for one rotation longer than before. A copied _current_ token was always usable, and reuse detection is still deferred.
+
 ## Alternatives considered
+
+- **A fixed grace window (say 60 s) after rotation:** rejected. It covers a retry, not a phone that comes back into signal an hour later.
 
 - **Pure stateless JWT:** rejected — can't revoke; logout/Google-revocation impossible.
 - **`googleSub` on `User` + a Google-only token table:** rejected — same cost as `AuthIdentity` but closes the multi-provider door.

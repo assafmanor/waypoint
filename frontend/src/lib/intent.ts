@@ -1,6 +1,7 @@
 // sessionStorage (ADR-0024) — a stale intent shouldn't outlive the tab.
 // Storage is a parameter, not read from `window` directly, so this is
 // unit-testable without a DOM test environment (there isn't one in this repo).
+import { SIGN_IN_RETURN_PATTERN } from '@waypoint/shared';
 import { AUTH_INTENT_STORAGE_KEY } from '../constants';
 
 export function saveIntent(path: string, storage: Storage = sessionStorage): void {
@@ -12,6 +13,13 @@ export function consumeIntent(storage: Storage = sessionStorage): string | null 
   const path = storage.getItem(AUTH_INTENT_STORAGE_KEY);
   if (path !== null) storage.removeItem(AUTH_INTENT_STORAGE_KEY);
   return path;
+}
+
+/** The saved page, if Google sign-in may bring the person straight back to it. `sessionStorage`
+ *  alone loses it when the installed app catches Google's answer in its own window (ADR-0245). */
+export function signInReturnPath(storage: Storage = sessionStorage): string | null {
+  const path = storage.getItem(AUTH_INTENT_STORAGE_KEY);
+  return path && SIGN_IN_RETURN_PATTERN.test(path) ? path : null;
 }
 
 /** Non-destructive read, for render-time checks that must stay pure

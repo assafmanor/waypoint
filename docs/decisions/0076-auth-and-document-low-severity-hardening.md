@@ -16,7 +16,7 @@ The backend architecture review's Low findings (2026-07-18, **B-11 / B-12 / B-13
 
 Implemented now:
 
-- **B-11 (cross-tab single-flight):** `refreshAccessToken` wraps the refresh in a **Web Lock** (`navigator.locks.request('wp-refresh', …)`) on top of the existing in-tab promise coalescing, so concurrent refreshes across tabs serialize — the next tab runs only after the shared cookie has already rotated. Falls back to the bare call where the Locks API is unavailable.
+- **B-11 (cross-tab single-flight)** _(superseded 2026-12-31: [0020](0020-auth-session-architecture.md)'s amendment took the server-side alternative below, and the lock is removed)_**:** `refreshAccessToken` wraps the refresh in a **Web Lock** (`navigator.locks.request('wp-refresh', …)`) on top of the existing in-tab promise coalescing, so concurrent refreshes across tabs serialize — the next tab runs only after the shared cookie has already rotated. Falls back to the bare call where the Locks API is unavailable.
 - **B-12 (`email_verified` + atomic provisioning):** `handleGoogleCallback` rejects a sign-in with `email_verified === false` (401), and provisions **User + AuthIdentity in one `$transaction`**.
 - **B-13 (owner validation):** `DocumentsService.create` rejects a `ownerUserId` that isn't a `Membership` of the trip (400), before storing anything.
 
