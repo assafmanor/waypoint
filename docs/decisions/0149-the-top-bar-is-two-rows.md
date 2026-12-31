@@ -86,6 +86,10 @@ Two guards are part of the decision, because the first build oscillated visibly:
 
 Both are fixable independently of this ADR and shipped on their own branch first (PR #388).
 
+## Amendment, 2026-12-31 — the people stack is one circle, and Share left the header
+
+The assistant button (ADR-0245) filled the row: with five people and another trip to switch to, a 16-letter name was cut at both 360 and 390px. §4's stack is now your own ringed circle with the group's size on it, and Share moved into the people sheet it opens, whose first question is who joins (ADR-0213). `useShrinkToFit` alone could not fix it: at its 13px floor the name still did not fit. `e2e/header-trip-name.spec.ts` holds the case.
+
 ## Amendment, 2026-08-04 (device pass) — the condense oscillated, and the slack test was asking the wrong question
 
 Reported from a phone: scrolling Plan Home made the chrome strobe open/closed

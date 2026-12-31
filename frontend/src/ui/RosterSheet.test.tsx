@@ -47,7 +47,14 @@ const MEMBERS = [
 
 const renderRoster = (over: Partial<Parameters<typeof RosterSheet>[0]> = {}) =>
   render(
-    <RosterSheet members={MEMBERS} users={USERS} myUserId="u-me" onClose={() => {}} {...over} />,
+    <RosterSheet
+      members={MEMBERS}
+      users={USERS}
+      myUserId="u-me"
+      onShare={() => {}}
+      onClose={() => {}}
+      {...over}
+    />,
   );
 
 afterEach(cleanup);
@@ -130,6 +137,13 @@ describe('RosterSheet', () => {
       expect(onOpenAccount).not.toHaveBeenCalled();
       expect(screen.getByText(t.settings.member.roleLabel)).toBeTruthy();
     });
+  });
+
+  it('carries the trip’s share, which left the header (ADR-0245)', () => {
+    const onShare = vi.fn();
+    renderRoster({ onShare });
+    fireEvent.click(screen.getByRole('button', { name: t.settings.rosterShare }));
+    expect(onShare).toHaveBeenCalledOnce();
   });
 
   it('skips a membership with no matching user rather than drawing a blank person', () => {
