@@ -122,6 +122,10 @@
 }
 
 /* ── The connected list ── */
+.asst-list {
+  margin-block-start: var(--space-4);
+}
+
 .set-dev-name.asst-name {
   text-align: start;
 }

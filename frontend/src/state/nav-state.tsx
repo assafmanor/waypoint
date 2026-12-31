@@ -46,14 +46,30 @@ export const TAB_PARAM = 'tab';
  *  the URL rather than in memory, so it survives a reload exactly as `?tab=`/`?day=`
  *  do and back stays a pure function of nav state. */
 export const SETTINGS_FROM_PARAM = 'from';
-export const SETTINGS_FROM = { HOME: 'home', TRIPS: 'trips', TRIP: 'trip' } as const;
+export const SETTINGS_FROM = {
+  HOME: 'home',
+  TRIPS: 'trips',
+  TRIP: 'trip',
+  TRIP_ASSISTANTS: 'trip-assistants',
+} as const;
 export type SettingsFrom = (typeof SETTINGS_FROM)[keyof typeof SETTINGS_FROM];
 
 export const SETTINGS_PATH = '/settings';
 export const SETTINGS_PICTURE_PATH = '/settings/picture';
+export const ASSISTANTS_PATH = '/settings/assistants';
 export const CONNECT_ASSISTANT_PATH = '/settings/assistants/connect';
-/** The connect page opened from a trip's assistant sheet, so back returns to that trip. */
+/** Both pages also open from a trip's assistant sheet, and back then returns to that trip. */
+export const ASSISTANTS_FROM_TRIP = `${ASSISTANTS_PATH}?${SETTINGS_FROM_PARAM}=${SETTINGS_FROM.TRIP}`;
 export const CONNECT_ASSISTANT_FROM_TRIP = `${CONNECT_ASSISTANT_PATH}?${SETTINGS_FROM_PARAM}=${SETTINGS_FROM.TRIP}`;
+
+/** Connecting from the list. A list opened from a trip needs its own value: `trip` on the
+ *  connect page means the sheet opened it directly. */
+export function connectFromList(search: string): string {
+  const fromTrip = new URLSearchParams(search).get(SETTINGS_FROM_PARAM) === SETTINGS_FROM.TRIP;
+  return fromTrip
+    ? `${CONNECT_ASSISTANT_PATH}?${SETTINGS_FROM_PARAM}=${SETTINGS_FROM.TRIP_ASSISTANTS}`
+    : `${CONNECT_ASSISTANT_PATH}${search}`;
+}
 
 /** The link to open your own settings, carrying its return target. */
 export function settingsPath(from: SettingsFrom): string {
@@ -261,9 +277,13 @@ function parentRoute(pathname: string, search = ''): string {
   // The picture page is a child of the settings page, and it hands the return
   // target back up so one more back still lands where you came from.
   if (pathname === SETTINGS_PICTURE_PATH) return `${SETTINGS_PATH}${search}`;
-  if (pathname === CONNECT_ASSISTANT_PATH) {
+  if (pathname === ASSISTANTS_PATH || pathname === CONNECT_ASSISTANT_PATH) {
     const from = new URLSearchParams(search).get(SETTINGS_FROM_PARAM);
-    return from === SETTINGS_FROM.TRIP ? '/' : `${SETTINGS_PATH}${search}`;
+    if (from === SETTINGS_FROM.TRIP) return '/';
+    if (from === SETTINGS_FROM.TRIP_ASSISTANTS) return ASSISTANTS_FROM_TRIP;
+    return pathname === ASSISTANTS_PATH
+      ? `${SETTINGS_PATH}${search}`
+      : `${ASSISTANTS_PATH}${search}`;
   }
   if (pathname === SETTINGS_PATH) {
     const from = new URLSearchParams(search).get(SETTINGS_FROM_PARAM);

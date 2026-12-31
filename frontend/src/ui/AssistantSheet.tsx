@@ -6,7 +6,7 @@ import { assistantCopy } from '../i18n/he-assistant';
 import { assistantMay, assistantsAreOn } from '../lib/assistant-access';
 import { tripText, tripTextLines } from '../lib/trip-text';
 import { useAuth } from '../state/auth-state';
-import { CONNECT_ASSISTANT_FROM_TRIP } from '../state/nav-state';
+import { ASSISTANTS_FROM_TRIP, CONNECT_ASSISTANT_FROM_TRIP } from '../state/nav-state';
 import { useTrip } from '../state/trip-state';
 import { Icon } from './Icon';
 import { FormError } from './primitives/FormError';
@@ -78,6 +78,13 @@ function ConnectSection() {
           {connect.action}
         </button>
       )}
+      <button
+        type="button"
+        className="assistant-manage"
+        onClick={() => navigate(ASSISTANTS_FROM_TRIP)}
+      >
+        {connect.manage}
+      </button>
     </section>
   );
 }

@@ -6,6 +6,9 @@
 // small pure targets around it — is what's worth pinning down.
 import { describe, expect, it } from 'vitest';
 import {
+  ASSISTANTS_FROM_TRIP,
+  CONNECT_ASSISTANT_FROM_TRIP,
+  connectFromList,
   RESET_TO_HOME_AFTER_HIDDEN_MS,
   backSlides,
   navDirectionFrom,
@@ -113,16 +116,21 @@ describe('resolveBack — the one layer-peeling decision (ADR-0090, behavior of 
     });
   });
 
-  it('backs out of connecting an assistant to wherever it was opened from', () => {
-    const pathname = '/settings/assistants/connect';
-    expect(resolveBack({ ...base, pathname, search: '?from=trip' })).toEqual({
-      kind: 'to',
-      path: '/',
-    });
-    expect(resolveBack({ ...base, pathname, search: '?from=home' })).toEqual({
-      kind: 'to',
-      path: '/settings?from=home',
-    });
+  it('backs out of the assistant pages to wherever each was opened from', () => {
+    const list = '/settings/assistants';
+    const connect = `${list}/connect`;
+    for (const [from, to] of [
+      [`${list}?from=home`, '/settings?from=home'],
+      [ASSISTANTS_FROM_TRIP, '/'],
+      [CONNECT_ASSISTANT_FROM_TRIP, '/'],
+      [connectFromList('?from=home'), `${list}?from=home`],
+      [connectFromList('?from=trip'), ASSISTANTS_FROM_TRIP],
+      [connect, list],
+    ]) {
+      const [pathname, query] = from.split('?');
+      const search = query ? `?${query}` : '';
+      expect(resolveBack({ ...base, pathname, search })).toEqual({ kind: 'to', path: to });
+    }
   });
 
   it('is a no-op at the roots (all-trips / zero-state / sign-in) — never falls off-app', () => {

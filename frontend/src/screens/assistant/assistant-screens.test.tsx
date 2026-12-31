@@ -43,7 +43,7 @@ vi.mock('../../lib/assistant-api', () => ({
 
 const { default: ConnectAssistant } = await import('./ConnectAssistant');
 const { default: AssistantPermission } = await import('./AssistantPermission');
-const { AssistantSettings } = await import('./AssistantSettings');
+const { default: ConnectedAssistants } = await import('./ConnectedAssistants');
 const { TripAssistantSettings } = await import('./TripAssistantSettings');
 const { assistantCopy: copy } = await import('../../i18n/he-assistant');
 const { returnAddress } = await import('../../lib/assistant-access');
@@ -107,7 +107,7 @@ describe('connecting an assistant', () => {
 describe('the connected list', () => {
   it('names the assistant beside its domain, what it may do and where', async () => {
     fetchAssistantConnections.mockResolvedValue([CLAUDE]);
-    render(wrapNav(<AssistantSettings />));
+    render(wrapNav(<ConnectedAssistants />));
     expect(await screen.findByText('Claude')).toBeTruthy();
     expect(screen.getByText('claude.ai')).toBeTruthy();
     expect(screen.getByText('קריאה, עריכה · רק יפן')).toBeTruthy();
@@ -117,7 +117,7 @@ describe('the connected list', () => {
   it('asks before disconnecting, then reads the list again', async () => {
     fetchAssistantConnections.mockResolvedValue([CLAUDE]);
     disconnectAssistant.mockResolvedValue(undefined);
-    render(wrapNav(<AssistantSettings />));
+    render(wrapNav(<ConnectedAssistants />));
     fireEvent.click(await screen.findByLabelText(copy.connected.disconnectLabel('Claude')));
     expect(disconnectAssistant).not.toHaveBeenCalled();
     fetchAssistantConnections.mockResolvedValue([]);
@@ -131,7 +131,7 @@ describe('the connected list', () => {
   it('says a failed disconnect left the assistant connected', async () => {
     fetchAssistantConnections.mockResolvedValue([CLAUDE]);
     disconnectAssistant.mockRejectedValue(new Error('no'));
-    render(wrapNav(<AssistantSettings />));
+    render(wrapNav(<ConnectedAssistants />));
     fireEvent.click(await screen.findByLabelText(copy.connected.disconnectLabel('Claude')));
     fireEvent.click(
       within(screen.getByRole('dialog')).getByRole('button', { name: copy.connected.disconnect }),
@@ -143,7 +143,7 @@ describe('the connected list', () => {
   it('cannot connect or disconnect offline', async () => {
     offline = true;
     fetchAssistantConnections.mockResolvedValue([CLAUDE]);
-    render(wrapNav(<AssistantSettings />));
+    render(wrapNav(<ConnectedAssistants />));
     const button = await screen.findByLabelText(copy.connected.disconnectLabel('Claude'));
     expect((button as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(copy.connected.offline)).toBeTruthy();

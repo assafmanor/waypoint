@@ -83,6 +83,8 @@ describe('AssistantSheet', () => {
     expect(screen.getByText(assistantCopy.connectTrip.hintRead)).toBeTruthy();
     fireEvent.click(screen.getByText(assistantCopy.connectTrip.action));
     expect(navigate).toHaveBeenCalledWith('/settings/assistants/connect?from=trip');
+    fireEvent.click(screen.getByText(assistantCopy.connectTrip.manage));
+    expect(navigate).toHaveBeenLastCalledWith('/settings/assistants?from=trip');
   });
 
   it('says so, with no button, when the admin turned assistants off here', () => {

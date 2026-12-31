@@ -42,7 +42,9 @@ export const assistantCopy = {
     ],
   },
   connected: {
-    title: 'העוזרים שלי',
+    title: 'עוזרים מחוברים',
+    section: 'עוזרי AI',
+    manage: 'ניהול',
     none: 'העוזר שלי',
     another: 'עוזר נוסף',
     connect: 'חיבור',
@@ -135,6 +137,7 @@ export const assistantCopy = {
     hintRead: 'העוזר קורא את הטיול ישירות, תמיד בגרסה העדכנית.',
     hintPlans: 'העוזר קורא את הטיול ישירות, ואפשר גם לבקש ממנו לעדכן.',
     action: 'חיבור העוזר שלי',
+    manage: 'ניהול העוזרים המחוברים',
     blocked: 'המנהל כיבה גישה לעוזרים בטיול הזה.',
   },
   copyTrip: {
