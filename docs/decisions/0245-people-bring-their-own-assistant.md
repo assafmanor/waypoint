@@ -1,6 +1,6 @@
 # 0245 — People bring their own AI assistant
 
-**Status:** Accepted (2026-12-31); foundation and sign-in built, switched off
+**Status:** Accepted (2026-12-31); "Copy trip for AI" built; foundation and sign-in built, switched off
 **Relates:** [0004](0004-integrations-are-pipes.md) (integrations are pipes), [0011](0011-hard-soft-event-model.md) (hard/soft), [0012](0012-conflict-lww-undo.md) (undo), [0013](0013-google-only-auth-v1.md) and [0020](0020-auth-session-architecture.md) (sign-in, tokens), [0081](0081-group-change-feed.md) (the change feed)
 
 ## Context
@@ -14,11 +14,12 @@ Travelive serves one remote MCP endpoint from the existing backend, in front of 
 - **Connecting is one pasted address.** Then Google sign-in and a permission page: read my trips, add and edit plans, request booking changes, optionally limited to chosen trips. Travelive becomes a small OAuth authorization server, with Google still proving identity. Assistant tokens and app tokens never work in each other's place. Settings lists connections and revokes them.
 - **Soft plans apply at once. Hard events, bookings (including new ones) and every deletion wait for approval.** The server holds the pending change and writes the old and new values from its own data. An assistant saying "the user agreed" never counts.
 - **Approval happens inside the assistant where it supports MCP elicitation, otherwise on a Travelive page opened from a link** (owner's call). The link works only for the signed-in person who asked, for 24 hours. Either way, approval is refused if the booking changed meanwhile.
-- **Reads name their fields.** Confirmation codes and WiFi are hidden unless the person turns them on for the connection and a trip admin allows it for the trip. Documents, emails, invite links and share links are never sent. Notes pass through the code filter in `narrative-redaction.ts`.
+- **Reads name their fields.** Confirmation codes and WiFi are hidden unless the person turns them on for the connection and a trip admin allows it for the trip. Documents, emails, invite links and share links are never sent. Free text passes through `redactForAssistant` (`packages/shared/src/assistant-redaction.ts`), not the sharing filter, which deletes ISO dates and every link and misses codes without a separator. Pass it the trip's own codes and WiFi passwords, so one repeated in a title goes whatever its shape.
 - **A trip admin can turn assistants off for a trip**, because connecting shares the whole group's plan with one member's AI provider.
 - **The group sees it.** Changes are labelled as made by the person through their assistant, on the item and in a recent-changes list on Home, and one request is undone as a whole on the server.
 - **Limits are per person, not per IP**, because hosted assistants share addresses. Assistants get no tool to send messages, fetch URLs, invite people, create share links or delete a trip, and places they add trigger no paid Google lookup.
-- **"Copy trip for AI"** copies the plan as text, without codes, passwords or documents, for people who have not connected an assistant.
+- **"Copy trip for AI"** copies the plan as text, without codes, passwords or documents, for people who have not connected an assistant. It is built on the device so it works offline. It carries days, unscheduled bookings and ideas; notes and tasks stay out, since free text is where an unrecognisable code hides and the sheet promises there are none.
+- **One door per trip, in the trip's header** ([mockup](../../mockups/a-trip-opens-to-an-assistant-v1.html)). A gradient mark beside Share opens one sheet that holds every way to bring an assistant to the trip. Copying is there now; connecting takes the section above it, and the primary button, when it is built. The mark is a sparkle with an arrow leaving it, and the sheet opens by saying the conversation happens in the person's own assistant: the owner worried that a bare sparkle promises an assistant inside the app. For the same reason the sheet has no chat bubbles or sample questions that look tappable. Trip Settings was built first and the owner refused it as too hidden. Share stays apart because it sends a trip to other people, and an integration gets no tab (ADR-0004). The gradient has no violet stop: violet is Plan mode's.
 
 Build order: connect, read-only questions and the copy button; then soft plans with undo and labels; then new trips and booking changes.
 
