@@ -20,6 +20,7 @@ import {
   settingsPath,
   shouldResetToHomeOnResume,
   tabShowsSelectedDay,
+  UPDATES_PATH,
   useCloseAllOverlays,
   navDirectionFrom,
   type NavDir,
@@ -101,7 +102,6 @@ import {
   DEFAULT_TRIP_ICON,
   MINUTES_PER_DAY,
   OUTBOX_RETRY_MS,
-  PEOPLE_STACK_CAP,
   TABS,
   TRIP_NAME_FIT,
   type TabId,
@@ -111,6 +111,7 @@ import { formatDuration } from './lib/duration';
 import { monthLabelFor, tripDates, tripDayNumber, weekdayLetter } from './lib/time';
 import { t } from './i18n/he';
 import { AssistantButton, AssistantSheet } from './ui/AssistantSheet';
+import { UpdatesBell } from './ui/UpdatesBell';
 import './App.css';
 import './screens.css';
 // Global rather than owned by `useFormErrors` (ADR-0150): `data-invalid` is an
@@ -128,13 +129,12 @@ import { RosterSheet } from './ui/RosterSheet';
 import { useShareSheet } from './ui/useShareSheet';
 import { ltrIsolate } from './lib/bidi';
 import { readDurationMs } from './lib/motion';
-import { memberCluster } from './lib/member-cluster';
-import { useNarrowScreen } from './lib/useMediaQuery';
 const UserSettings = lazyRoute(() => import('./screens/UserSettings'));
 const UserPicture = lazyRoute(() => import('./screens/UserPicture'));
 const ConnectedAssistants = lazyRoute(() => import('./screens/assistant/ConnectedAssistants'));
 const ConnectAssistant = lazyRoute(() => import('./screens/assistant/ConnectAssistant'));
 const AssistantPermission = lazyRoute(() => import('./screens/assistant/AssistantPermission'));
+const Updates = lazyRoute(() => import('./screens/updates/Updates'));
 const AssistantApproval = lazyRoute(() => import('./screens/assistant/AssistantApproval'));
 
 // Small tail added past the transition's own duration before disarming the
@@ -221,8 +221,8 @@ export function Header({
   onOpenSwitcher,
   onOpenPeople,
   onOpenSettings,
-  onShare,
   onOpenAssistant,
+  onOpenUpdates,
   allDays,
   otherTripCount = 0,
 }: {
@@ -230,12 +230,9 @@ export function Header({
   onOpenSwitcher: () => void;
   onOpenPeople: () => void;
   onOpenSettings: () => void;
-  /** Opens the trip's share sheet (ADR-0213). One of the feature's two visible entries —
-   *  the other is on every All Trips card — and both drive the SAME sheet instance the
-   *  shell owns, rather than each surface mounting its own. */
-  onShare: () => void;
   /** Opens the trip's one door to AI assistants (ADR-0245). */
   onOpenAssistant: () => void;
+  onOpenUpdates: () => void;
   /** The Map's all-days scope is on (ADR-0110 §4) — screen-local state the shell
    *  hands down, since the app tracks exactly one active date. Whether the strip
    *  then singles out a day is this header's own call (see `unscoped` below). */
@@ -285,16 +282,6 @@ export function Header({
   // replaced, which changes nothing here — the landing rect is MEASURED off this element
   // (`claimTripHandoff`), never written down.
   const handoff = useTripHandoffTarget(trip.id);
-  // One stack, led by your own ring: the member cluster and the account avatar were
-  // two adjacent near-identical circles doing different things (ADR-0149 §4). It
-  // draws `stackCap` circles including you, so the co-members it can show is one
-  // fewer — and one fewer again on a narrow phone, where the row is tightest.
-  const stackCap = useNarrowScreen() ? PEOPLE_STACK_CAP.NARROW : PEOPLE_STACK_CAP.WIDE;
-  const { visible: visibleMembers, overflow: overflowMembers } = memberCluster(
-    users,
-    me?.user.id,
-    stackCap - 1,
-  );
   // `navigator.onLine` (T-013) misses cases like a hard reload where the boot
   // fetch itself fails but the browser's online flag never flips (some
   // environments' 'offline' event is unreliable) — usingCachedSnapshot (T-058)
@@ -350,6 +337,7 @@ export function Header({
   return (
     <header className="header mode-chrome" data-mode={mode} data-phase={phase}>
       <div className="hdr-top">
+        <UpdatesBell onOpen={onOpenUpdates} />
         <button
           ref={tripChipRef}
           className="hdr-trip"
@@ -402,13 +390,6 @@ export function Header({
           </button>
         )}
         <AssistantButton onOpen={onOpenAssistant} />
-        <button
-          className="chrome-ghost-btn share-header-btn"
-          onClick={onShare}
-          aria-label={t.share.entry}
-        >
-          <Icon name="share" />
-        </button>
         <button className="gear-btn" onClick={onOpenSettings} aria-label={t.shell.stub.settings}>
           <Icon name="settings" />
         </button>
@@ -417,17 +398,12 @@ export function Header({
           onClick={onOpenPeople}
           aria-label={t.settings.rosterOpen(users.length)}
         >
-          <span className="avatars">
-            {overflowMembers.length > 0 && (
-              /* `ltrIsolate` so the sign stays in front of the digits — bare
-                 `+{n}` rendered as `n+` in the RTL chrome (ADR-0118 / §10). */
-              <span className="av more">{ltrIsolate(`+${overflowMembers.length}`)}</span>
-            )}
-            {visibleMembers.map((u) => (
-              <Avatar key={u.id} person={u} size="inherit" className="av" />
-            ))}
-            {me && <Avatar person={me.user} size="inherit" className="av is-me" />}
-          </span>
+          {me && <Avatar person={me.user} size="inherit" className="av is-me" />}
+          {users.length > 1 && (
+            <span className="hdr-people-count" aria-hidden="true">
+              {users.length}
+            </span>
+          )}
         </button>
       </div>
       {/* Connectivity / sync status stays a polite live region with exactly the
@@ -685,8 +661,8 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
           onOpenSwitcher={() => navigate('/trips')}
           onOpenPeople={() => setRosterOpen(true)}
           onOpenSettings={() => navigate(`/trip/${trip.id}/settings`)}
-          onShare={() => share.open(trip, isFinished)}
           onOpenAssistant={() => setAssistantOpen(true)}
+          onOpenUpdates={() => navigate(UPDATES_PATH)}
           allDays={allDays}
           otherTripCount={otherTripCount}
         />
@@ -703,6 +679,10 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
               onOpenAccount={() => {
                 setRosterOpen(false);
                 navigate(settingsPath(SETTINGS_FROM.HOME));
+              }}
+              onShare={() => {
+                setRosterOpen(false);
+                share.open(trip, isFinished);
               }}
               onClose={() => setRosterOpen(false)}
             />
@@ -958,6 +938,7 @@ function AppRoutes() {
             <Route path="settings/picture" element={<UserPicture />} />
             <Route path="settings/assistants" element={<ConnectedAssistants />} />
             <Route path="settings/assistants/connect" element={<ConnectAssistant />} />
+            <Route path="updates" element={<Updates />} />
             {/* Opened from outside the app, so a signed-out person comes through `AuthGate`,
               which remembers the PATH and drops the query (ADR-0245). The id stays in the path. */}
             <Route path="assistant/permission/:requestId" element={<AssistantPermission />} />

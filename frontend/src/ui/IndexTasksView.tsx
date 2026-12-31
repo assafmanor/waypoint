@@ -62,6 +62,7 @@ import { SubtaskList, type SubtaskDraft } from './SubtaskList';
 // rather than copied — the same extraction `isHostedBy` already took in phase 4.
 import { noteHost, type NoteHostRef } from '../lib/notes';
 import { NOTE_HOST_ICON } from '../constants';
+import { AssistantVia } from './AssistantVia';
 import { EntitySyncBadge, useUnsynced } from './EntitySyncBadge';
 import { TaskSheet, createTaskInput, writeSubtasks, type TaskDraft } from './TaskSheet';
 import { TaskManageSheet } from './TaskManageSheet';
@@ -608,6 +609,7 @@ function TaskLi({
               </span>
             )}
             <span className="tsk-title-txt">{task.title}</span>
+            <AssistantVia item={{ kind: 'task', id: task.id }} />
             {/* **WHO OWES IT, on the TITLE row and as the face alone** (ADR-0190 §6 amended
                 2026-08-16 — owner, against Microsoft To Do: _"I actually prefer the way they
                 handled showing the assignee (title row, only avatar)"_).

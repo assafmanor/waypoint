@@ -59,6 +59,16 @@ export class UndoService {
     return (await this.readPlan(tripId, requestId)).status;
   }
 
+  /** The same, for a caller that already holds this trip's rows and asks about many requests. */
+  async statusAmong(
+    tx: Tx,
+    tripId: string,
+    requestId: string,
+    current: TripRows,
+  ): Promise<AssistantUndoStatus> {
+    return (await planUndo(tx, tripId, requestId, current)).status;
+  }
+
   /** By a member, in the app. Works with assistant access switched off. Safe to repeat. */
   async undo(tripId: string, requestId: string, userId: string, confirm: boolean): Promise<void> {
     await this.apply(tripId, requestId, userId, confirm);

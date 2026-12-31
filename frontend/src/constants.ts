@@ -611,17 +611,6 @@ export const DEFAULT_SCHEDULE_SLOT = { START: '17:30', END: '18:30' } as const;
 /** Characters used to build the trip's initial from a display name. */
 export const AVATAR_INITIAL_LENGTH = 1;
 
-/** Circles the header's people stack draws in total, **you included** — past it
- *  the rest collapse into a "+N" bubble that takes the last slot, so the box
- *  never grows (ADR-0149 §4). Two values because the row is the app's tightest:
- *  at ≤`NARROW_MAX_PX` one circle is given back to the trip name.
- *
- *  It is a count of BOXES, not of co-members: the stack is one control leading
- *  with your own ring since the account avatar merged into it, and the roster
- *  sheet lists everyone, which is what keeps the cap a rendering detail rather
- *  than a truncation (ADR-0133 §9). */
-export const PEOPLE_STACK_CAP = { WIDE: 4, NARROW: 3 } as const;
-
 /** The trip name's size ramp in the header chip (ADR-0149 §1/§8). It starts at
  *  17px — the chip is orientation, not a screen title — and `useShrinkToFit` steps
  *  it down from there before the CSS ellipsis ever runs. The FLOOR is the point of
@@ -629,12 +618,6 @@ export const PEOPLE_STACK_CAP = { WIDE: 4, NARROW: 3 } as const;
  *  needs to reach, so an 18-character name at 390 would clip at a size the loop
  *  refused to go below. */
 export const TRIP_NAME_FIT = { maxPx: 17, minPx: 13 } as const;
-
-/** The narrow-phone breakpoint the people stack and the mode control both read.
- *  Mirrored by the `@media (max-width: 370px)` rules in App.css — CSS cannot read
- *  a custom property in a media condition, so the number is stated in both and
- *  named here. */
-export const NARROW_MAX_PX = 370;
 
 /** Icon for a manually created event when the form doesn't collect one (T-047). */
 export const DEFAULT_EVENT_ICON = '📌';
@@ -1771,6 +1754,13 @@ export const ACTIVE_TRIP_STORAGE_KEY = 'wp_active_trip_id';
  *  access token stays in-memory only (ADR-0020); this is identity, not a
  *  credential. Cleared on real sign-out / auth loss. */
 export const ME_STORAGE_KEY = 'wp_me';
+
+/** The last updates page this person saw, for reading it offline, and how far they have read.
+ *  Both go with the session. */
+export const UPDATES_STORAGE_KEY = 'waypoint:updates';
+export const UPDATES_SEEN_STORAGE_KEY = 'waypoint:updates-seen';
+/** Peers' edits come in runs, and the list joins a run anyway, so the bell waits one out. */
+export const UPDATES_REFRESH_DEBOUNCE_MS = 5_000;
 
 /** Whose unsynced edits a lapsed session left behind (ADR-0066 amendment). The outbox flushes
  *  under whatever session is live, so this is what keeps one person's queue from being sent

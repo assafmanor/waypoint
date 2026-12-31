@@ -39,6 +39,7 @@ import { attachmentCountForContext, attachmentCountsByHost } from '../lib/attach
 import { resolveHostContext } from '../lib/host-context';
 import { bookingDurationUnit, formatBookingDuration } from '../lib/booking-timing';
 import { badgeClassForBookingType } from '../lib/transitions';
+import { AssistantVia } from './AssistantVia';
 import { EntitySyncBadge, useUnsynced } from './EntitySyncBadge';
 import { BOOKING_TYPE_ICON, chosenIcon } from '../constants';
 import { BookingSheet, type BookingSheetDraft } from './BookingSheet';
@@ -504,6 +505,7 @@ function BookingLi({
           <NoteMark count={notes} />
           <DocumentMark count={documents} />
           <TaskMark count={tasks} />
+          <AssistantVia item={{ kind: 'booking', id: booking.id }} />
         </>
       }
       meta={

@@ -18,6 +18,52 @@ export const assistantCopy = {
     lead: 'שואלים בעוזר שכבר יש לכם',
     where: 'ב-ChatGPT, ב-Claude, ב-Gemini או בכל עוזר אחר. השיחה עצמה לא קורית כאן, אלא שם.',
   },
+  /** The updates page and the bell that opens it. */
+  updates: {
+    title: 'עדכונים',
+    bell: (waiting: number, hasNew: boolean) =>
+      waiting === 1
+        ? 'עדכונים, בקשה אחת מחכה לאישור שלכם'
+        : waiting > 1
+          ? `עדכונים, ${waiting} בקשות מחכות לאישור שלכם`
+          : hasNew
+            ? 'עדכונים, יש חדשים'
+            : 'עדכונים',
+    waiting: 'מחכה לאישור שלכם',
+    waitingHint: 'עד האישור שום דבר לא משתנה בטיול.',
+    waitingBy: 'ביקשתם דרך',
+    waitingUntil: (when: string) => `אפשר לאשר עד ${when}`,
+    check: 'לבדיקה',
+    checkLabel: (what: string) => `לבדיקה: ${what}`,
+    through: 'דרך',
+    week: 'שינויים של כל הקבוצה מהשבוע האחרון. אפשר לבטל בקשה שלמה של עוזר AI. שינוי ידני עורכים בפריט עצמו.',
+    offline: 'אין רשת. אלה העדכונים האחרונים שנשמרו. לאשר ולבטל אפשר כשהחיבור יחזור.',
+    emptyTitle: 'אין עדכונים',
+    emptyBody: 'כשמישהו מהקבוצה ישנה משהו בטיול, בעצמו או דרך עוזר AI, זה יופיע כאן.',
+    failedTitle: 'העדכונים לא נטענו',
+    failedBody: 'כדאי לבדוק את החיבור ולנסות שוב.',
+    retry: 'ניסיון נוסף',
+    undo: 'ביטול',
+    undoLabel: (what: string) => `ביטול: ${what}`,
+    undone: 'בוטל',
+    changedSince: 'נערך מאז, אי אפשר לבטל',
+    undoneToast: 'הבקשה בוטלה',
+    undoChangedToast: 'משהו בבקשה נערך מאז, ולכן לא בוטל כלום',
+    undoFailedToast: 'הביטול לא הצליח. אפשר לנסות שוב.',
+    confirm: {
+      title: 'לבטל שינוי בהזמנה?',
+      back: (title: string, from: string, to: string) => `${title}: יחזור מ־${from} ל־${to}.`,
+      whole: 'כל מה שהשתנה בבקשה הזאת יחזור למה שהיה לפניה.',
+      outside: 'מול מי שהזמנתם אצלו צריך לעדכן בנפרד.',
+      ok: 'החזרה למה שהיה',
+      cancel: 'השארה כמו שזה',
+    },
+  },
+  /** The label on an item an assistant changed last. */
+  mark: {
+    label: (assistant: string) => `השינוי האחרון נעשה דרך ${assistant}`,
+    last: 'השינוי האחרון:',
+  },
   copyTrip: {
     title: 'העתקת הטיול',
     hint: 'מעתיקים, מדביקים בכל עוזר AI ושואלים. שינויים שם לא חוזרים לכאן.',
