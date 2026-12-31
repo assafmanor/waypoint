@@ -162,12 +162,7 @@ export function readJson(res: Response): Promise<unknown> {
 
 /** Attaches the in-memory bearer token + session cookie; on a 401 tries one
  *  silent refresh (the access JWT is short-lived by design) and retries once
- *  before telling `AuthProvider` the session is gone.
- *
- *  The **refresh** is the one wait here that is not bounded, and that is deliberate: a
- *  refresh that is slow-but-alive would become a forced sign-out, which is a product
- *  trade-off rather than a free fix (backlogged separately). It is also not what #22 hits —
- *  with no upstream the request above times out long before any 401 can arrive. */
+ *  before telling `AuthProvider` the session is gone. */
 export async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const res = await boundedFetch(url, init);
   if (res.status !== 401) return res;
@@ -178,29 +173,16 @@ export async function apiFetch(url: string, init: RequestInit = {}): Promise<Res
   return boundedFetch(url, init);
 }
 
-// Shared in-flight refresh: the token rotates on each use (ADR-0020), so two
-// concurrent /auth/refresh calls race and corrupt the session. Coalesce them.
+// One refresh serves every caller waiting in this tab. Other TABS need no coordination: the
+// server gives repeats of one token the same successor (ADR-0020), and the lock that used to
+// serialize them let one hung tab stop all the others.
 let refreshInFlight: Promise<boolean> | null = null;
 
 export function refreshAccessToken(): Promise<boolean> {
-  refreshInFlight ??= withRefreshLock(doRefresh).finally(() => {
+  refreshInFlight ??= doRefresh().finally(() => {
     refreshInFlight = null;
   });
   return refreshInFlight;
-}
-
-// Cross-tab single-flight (backend-review B-11): the httpOnly refresh cookie
-// rotates on each use, so two *tabs* refreshing at once make the loser present a
-// now-stale cookie and get logged out. A Web Lock serializes refresh across tabs
-// (the shared cookie is already rotated when the next tab runs), on top of the
-// in-tab promise coalescing above. Falls back to a bare call where the Locks API
-// is unavailable (older browsers, test env).
-function withRefreshLock(run: () => Promise<boolean>): Promise<boolean> {
-  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  if (!locks) return run();
-  // The Locks API resolves to the callback's awaited value at runtime; lib.dom's
-  // generic captures the promise, so assert the flattened result.
-  return locks.request('wp-refresh', () => run()) as unknown as Promise<boolean>;
 }
 
 /** The refresh was not answered: a gateway mid-deploy, a rate limit, somebody else's login
@@ -217,13 +199,16 @@ class RefreshUnavailableError extends TypeError {
 /** `false` means exactly one thing: the server refused this session. Every other failure
  *  throws. */
 async function doRefresh(): Promise<boolean> {
-  const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-    method: HTTP_METHOD.POST,
-    credentials: 'include',
-  });
+  const res = await withDeadline(API_PHASE.FETCH, API_TIMEOUT_MS.FETCH, (signal) =>
+    fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: HTTP_METHOD.POST,
+      credentials: 'include',
+      signal,
+    }),
+  );
   if (res.status === 401) return false;
   if (!res.ok) throw new RefreshUnavailableError(res.status);
-  const body = accessTokenResponseSchema.safeParse(await res.json().catch(() => null));
+  const body = accessTokenResponseSchema.safeParse(await readJson(res).catch(() => null));
   if (!body.success) throw new RefreshUnavailableError(res.status);
   accessToken = body.data.accessToken;
   return true;

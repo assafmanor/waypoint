@@ -53,6 +53,13 @@ export function generateRefreshToken(): string {
   return randomBytes(32).toString('base64url');
 }
 
+/** The token that replaces `token`. Derived rather than random so that a repeated refresh, or
+ *  two tabs at once, all get the SAME successor and none of them can invalidate another's
+ *  (ADR-0020). Unguessable without both the token and the server's key. */
+export function successorRefreshToken(token: string): string {
+  return sign(`refresh-successor:${token}`);
+}
+
 /** Only the hash is stored server-side, so a DB read can't recover the live cookie value. */
 export function hashRefreshToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
