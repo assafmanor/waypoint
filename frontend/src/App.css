@@ -768,6 +768,11 @@
   justify-content: space-between;
   align-items: center;
 }
+.head-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 /* A single, non-overlapping avatar reads better with a defined ring than the
    indigo-on-indigo blend .av uses for Header's overlapping multi-avatar row. */
 .zero-head .av {

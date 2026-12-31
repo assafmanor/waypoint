@@ -1,5 +1,5 @@
-// The updates list as this device holds it (ADR-0245): one copy, read by the bell in the trip
-// header and by the page it opens, and kept for reading offline.
+// The updates list as this device holds it (ADR-0245): one copy, read by the bells and by
+// the page they open, and kept for reading offline.
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { updatesSchema, type Updates } from '@waypoint/shared';
 import {
@@ -98,8 +98,8 @@ export interface UpdatesView {
   failed: boolean;
   /** Requests waiting for this person's yes. */
   waiting: number;
-  /** Someone else changed something since the page was last open. */
-  hasNew: boolean;
+  /** Someone else changed something since the page was last open: in one trip, or in any. */
+  hasNew: (tripId?: string) => boolean;
   refresh: () => Promise<void>;
   markSeen: () => void;
 }
@@ -131,7 +131,11 @@ export function useUpdates(): UpdatesView {
     failed,
     waiting: updates?.waiting.length ?? 0,
     // Your own assistant's changes are listed for you to check, but they are not news to you.
-    hasNew: !!updates?.lines.some((line) => line.actor.id !== userId && line.at > seen),
+    hasNew: (tripId) =>
+      !!updates?.lines.some(
+        (line) =>
+          line.actor.id !== userId && line.at > seen && (!tripId || line.trip.id === tripId),
+      ),
     refresh: refreshMine,
     markSeen,
   };

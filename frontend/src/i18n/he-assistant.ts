@@ -1,6 +1,8 @@
 // Hebrew copy for assistant access (ADR-0245), kept out of `he.ts` so that the threads building
 // these screens side by side do not all edit one file. Same register rules: see the top of
 // `he.ts`. "עוזר AI" is the person's own assistant; the app never speaks as one.
+import type { EntityType } from '@waypoint/shared';
+
 export const assistantCopy = {
   comingSoon: {
     title: 'בקרוב',
@@ -20,7 +22,7 @@ export const assistantCopy = {
   },
   /** The updates page and the bell that opens it. */
   updates: {
-    title: 'עדכונים',
+    title: 'עדכונים מכל הטיולים',
     bell: (waiting: number, hasNew: boolean) =>
       waiting === 1
         ? 'עדכונים, בקשה אחת מחכה לאישור שלכם'
@@ -31,12 +33,24 @@ export const assistantCopy = {
             : 'עדכונים',
     waiting: 'מחכה לאישור שלכם',
     waitingHint: 'עד האישור שום דבר לא משתנה בטיול.',
+    waitingTo: { create: 'הוספה', update: 'שינוי', delete: 'מחיקה' },
     waitingBy: 'ביקשתם דרך',
     waitingUntil: (when: string) => `אפשר לאשר עד ${when}`,
     check: 'לבדיקה',
     checkLabel: (what: string) => `לבדיקה: ${what}`,
     through: 'דרך',
-    week: 'שינויים של כל הקבוצה מהשבוע האחרון. אפשר לבטל בקשה שלמה של עוזר AI. שינוי ידני עורכים בפריט עצמו.',
+    more: (n: number) => `עוד ${n}`,
+    moreLabel: (n: number, trip: string) => `עוד ${n} עדכונים: ${trip}`,
+    was: 'לפני:',
+    goTo: {
+      event: 'מעבר לתוכנית',
+      booking: 'מעבר להזמנה',
+      document: 'מעבר למסמך',
+      maybeItem: 'מעבר לרעיון',
+      task: 'מעבר למשימה',
+    } as Partial<Record<EntityType, string>>,
+    gone: 'כבר לא בטיול',
+    week: 'השבוע האחרון בכל הטיולים שלכם. אפשר לבטל בקשה שלמה של עוזר AI. שינוי ידני עורכים בפריט עצמו.',
     offline: 'אין רשת. אלה העדכונים האחרונים שנשמרו. לאשר ולבטל אפשר כשהחיבור יחזור.',
     emptyTitle: 'אין עדכונים',
     emptyBody: 'כשמישהו מהקבוצה ישנה משהו בטיול, בעצמו או דרך עוזר AI, זה יופיע כאן.',
