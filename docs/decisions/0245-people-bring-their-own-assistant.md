@@ -22,6 +22,16 @@ Travelive serves one remote MCP endpoint from the existing backend, in front of 
 
 Build order: connect, read-only questions and the copy button; then soft plans with undo and labels; then new trips and booking changes.
 
+### The screens (2026-12-31)
+
+Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assistant-is-seen-and-switched-off-v1.html). What the drawing settled:
+
+- **Connections** are the device list's row (`.set-dev-row`) in `UserSettings`. An assistant's name is whatever it registered, so its web domain always shows beside it. Permissions are not editable there: disconnect and reconnect.
+- **The admin's switches** sit in `TripSettings`; codes and WiFi depend on the first switch. Members who are not admins see both values read-only.
+- **The label** describes the **last** change, so an edit by hand removes it. A symbol on the row and the sentence in the open card, because rows carry glyphs only ([0174](0174-an-attachment-is-marked-and-opened-and-an-event-has-a-read.md) §8). The first drawing had the words on the row; both are drawn, and the owner has been asked.
+- **Recent changes** is `ChangeFeed` ([0081](0081-group-change-feed.md)) for assistant changes only, on both Homes, one row per request, for 24 hours. It includes your own and is served, not buffered in memory. Undo is not offered once someone edited since. **Undoing a booking change goes through the hard-edit confirm**, because it is one.
+- **An approval link opened by the wrong person and one that never existed show the same page**, naming no trip and no person ([0143](0143-the-invite-pass-arrives-and-gets-stamped.md) §5's rule).
+
 ## Consequences
 
 - **Elicitation trusts the assistant** to show the question and return the person's real answer. The owner accepted this for convenience; the change is still visible and undoable. Support varies, so test each assistant before building booking changes.
