@@ -177,3 +177,9 @@
   font: 700 var(--text-body) var(--font-body);
   cursor: pointer;
 }
+
+.copy-trip-go.is-second {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+}
