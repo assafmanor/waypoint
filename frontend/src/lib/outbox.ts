@@ -789,7 +789,10 @@ async function runOp(tripId: string, op: OutboxOp): Promise<void> {
  *  unique-constraint hit as already applied — ADR-0018) so it needs no special
  *  handling here.
  *
- *  A 4xx rejection can never succeed on retry, and halting on it would wedge the
+ *  A 401 halts too: it refuses the session, not the edit, and the queue outlives a lapsed
+ *  session for the person who made it (ADR-0066 amendment).
+ *
+ *  Any other 4xx rejection can never succeed on retry, and halting on it would wedge the
  *  whole queue forever behind an unfixable entry — so it's always dropped and the
  *  flush continues. But dropping is only *silent* for a known-stale time-move
  *  (MOVE_INTO_PAST / MOVE_CROSSES_DAY): every other 4xx (a rejected create/update,
@@ -847,7 +850,12 @@ async function drainOutbox(tripId: string): Promise<void> {
       try {
         await runOp(tripId, entry.op);
       } catch (err) {
-        if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+        if (
+          err instanceof ApiError &&
+          err.status !== 401 &&
+          err.status >= 400 &&
+          err.status < 500
+        ) {
           if (!err.code || !QUIET_DROP_CODES.has(err.code)) {
             recordSyncFailure({
               tripId,

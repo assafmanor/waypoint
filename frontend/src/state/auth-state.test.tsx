@@ -18,7 +18,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { Me } from '@waypoint/shared';
 import { USERS } from '../fixtures';
-import { API_TIMEOUT_MS, ME_STORAGE_KEY, STAND_IN_AFTER_MS } from '../constants';
+import {
+  API_TIMEOUT_MS,
+  ME_STORAGE_KEY,
+  OUTBOX_OWNER_STORAGE_KEY,
+  STAND_IN_AFTER_MS,
+} from '../constants';
 
 vi.mock('../lib/cache', () => ({ wipeLocalData: vi.fn().mockResolvedValue(undefined) }));
 
@@ -180,5 +185,76 @@ describe('a lapsed session leaves this device subscribed', () => {
     await waitOutTheBoot();
 
     expect(reconcileThisDevice).toHaveBeenCalled();
+  });
+});
+
+/** Edits that never reached the server survive a lapse, but only for whoever made them
+ *  (ADR-0066 amendment): the outbox flushes under any session, so a second person signing in
+ *  must find it empty. */
+describe('unsynced edits across a lapsed session', () => {
+  const healthy = (me: Me) =>
+    vi.fn((url: string) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(url.endsWith('/auth/refresh') ? { accessToken: 'tok' } : me),
+      }),
+    );
+  const wipe = async () => vi.mocked((await import('../lib/cache')).wipeLocalData);
+
+  beforeEach(async () => {
+    (await wipe()).mockClear();
+  });
+
+  it('keeps them, marked with their owner, when the session lapses', async () => {
+    vi.stubGlobal('fetch', answers(401));
+    await mountAuth();
+    await waitOutTheBoot();
+
+    expect(localStorage.getItem(OUTBOX_OWNER_STORAGE_KEY)).toBe(ME.user.id);
+    const calls = (await wipe()).mock.calls;
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every(([options]) => options?.keepOutbox === true)).toBe(true);
+  });
+
+  it('hands them back when the same person signs in', async () => {
+    localStorage.removeItem(ME_STORAGE_KEY);
+    localStorage.setItem(OUTBOX_OWNER_STORAGE_KEY, ME.user.id);
+    vi.stubGlobal('fetch', healthy(ME));
+    await mountAuth();
+    await waitOutTheBoot();
+
+    expect(screen.getByText(`authed:${ME.user.displayName}`)).toBeTruthy();
+    expect(await wipe()).not.toHaveBeenCalled();
+    expect(localStorage.getItem(OUTBOX_OWNER_STORAGE_KEY)).toBeNull();
+  });
+
+  it('wipes them before a different person is signed in', async () => {
+    localStorage.removeItem(ME_STORAGE_KEY);
+    localStorage.setItem(OUTBOX_OWNER_STORAGE_KEY, 'somebody-else');
+    vi.stubGlobal('fetch', healthy(ME));
+    await mountAuth();
+    let finish: () => void = () => {};
+    (await wipe()).mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    await waitOutTheBoot();
+
+    expect(await wipe()).toHaveBeenCalledWith();
+    expect(screen.getByText('loading:-')).toBeTruthy();
+    await act(async () => finish());
+    expect(screen.getByText(`authed:${ME.user.displayName}`)).toBeTruthy();
+  });
+
+  it('signs in from the cache when the server is up but the refresh is not', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve({ ok: false, status: url.endsWith('/auth/refresh') ? 502 : 401 }),
+      ),
+    );
+    await mountAuth();
+    await waitOutTheBoot();
+
+    expect(screen.getByText(`authed:${ME.user.displayName}`)).toBeTruthy();
+    expect(await wipe()).not.toHaveBeenCalled();
   });
 });

@@ -1776,6 +1776,11 @@ export const ACTIVE_TRIP_STORAGE_KEY = 'wp_active_trip_id';
  *  credential. Cleared on real sign-out / auth loss. */
 export const ME_STORAGE_KEY = 'wp_me';
 
+/** Whose unsynced edits a lapsed session left behind (ADR-0066 amendment). The outbox flushes
+ *  under whatever session is live, so this is what keeps one person's queue from being sent
+ *  as another. */
+export const OUTBOX_OWNER_STORAGE_KEY = 'wp_outbox_owner';
+
 /** Deep-link path saved across the login gate, resumed after sign-in (ADR-0024). */
 export const AUTH_INTENT_STORAGE_KEY = 'wp_auth_intent';
 

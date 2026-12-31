@@ -16,7 +16,13 @@ import { isNetworkError, isOffline } from '../lib/outbox';
 import { wipeLocalData } from '../lib/cache';
 import { reconcileThisDevice, unsubscribeThisDevice } from '../lib/push';
 import { standInAfter, withDeadline } from '../lib/deadline';
-import { API_PHASE, API_TIMEOUT_MS, ME_STORAGE_KEY, STAND_IN_AFTER_MS } from '../constants';
+import {
+  API_PHASE,
+  API_TIMEOUT_MS,
+  ME_STORAGE_KEY,
+  OUTBOX_OWNER_STORAGE_KEY,
+  STAND_IN_AFTER_MS,
+} from '../constants';
 
 export type AuthStatus = 'loading' | 'anon' | 'authed';
 
@@ -42,6 +48,43 @@ function readCachedMe(): Me | null {
 function clearCachedMe(): void {
   try {
     localStorage.removeItem(ME_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** Session lapsed: wipe the device but keep the edits that never reached the server, marked
+ *  with their owner. Several requests can report one lapse, and only the first still finds the
+ *  cached identity, so a marker already written stands. With no owner to name, nothing is
+ *  kept (ADR-0066 amendment). */
+function wipeLapsedSession(): Promise<void> {
+  let owner: string | null = null;
+  try {
+    const me = readCachedMe();
+    if (me) localStorage.setItem(OUTBOX_OWNER_STORAGE_KEY, me.user.id);
+    owner = localStorage.getItem(OUTBOX_OWNER_STORAGE_KEY);
+  } catch {
+    // No marker, so no keeping.
+  }
+  clearCachedMe();
+  return wipeLocalData({ keepOutbox: owner !== null });
+}
+
+/** Must finish before the app is `authed`: that is what starts the outbox flushing. */
+async function settleKeptOutbox(userId: string): Promise<void> {
+  let owner: string | null = null;
+  try {
+    owner = localStorage.getItem(OUTBOX_OWNER_STORAGE_KEY);
+  } catch {
+    // No storage, so nothing was ever kept.
+  }
+  if (owner === null) return;
+  if (owner !== userId) await wipeLocalData();
+  clearOutboxOwner();
+}
+function clearOutboxOwner(): void {
+  try {
+    localStorage.removeItem(OUTBOX_OWNER_STORAGE_KEY);
   } catch {
     // ignore
   }
@@ -73,8 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(null);
       setMe(null);
       setStatus('anon');
-      clearCachedMe();
-      void wipeLocalData();
+      void wipeLapsedSession();
       // **The push subscription is deliberately NOT revoked here** (ADR-0197 §2.3a). This ran
       // `logout`'s revoke, and a lapsed cookie is nobody leaving: the local `unsubscribe()`
       // cannot be undone without a gesture, so a member who had simply not opened the app for
@@ -128,6 +170,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         );
         if (cancelled) return;
+        await settleKeptOutbox(who.user.id);
+        if (cancelled) return;
         setMe(who);
         setStatus('authed');
         cacheMe(who);
@@ -176,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await unsubscribeThisDevice().catch(() => {});
     await requestLogout();
     await wipeLocalData();
+    clearOutboxOwner();
     setMe(null);
     setStatus('anon');
     clearCachedMe();
