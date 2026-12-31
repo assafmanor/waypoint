@@ -4,6 +4,7 @@ import type { Server as HttpServer } from 'node:http';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NextFunction, Request, Response } from 'express';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
 import { AppModule } from './app.module';
 import { SyncGateway } from './sync/sync.gateway';
@@ -47,6 +48,13 @@ async function bootstrap() {
     // excluded because there FRONTEND_URL names the *other* origin.
     app.use(canonicalHostMiddleware(process.env[FRONTEND_URL]));
   }
+
+  // No other site may show Travelive in a frame: a page laid over ours could have somebody
+  // press "allow" on the assistant permission page without seeing it (ADR-0245).
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+    next();
+  });
 
   // Raw `ws` upgrade handling for WS /trips/:tripId/stream (sync-and-offline.md).
   app.get(SyncGateway).attach(app.getHttpServer() as HttpServer);
