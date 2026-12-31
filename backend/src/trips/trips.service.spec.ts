@@ -1,19 +1,21 @@
 import 'reflect-metadata';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BadRequestException,
   ForbiddenException,
   GoneException,
   NotFoundException,
 } from '@nestjs/common';
-import { ERROR_CODE } from '@waypoint/shared';
-import { ENRICHMENT_DISABLED, WEATHER_DISABLED } from '../common/env';
+import { ERROR_CODE, type UpdateTripInput } from '@waypoint/shared';
+import { ASSISTANT_ACCESS, ENRICHMENT_DISABLED, WEATHER_DISABLED } from '../common/env';
 import { EnrichmentRegistry } from '../enrichment/enrichment.registry';
 import { FxService } from '../fx/fx.service';
 import { WeatherService } from '../weather/weather.service';
 import { EnrichmentScheduler } from '../enrichment/enrichment.scheduler';
 import { EnrichmentService } from '../enrichment/enrichment.service';
 import { EnrichmentImagePipeline } from '../enrichment/image-pipeline';
+import { runAsAssistant, type AssistantGrant } from '../assistant/assistant-context';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChangeService } from '../sync/change.service';
 import { SyncGateway } from '../sync/sync.gateway';
@@ -87,6 +89,22 @@ describe('TripsService', () => {
     weather,
   );
   const createdTripIds: string[] = [];
+  const asAssistant = <T>(
+    write: () => Promise<T>,
+    connectionId = 'none',
+    grant?: AssistantGrant,
+  ): Promise<T> =>
+    runAsAssistant(
+      {
+        connectionId,
+        assistantName: 'Testbot',
+        userId: DEV_USER,
+        requestId: randomUUID(),
+        tool: 'test',
+        grant,
+      },
+      write,
+    );
   // **The kill switch is ON for this whole file, and that is not incidental.** These specs are
   // about the pick / the snapshot, not about enrichment — and a real pass is fire-and-forget, so
   // it outlives the test that triggered it: it would do DB work after `afterAll` disconnects
@@ -521,9 +539,76 @@ describe('TripsService', () => {
     const tripId = await freshTrip();
     await service.joinByCode(PEER_USER, await service.getOrCreateInvite(tripId, DEV_USER));
 
+    // An admin's own assistant is refused too (ADR-0245).
+    await expect(asAssistant(() => service.deleteTrip(tripId, DEV_USER))).rejects.toThrow(
+      ForbiddenException,
+    );
     await expect(service.deleteTrip(tripId, PEER_USER)).rejects.toThrow(ForbiddenException);
 
     await service.deleteTrip(tripId, DEV_USER);
     await expect(service.getTripWithMembers(tripId)).rejects.toThrow();
+  });
+
+  describe("an admin's assistant (ADR-0245)", () => {
+    beforeEach(() => vi.stubEnv(ASSISTANT_ACCESS, 'bookings'));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('may change the name and dates, and take that back', async () => {
+      const tripId = await freshTrip();
+      const before = await prisma.trip.findUniqueOrThrow({ where: { id: tripId } });
+      const connection = await prisma.assistantConnection.create({
+        data: { userId: DEV_USER, clientId: 'test', name: 'Testbot', allTrips: true },
+      });
+      try {
+        const patch = { name: 'Renamed', startDate: '2028-02-01', endDate: '2028-02-05' };
+        await asAssistant(() => service.updateTrip(tripId, DEV_USER, patch), connection.id);
+        expect((await service.getTripWithMembers(tripId)).trip).toMatchObject(patch);
+
+        const { updatedAt } = await prisma.trip.findUniqueOrThrow({ where: { id: tripId } });
+        await asAssistant(
+          () => service.updateTrip(tripId, DEV_USER, { name: before.name }),
+          connection.id,
+          {
+            kind: 'undo',
+            tripId,
+            undoesRequestId: 'any',
+            items: [{ entityType: 'trip', entityId: tripId, version: updatedAt.toISOString() }],
+          },
+        );
+        expect((await service.getTripWithMembers(tripId)).trip.name).toBe(before.name);
+      } finally {
+        await prisma.assistantConnection.delete({ where: { id: connection.id } });
+      }
+    });
+
+    it.each<UpdateTripInput>([
+      { assistantsAllowed: false },
+      { assistantSecretsAllowed: true },
+      { destination: 'Elsewhere' },
+      { timezone: 'Asia/Tokyo' },
+      { currency: 'JPY' },
+      { icon: '🗼' },
+      { name: 'Renamed', currency: 'JPY' },
+    ])('may not write %o, even with an approval', async (patch) => {
+      const tripId = await freshTrip();
+      const before = await prisma.trip.findUniqueOrThrow({ where: { id: tripId } });
+      const write = () => service.updateTrip(tripId, DEV_USER, patch);
+      const grant: AssistantGrant = {
+        kind: 'approval',
+        tripId,
+        items: [{ entityType: 'trip', entityId: tripId, version: before.updatedAt.toISOString() }],
+      };
+      await expect(asAssistant(write)).rejects.toThrow(ForbiddenException);
+      await expect(asAssistant(write, 'none', grant)).rejects.toThrow(ForbiddenException);
+      expect(await prisma.trip.findUniqueOrThrow({ where: { id: tripId } })).toEqual(before);
+    });
+
+    it('still needs its person to be an admin', async () => {
+      const tripId = await freshTrip();
+      await prisma.membership.create({ data: { tripId, userId: PEER_USER, role: 'peer' } });
+      await expect(
+        asAssistant(() => service.updateTrip(tripId, PEER_USER, { name: 'x' })),
+      ).rejects.toThrow('Admin only');
+    });
   });
 });

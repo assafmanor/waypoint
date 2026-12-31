@@ -16,6 +16,9 @@ User ──< Membership >── Trip ──< Event ──? Booking   (Event.book
                           ├──< Place           (location registry; Event/Booking/MaybeItem placeId → Place)
                           └──< Change          (the sync/undo/feed substrate)
 
+User ──< AssistantConnection ──< AssistantRequest ──< Change   (ADR-0245)
+                              └──< PendingApproval
+
 PlaceEnrichment                               (GLOBAL — no tripId, no FK; joined to Place by alias, ADR-0166)
 ```
 
@@ -214,7 +217,16 @@ row sufficient to stop disclosure.
 - `id`, `seq BigInt @default(autoincrement())` (strictly-increasing cursor), `tripId`, `actorUserId`
 - `entityType`, `entityId`, `action` (`create` | `update` | `move` | `delete` | `status`)
 - `before Json?`, `after Json?`, `createdAt`
+- `assistantRequestId?` — set only when the actor's assistant made the change (ADR-0245)
 - `@@index([tripId, seq])`
+
+### Assistant access (ADR-0245)
+
+- `AssistantConnection` — one assistant a person connected: its name and domain, `permissions`, chosen trips, `secretsAllowed`, `lastUsedAt`, `revokedAt`. Revoking keeps the row, because the change log still names it. `allTrips` is its own column so that deleting the last chosen trip never widens a connection.
+- `AssistantRequest` — one request that changed something: the unit of undo and labels. `ChangeService` writes it with the first change.
+- `PendingApproval` — operations waiting for the person's yes. May hold confirmation codes, so it is never sent to an assistant as it is.
+- `OAuthRecord` — storage for the assistant sign-in server.
+- `Trip.assistantsAllowed` (on) and `Trip.assistantSecretsAllowed` (off) are the trip admin's switches.
 
 ## Key relationships & rules
 

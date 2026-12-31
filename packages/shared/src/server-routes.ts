@@ -3,6 +3,9 @@
 // cached app shell (`frontend/src/sw.ts`), and openapi-contract.spec.ts fails any
 // controller route that falls outside them — one list, enforced on both ends.
 export const SERVER_ROUTE_PREFIXES = [
+  // Assistant access (ADR-0245): sign-in discovery, the sign-in server, and the assistant
+  // address. The permission and approval SCREENS are app routes under `/assistant`.
+  '.well-known',
   'api',
   'auth',
   'destinations',
@@ -20,11 +23,13 @@ export const SERVER_ROUTE_PREFIXES = [
   // one public OSM layer shared by every trip — which is why it needs a prefix of its own
   // rather than living under `trips`.
   'map',
+  'mcp',
   'me',
   // The push subscription routes (ADR-0197 §2). Control plane, beside `me` rather than
   // under `trips`: a subscription belongs to a person and a device, and one device is
   // reached about every trip that person is in.
   'notifications',
+  'oauth',
   // The unauthenticated itinerary share reads (ADR-0213 §5). Here for BOTH halves, and
   // the service-worker one is the trap: the public page's own path is `/s/<code>` and is
   // NOT in this list, while the JSON and PDF it then fetches must reach the backend. Two
@@ -40,7 +45,9 @@ export const SERVER_ROUTE_PREFIXES = [
   'users',
 ] as const;
 
-export const SERVER_ROUTE_PATTERN = new RegExp(`^/(${SERVER_ROUTE_PREFIXES.join('|')})(/|$)`);
+export const SERVER_ROUTE_PATTERN = new RegExp(
+  `^/(${SERVER_ROUTE_PREFIXES.join('|').replaceAll('.', '\\.')})(/|$)`,
+);
 
 /**
  * **The public reader's own path** — `/s/<code>`, the page a stranger lands on

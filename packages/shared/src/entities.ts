@@ -227,6 +227,10 @@ export const tripSchema = z.object({
   // aggregate for that one screen, not a general-purpose field every Trip
   // producer has to supply.
   memberCount: z.number().int().optional(),
+  // Admin switches (ADR-0245). Optional because a trip cached before they existed has
+  // neither; absent reads as the column default: assistants allowed, secrets not.
+  assistantsAllowed: z.boolean().optional(),
+  assistantSecretsAllowed: z.boolean().optional(),
 });
 export type Trip = z.infer<typeof tripSchema>;
 
@@ -696,6 +700,28 @@ export const taskSchema = z.object({
 });
 export type Task = z.infer<typeof taskSchema>;
 
+/** What an assistant may do (ADR-0245). Each one is granted on its own. */
+export const assistantPermissionSchema = z.enum(['read', 'plans', 'bookings']);
+export type AssistantPermission = z.infer<typeof assistantPermissionSchema>;
+
+/** The deployment's `ASSISTANT_ACCESS` switch: the most any connection may do. */
+export const assistantAccessSchema = z.enum(['off', 'read', 'plans', 'bookings']);
+export type AssistantAccess = z.infer<typeof assistantAccessSchema>;
+
+/** Which request made a change, and the assistant's own name for itself (untrusted text). */
+export const changeAssistantSchema = z.object({ requestId: idSchema, name: z.string() });
+export type ChangeAssistant = z.infer<typeof changeAssistantSchema>;
+
+/** An item last changed by an assistant, and whose assistant it was. */
+export const assistantMarkSchema = z.object({
+  entityType: entityTypeSchema,
+  entityId: idSchema,
+  actorUserId: idSchema,
+  assistant: changeAssistantSchema,
+  changedAt: z.string(),
+});
+export type AssistantMark = z.infer<typeof assistantMarkSchema>;
+
 /** Full current trip state + sync cursor — GET /trips/:tripId/snapshot (ADR-0019/0022). */
 export const tripSnapshotSchema = z.object({
   trip: tripSchema,
@@ -747,6 +773,9 @@ export const tripSnapshotSchema = z.object({
    *  no controller (§6). `FxController` exists because a human taps refresh;
    *  nobody taps a forecast, so the snapshot read both serves it and triggers it. */
   forecast: forecastSchema.nullable().default(null),
+  /** The items whose most recent change was made by an assistant (ADR-0245), so the label
+   *  survives a reload. Defaulted for the same mid-deploy reason as `fxRates` above. */
+  assistantMarks: z.array(assistantMarkSchema).default([]),
   latestSeq: z.string(), // BigInt serialized as string, see Change.seq
 });
 export type TripSnapshot = z.infer<typeof tripSnapshotSchema>;
@@ -762,6 +791,8 @@ export const changeSchema = z.object({
   before: z.record(z.string(), z.unknown()).optional(),
   after: z.record(z.string(), z.unknown()).optional(),
   createdAt: z.string(),
+  /** Set when the actor's assistant made this change (ADR-0245). */
+  assistant: changeAssistantSchema.optional(),
 });
 export type Change = z.infer<typeof changeSchema>;
 
@@ -884,5 +915,7 @@ export const meSchema = z.object({
    *  CACHED one: a `/me` stored before this field says nothing about the live source, and a
    *  reader that finds it missing falls back to the world layer rather than guessing a date. */
   map: mapCapabilitySchema.optional(),
+  /** How far assistant access is switched on here (ADR-0245). Absent reads as `off`. */
+  assistantAccess: assistantAccessSchema.optional(),
 });
 export type Me = z.infer<typeof meSchema>;

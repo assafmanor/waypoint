@@ -159,19 +159,21 @@ model User {
 
   createdAt DateTime @default(now())
 
-  authIdentities      AuthIdentity[]
-  sessions            Session[]
-  memberships         Membership[]
-  tripsCreated        Trip[]
-  maybeItems          MaybeItem[]
-  changes             Change[]
-  calendarEventLinks  CalendarEventLink[]
-  tripBlocks          TripBlock[]
-  notes               Note[]
-  tasks               Task[]
-  documentAttachments DocumentAttachment[]
-  pushSubscriptions   PushSubscription[]
-  notificationSends   NotificationSend[]
+  authIdentities       AuthIdentity[]
+  sessions             Session[]
+  memberships          Membership[]
+  tripsCreated         Trip[]
+  maybeItems           MaybeItem[]
+  changes              Change[]
+  calendarEventLinks   CalendarEventLink[]
+  tripBlocks           TripBlock[]
+  notes                Note[]
+  tasks                Task[]
+  documentAttachments  DocumentAttachment[]
+  pushSubscriptions    PushSubscription[]
+  notificationSends    NotificationSend[]
+  assistantConnections AssistantConnection[]
+  pendingApprovals     PendingApproval[]
 }
 
 // Provider identity + that provider's OAuth material, one per (user, provider). ADR-0020.
@@ -225,6 +227,11 @@ model Trip {
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
   updatedBy                String
+  // Admin switches for assistant access (ADR-0245). Off for the trip means no member's
+  // assistant can read or change it; secrets are confirmation codes and WiFi, and need the
+  // member's own yes on the connection as well.
+  assistantsAllowed        Boolean  @default(true)
+  assistantSecretsAllowed  Boolean  @default(false)
 
   creator     User                 @relation(fields: [createdBy], references: [id])
   memberships Membership[]
@@ -243,6 +250,8 @@ model Trip {
 
   documentAttachments DocumentAttachment[]
   travelModeOverrides TravelModeOverride[]
+  assistantRequests   AssistantRequest[]
+  pendingApprovals    PendingApproval[]
 
   @@index([createdBy])
 }
@@ -726,21 +735,138 @@ model Task {
 
 // The sync/undo/feed substrate; seq is a strictly-increasing cursor (ADR-0019).
 model Change {
-  id          String       @id @default(cuid())
-  seq         BigInt       @default(autoincrement())
-  tripId      String
-  actorUserId String
-  entityType  String
-  entityId    String
-  action      ChangeAction
-  before      Json?
-  after       Json?
-  createdAt   DateTime     @default(now())
+  id                 String       @id @default(cuid())
+  seq                BigInt       @default(autoincrement())
+  tripId             String
+  actorUserId        String
+  entityType         String
+  entityId           String
+  action             ChangeAction
+  before             Json?
+  after              Json?
+  createdAt          DateTime     @default(now())
+  // Set only when a member's assistant made this change (ADR-0245).
+  assistantRequestId String?
 
-  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+  trip             Trip              @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+  assistantRequest AssistantRequest? @relation(fields: [assistantRequestId], references: [id], onDelete: SetNull)
 
   @@index([tripId, seq])
+  @@index([assistantRequestId])
+}
+
+// ── Assistant access (ADR-0245) ─────────────────────────────────────────────
+
+enum AssistantPermission {
+  read
+  plans
+  bookings
+}
+
+enum ApprovalStatus {
+  pending
+  approved
+  declined
+  expired
+  stale // the item changed after the question was asked
+}
+
+enum ApprovalChannel {
+  assistant // answered in the assistant's own approval box (MCP elicitation)
+  page // answered on the Travelive page the link opens
+}
+
+// One assistant a person connected. Revoking stamps `revokedAt` and keeps the row, because
+// the change log still names the assistant that made each change.
+model AssistantConnection {
+  id             String                @id @default(cuid())
+  userId         String
+  clientId       String // OAuth client id; several connections may share one
+  oauthGrantId   String?               @unique
+  name           String // as the assistant registered itself, so untrusted text
+  domain         String?
+  permissions    AssistantPermission[]
+  // Explicit rather than "an empty list means every trip": deleting the last chosen trip
+  // would otherwise widen the connection to all of them.
+  allTrips       Boolean
+  tripIds        String[]
+  secretsAllowed Boolean               @default(false)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requests  AssistantRequest[]
+  approvals PendingApproval[]
+
+  @@index([userId])
+}
+
+// Storage for the sign-in library (`oidc-provider`'s adapter): one table for every record
+// kind it keeps, with the columns it looks records up by.
+model OAuthRecord {
+  kind       String
+  id         String
+  payload    Json
+  grantId    String?
+  uid        String?
+  userCode   String?
+  consumedAt DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@id([kind, id])
+  @@index([grantId])
+  @@index([kind, uid])
+  @@index([kind, userCode])
+  @@index([expiresAt])
+}
+
+// One request that changed something: the unit of undo and of the "via" label. Written by
+// `ChangeService` with the first change, so a refused request leaves no row.
+model AssistantRequest {
+  id           String    @id @default(cuid())
+  connectionId String
+  tripId       String
+  tool         String
+  createdAt    DateTime  @default(now())
+  undoneAt     DateTime?
+  undoneBy     String?
+
+  connection AssistantConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  trip       Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  changes    Change[]
+
+  @@index([connectionId])
+  @@index([tripId, createdAt])
+}
+
+// A change waiting for the person's yes. The assistant's box and the link answer this same
+// row, and only the first answer counts.
+model PendingApproval {
+  id           String           @id @default(cuid())
+  connectionId String
+  userId       String
+  tripId       String
+  tool         String
+  // The operations to run and the version of each item they touch. Built from our own data;
+  // may hold confirmation codes, so it never goes to an assistant as it is.
+  operations   Json
+  status       ApprovalStatus   @default(pending)
+  createdAt    DateTime         @default(now())
+  expiresAt    DateTime
+  answeredAt   DateTime?
+  answeredVia  ApprovalChannel?
+
+  connection AssistantConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trip       Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([tripId])
+  @@index([connectionId])
 }
 
 // Facts about a real-world place, GLOBAL rather than trip-scoped (ADR-0166 §1/§4).
