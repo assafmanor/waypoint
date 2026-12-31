@@ -1,16 +1,21 @@
 // Copy for assistant access (ADR-0245), apart from `he.ts` so its threads do not collide there.
 export const assistantCopy = {
+  /** The trip's one door to assistants: the header button and the sheet it opens. */
+  sheet: {
+    open: 'הטיול בעוזר AI',
+    title: 'הטיול בעוזר AI',
+    lead: 'העוזר שלכם יכול להכיר את הטיול',
+    examples: ['מה כדאי לעשות ביום הפנוי?', 'מה לארוז לטיול הזה?'],
+  },
   copyTrip: {
-    section: 'עוזר AI',
-    open: 'העתקת הטיול ל-AI',
-    openHint: 'מדביקים בכל עוזר AI ושואלים על הטיול · שינויים לא חוזרים ל-Travelive',
-    title: 'העתקת הטיול ל-AI',
+    title: 'העתקת הטיול',
+    hint: 'מעתיקים, מדביקים בכל עוזר AI ושואלים. שינויים שם לא חוזרים לכאן.',
     preview: 'מה יועתק',
     // The free-text half of the promise is the filter's, and the filter cannot catch
     // everything, so the reader is asked to look.
     excluded: 'בלי קודי אישור, סיסמאות, דרכונים או מסמכים.',
     check: 'כתבתם קוד בתוך שם של אירוע? כדאי להעיף מבט לפני ששולחים.',
-    copy: 'העתקה',
+    copy: 'העתקת הטיול ל-AI',
     copied: 'הטיול הועתק · אפשר להדביק בעוזר',
     failed: 'ההעתקה לא הצליחה. אפשר לסמן את הטקסט ולהעתיק.',
   },

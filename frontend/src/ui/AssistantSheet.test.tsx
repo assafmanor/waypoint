@@ -26,7 +26,7 @@ vi.mock('../state/trip-state', () => ({
     },
   }),
 }));
-const { CopyTripSection } = await import('./CopyTripSection');
+const { AssistantSheet } = await import('./AssistantSheet');
 
 const writeText = vi.fn();
 beforeEach(() => {
@@ -35,15 +35,14 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   writeText.mockReset();
+  onClose.mockReset();
 });
 
 const copy = assistantCopy.copyTrip;
-const openSheet = () => {
-  render(wrapNav(<CopyTripSection />));
-  fireEvent.click(screen.getByRole('button', { name: copy.open }));
-};
+const onClose = vi.fn();
+const openSheet = () => render(wrapNav(<AssistantSheet onClose={onClose} />));
 
-describe('CopyTripSection', () => {
+describe('AssistantSheet', () => {
   it('copies exactly the text it shows, then closes', async () => {
     writeText.mockResolvedValue(undefined);
     openSheet();
@@ -51,7 +50,7 @@ describe('CopyTripSection', () => {
       .map((line) => line.textContent)
       .join('\n');
     fireEvent.click(screen.getByRole('button', { name: copy.copy }));
-    await waitFor(() => expect(screen.queryByRole('region')).toBeNull());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(writeText).toHaveBeenCalledWith(shown);
     expect(shown).toContain('הטיול ליפן · קיוטו');
   });
@@ -61,6 +60,6 @@ describe('CopyTripSection', () => {
     openSheet();
     fireEvent.click(screen.getByRole('button', { name: copy.copy }));
     expect((await screen.findByRole('alert')).textContent).toBe(copy.failed);
-    expect(screen.getByRole('region', { name: copy.preview })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

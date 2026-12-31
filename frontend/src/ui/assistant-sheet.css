@@ -1,0 +1,192 @@
+/* ── The mark: the one gradient in the app, so it says "assistant" and nothing else ── */
+.assistant-mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--assistant-sheen);
+  color: var(--assistant-ink);
+  font-size: 19px;
+}
+
+.assistant-btn {
+  flex: none;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  /* The share button beside it carries 13px of empty box; the trip's name needs it more.
+     Above that box, so the overlap taps as this button. */
+  position: relative;
+  z-index: 1;
+  margin-inline-end: -6px;
+}
+
+@media (max-width: 370px) {
+  .assistant-btn {
+    margin-inline-end: -8px;
+  }
+  .assistant-btn .assistant-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 17px;
+  }
+}
+
+.assistant-btn:focus-visible {
+  outline: none;
+}
+
+.assistant-btn:focus-visible .assistant-mark {
+  outline: 2.5px solid var(--chrome-ink);
+  outline-offset: 2px;
+}
+
+/* ── The sheet ── */
+.assistant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.assistant-hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-16);
+  background: var(--assistant-sheen);
+  color: var(--assistant-ink);
+}
+
+.assistant-hero .assistant-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-12);
+  background: rgb(255 255 255 / 0.55);
+  font-size: 24px;
+  animation: assistant-arrive var(--t-deliberate) var(--ease-arrive) both;
+}
+
+.assistant-lead {
+  margin: 0;
+  font: 400 var(--text-h3) / 1.3 var(--font-head);
+}
+
+.assistant-asks {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+/* Speech, not buttons: one square corner, no border. */
+.assistant-asks li {
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-12);
+  border-start-start-radius: 3px;
+  background: rgb(255 255 255 / 0.55);
+  font-size: var(--text-secondary);
+}
+
+@keyframes assistant-arrive {
+  from {
+    transform: scale(0.6) rotate(-35deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-hero .assistant-mark {
+    animation: none;
+  }
+}
+
+.copy-trip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.copy-trip p,
+.copy-trip-title {
+  margin: 0;
+}
+
+.copy-trip-title {
+  font: 700 var(--text-h3) var(--font-body);
+}
+
+.copy-trip .copy-trip-hint {
+  margin-block-start: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* The one scroller, so the button below never leaves the sheet on a long trip. */
+.copy-trip-text {
+  max-height: 26vh;
+  max-height: 26dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-12);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  font-size: var(--text-secondary);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  /* The way out when the clipboard refuses. */
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.copy-trip-text p:empty {
+  height: var(--space-3);
+}
+
+.copy-trip-text .is-heading {
+  font-weight: 700;
+}
+
+.copy-trip-safe {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.copy-trip-safe .icon {
+  flex: none;
+  margin-block-start: 3px;
+}
+
+.copy-trip-check {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.copy-trip-go {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-12);
+  background: var(--cta);
+  color: var(--cta-text);
+  font: 700 var(--text-body) var(--font-body);
+  cursor: pointer;
+}
