@@ -158,8 +158,19 @@ describe('assistant read tools (ADR-0245)', () => {
           dueAt: '2031-04-12T14:59:00Z',
           assigneeUserId: FRIEND,
         },
-        { ...own, title: 'Renew it', documentId: `${tripId}-passport` },
-        { ...own, title: 'Pack', status: 'done' },
+        {
+          ...own,
+          id: `${tripId}-renew`,
+          title: 'Renew it',
+          documentId: `${tripId}-passport`,
+        },
+        {
+          ...own,
+          id: `${tripId}-renew-step`,
+          title: 'Number 87654321',
+          parentTaskId: `${tripId}-renew`,
+        },
+        { ...own, id: `${tripId}-pack`, title: 'Pack', status: 'done' },
       ],
     });
     await prisma.maybeItem.create({
@@ -201,7 +212,14 @@ describe('assistant read tools (ADR-0245)', () => {
     });
     for (const [name, input] of ASKED) {
       const answer = JSON.stringify(await run(name, input));
-      for (const secret of [...SECRETS, 'assport', '12345678', 'Renew it', 'internal']) {
+      for (const secret of [
+        ...SECRETS,
+        'assport',
+        '12345678',
+        'Renew it',
+        '87654321',
+        'internal',
+      ]) {
         expect(answer, `${name} ${JSON.stringify(input)}`).not.toContain(secret);
       }
     }
@@ -387,7 +405,15 @@ describe('assistant read tools (ADR-0245)', () => {
       const before = { title: 'Expires soon', documentId: `${tripId}-passport` };
       await log({ entityType: 'note', entityId: 'old-note', action: 'delete', before });
       await log({ entityType: 'note', entityId: 'old-note', after: { title: 'Expires soon' } });
+      const step = { entityType: 'task', action: 'create' as const };
+      await log({ ...step, entityId: `${tripId}-renew-step`, after: { title: 'Number' } });
+      const orphan = { title: 'Number', parentTaskId: 'went-with-its-document' };
+      await log({ ...step, entityId: 'gone-step', after: orphan });
       expect((await run('recent_changes')).changes).toEqual([]);
+
+      const socks = { title: 'Socks', parentTaskId: `${tripId}-pack` };
+      await log({ ...step, entityId: `${tripId}-pack-step`, after: socks });
+      expect((await run('recent_changes')).changes).toMatchObject([{ title: 'Socks' }]);
     });
   });
 });

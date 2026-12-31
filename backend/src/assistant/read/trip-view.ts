@@ -45,6 +45,11 @@ function localTime(iso: string | undefined, timeZone: string): string | undefine
 /** Rows about a document are left out whole: documents never reach an assistant, and a note
  *  on a passport says what is in it. */
 const notOnDocument = { documentId: null } satisfies Prisma.NoteWhereInput & Prisma.TaskWhereInput;
+/** A step holds no document of its own: it belongs to whatever its task is on (ADR-0196). */
+const taskNotOnDocument = {
+  ...notOnDocument,
+  OR: [{ parentTaskId: null }, { parent: notOnDocument }],
+} satisfies Prisma.TaskWhereInput;
 
 /**
  * One trip as an assistant may see it (ADR-0245).
@@ -94,7 +99,7 @@ export class TripView {
       prisma.place.findMany({ where, orderBy: oldestFirst }),
       prisma.maybeItem.findMany({ where: { ...where, consumed: false }, orderBy: oldestFirst }),
       prisma.note.findMany({ where: { ...where, ...notOnDocument }, orderBy: oldestFirst }),
-      prisma.task.findMany({ where: { ...where, ...notOnDocument }, orderBy: oldestFirst }),
+      prisma.task.findMany({ where: { ...where, ...taskNotOnDocument }, orderBy: oldestFirst }),
       prisma.membership.findMany({
         where,
         orderBy: { joinedAt: 'asc' },
