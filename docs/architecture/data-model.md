@@ -48,7 +48,7 @@ One per (user, provider). Holds the provider identity **and** that provider's OA
 
 Our own refresh-token store (the access token is a stateless in-memory JWT, not stored).
 
-- `id`, `userId`, `refreshTokenHash`, `expiresAt`, `createdAt`, `revokedAt?`, `userAgent?`
+- `id`, `userId`, `refreshTokenHash`, `previousTokenHash?` (accepted until the current one is presented, ADR-0020 amendment), `expiresAt`, `createdAt`, `revokedAt?`, `userAgent?`
 
 ### Trip
 
@@ -225,7 +225,7 @@ row sufficient to stop disclosure.
 - `AssistantConnection` — one assistant a person connected: its name and domain, `permissions`, chosen trips, `secretsAllowed`, `lastUsedAt`, `revokedAt`. Revoking keeps the row, because the change log still names it. `allTrips` is its own column so that deleting the last chosen trip never widens a connection.
 - `AssistantRequest` — one request that changed something: the unit of undo and labels. `ChangeService` writes it with the first change.
 - `PendingApproval` — operations waiting for the person's yes. May hold confirmation codes, so it is never sent to an assistant as it is.
-- `OAuthRecord` — storage for the assistant sign-in server.
+- `OAuthRecord` — storage for the assistant sign-in server. Ids are hashed, except a client's, because the id is the credential.
 - `Trip.assistantsAllowed` (on) and `Trip.assistantSecretsAllowed` (off) are the trip admin's switches.
 
 ## Key relationships & rules
