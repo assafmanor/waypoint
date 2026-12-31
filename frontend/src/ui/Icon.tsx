@@ -97,6 +97,7 @@ export type IconName =
   // Found by the positional guard, not by reading the screens.
   | 'star'
   | 'sparkle'
+  | 'assistant'
   | 'bracket';
 type Dir = 'up' | 'right' | 'down' | 'left';
 
@@ -383,6 +384,11 @@ const PATHS: Record<IconName, string> = {
   // the value came from a rule, not from a model.
   sparkle:
     'M11 3.4l1.5 4.1 4.1 1.5-4.1 1.5L11 14.6 9.5 10.5 5.4 9l4.1-1.5Z M17.8 14.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8Z',
+  // Your own assistant, OUTSIDE the app (ADR-0245): a sparkle with an arrow leaving it. A bare
+  // sparkle is what products put on a chat of their own, and this app has none. The arrow
+  // leaves to the left, which is outward in RTL.
+  assistant:
+    'M14.4 7.6l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9Z M8.8 8.8L3.2 3.2 M3.2 8V3.2H8',
   // The bracket tying a cluster of concurrent events together (Day view). Replaces
   // ⎣ U+23A3, a BRACKET-PIECE character meant for stacking multi-line math glyphs —
   // Assistant has none, so it fell back to a substitute sitting below the baseline,

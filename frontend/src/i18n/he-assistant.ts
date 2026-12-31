@@ -2,10 +2,11 @@
 export const assistantCopy = {
   /** The trip's one door to assistants: the header button and the sheet it opens. */
   sheet: {
-    open: 'הטיול בעוזר AI',
-    title: 'הטיול בעוזר AI',
-    lead: 'העוזר שלכם יכול להכיר את הטיול',
-    examples: ['מה כדאי לעשות ביום הפנוי?', 'מה לארוז לטיול הזה?'],
+    open: 'לקחת את הטיול לעוזר ה-AI שלכם',
+    title: 'הטיול בעוזר ה-AI שלכם',
+    // The first line answers the wrong guess: there is no assistant inside Travelive.
+    lead: 'שואלים בעוזר שכבר יש לכם',
+    where: 'ב-ChatGPT, ב-Claude, ב-Gemini או בכל עוזר אחר. השיחה עצמה לא קורית כאן, אלא שם.',
   },
   copyTrip: {
     title: 'העתקת הטיול',

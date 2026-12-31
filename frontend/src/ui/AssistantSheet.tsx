@@ -19,7 +19,7 @@ export function AssistantButton({ onOpen }: { onOpen: () => void }) {
   return (
     <button type="button" className="assistant-btn" onClick={onOpen} aria-label={words.open}>
       <span className="assistant-mark">
-        <Icon name="sparkle" />
+        <Icon name="assistant" />
       </span>
     </button>
   );
@@ -33,14 +33,12 @@ export function AssistantSheet({ onClose }: { onClose: () => void }) {
       <div className="assistant">
         <div className="assistant-hero">
           <span className="assistant-mark" aria-hidden="true">
-            <Icon name="sparkle" />
+            <Icon name="assistant" />
           </span>
-          <p className="assistant-lead">{words.lead}</p>
-          <ul className="assistant-asks">
-            {words.examples.map((ask) => (
-              <li key={ask}>{ask}</li>
-            ))}
-          </ul>
+          <div>
+            <p className="assistant-lead">{words.lead}</p>
+            <p className="assistant-where">{words.where}</p>
+          </div>
         </div>
         <CopyTrip onCopied={onClose} />
       </div>
