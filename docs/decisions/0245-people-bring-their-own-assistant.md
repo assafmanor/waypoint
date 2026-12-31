@@ -89,12 +89,15 @@ In `assistant/approvals/`. The tools plan a change and store it; only an approva
 
 ### How the updates page is served
 
-`GET /me/updates` reads the change log on request; nothing is stored per person except "seen", which stays on the device. Four rules a reader would not guess:
+`GET /me/updates` reads the change log on request; nothing is stored per person except "seen", which stays on the device. Rules a reader would not guess:
 
 - **What an undo writes back is not shown as news.** The undone request's line says it was undone instead. An undo does not mark its own changes, so they are recognised by who undid it and when, within ten seconds.
 - **A change to the trip itself is undoable only by an admin**, so nobody else is offered the button.
 - **What waits for a yes is amber, on the bell and on the page; news stays neutral** (owner: it should stand out more than plain updates). Amber's rule holds: a waiting request is a commitment with a deadline.
 - **Someone who just joined sees nothing from before they joined**: that is the trip, not news.
+- **It is one page for all trips, and says so** (owner, 2026-12-31, after opening it from a finished trip and reading another trip's changes as that trip's). Every trip's name is written over its changes, even when there is only one; the trip you came from is first and the others are folded to three lines. A bell inside a trip shows a dot for that trip only; the one on My trips covers them all. A finished trip has no bell, which My trips' bell makes safe.
+- **A tap previews, and only the preview's button leaves the page** (owner, same day: an edit screen was too much for "what changed?"). An opened line lists the items themselves, so up to 100 are sent; past that only counts are.
+- **The preview reads named fields only.** A confirmation code, a note's text or a field without a name is said to have changed, never shown.
 
 ### Signing in (2026-12-31)
 

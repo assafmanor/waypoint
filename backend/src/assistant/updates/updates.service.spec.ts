@@ -132,6 +132,23 @@ describe('the updates page (ADR-0245)', () => {
     expect(JSON.stringify(result)).not.toMatch(/SECRET|@test\.local/);
   });
 
+  it('previews a move from one clock to the other', async () => {
+    const { id } = await events.create(tripId, dana, plan('Museum') as never);
+    await prisma.change.updateMany({
+      where: { tripId, entityId: id },
+      data: { createdAt: new Date(Date.now() - 3 * 60 * 60_000) },
+    });
+    await events.update(tripId, id, dana, { startsAt: '2027-01-02T09:00:00.000Z' } as never, false);
+    const [line] = (await updates.read(noa)).lines;
+    expect(line.items[0].facts).toEqual([
+      {
+        field: 'start',
+        before: { date: '2027-01-02', time: '19:00' },
+        after: { date: '2027-01-02', time: '18:00' },
+      },
+    ]);
+  });
+
   it('tells a newcomer nothing from before they came', async () => {
     await events.create(tripId, dana, plan('Before') as never);
     await prisma.membership.updateMany({

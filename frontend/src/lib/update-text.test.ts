@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UpdateItem, UpdateLine } from '@waypoint/shared';
-import { lineText } from './update-text';
+import { lineText, previewText, rowText } from './update-text';
 
 const TODAY = '2027-04-06';
 const item = (extra: Partial<UpdateItem> = {}): UpdateItem => ({
@@ -11,6 +11,7 @@ const item = (extra: Partial<UpdateItem> = {}): UpdateItem => ({
   bookingType: null,
   start: null,
   moved: null,
+  facts: [],
   exists: true,
   ...extra,
 });
@@ -32,7 +33,7 @@ const line = (items: UpdateItem[], extra: Partial<UpdateLine> = {}): UpdateLine 
     assistant: null,
     at: '2027-04-06T10:00:00Z',
     counts: [...counts.values()],
-    items: items.length > 8 ? [] : items,
+    items,
     day: null,
     ...extra,
   };
@@ -84,15 +85,23 @@ describe('a line of the updates page', () => {
     const three = [1, 2, 3].map((n) => item({ entityId: `${n}`, title: `א${n}` }));
     expect(lineText(line(three, { day: '2027-04-07' }), TODAY)).toEqual({
       text: 'נוספו 3 תוכניות למחר: א1, א2, א3',
-      detail: [],
+      groups: [{ title: null, items: three }],
     });
     const twenty = Array.from({ length: 20 }, (_, n) =>
       item({ entityType: 'booking', bookingType: n < 4 ? 'flight' : 'hotel' }),
     );
     expect(lineText(line(twenty), TODAY)).toEqual({
       text: 'נוספו 20 הזמנות',
-      detail: ['4 טיסות נוספו', '16 מלונות נוספו'],
+      groups: [
+        { title: '4 טיסות נוספו', items: twenty.slice(0, 4) },
+        { title: '16 מלונות נוספו', items: twenty.slice(4) },
+      ],
     });
+    // Too many to be sent: the kinds are still worth opening.
+    expect(lineText({ ...line(twenty), items: [] }, TODAY).groups).toEqual([
+      { title: '4 טיסות נוספו', items: [] },
+      { title: '16 מלונות נוספו', items: [] },
+    ]);
   });
 
   it('counts a mix by kind', () => {
@@ -102,7 +111,40 @@ describe('a line of the updates page', () => {
       item({ entityType: 'booking', bookingType: 'hotel', action: 'cancelled' }),
     ];
     expect(say(line(mix))).toBe('2 תוכניות נוספו, הזמנה אחת בוטלה');
-    expect(lineText(line(mix), TODAY).detail).toHaveLength(3);
+    expect(lineText(line(mix), TODAY).groups.flatMap((g) => g.items)).toEqual(mix);
+  });
+
+  const plain = (text: string | null) => text?.replace(/[\u2066-\u2069]/g, '');
+
+  it('says in an opened line what its heading did not', () => {
+    const note = (extra: Partial<UpdateItem>) => plain(rowText(item(extra), TODAY).note);
+    const due = { field: 'due' as const, before: null, after: at('2027-04-07', null) };
+    expect(note({ start: at('2027-04-07', '10:00') })).toBe('מחר ב־10:00');
+    expect(note({ entityType: 'task', facts: [due] })).toBe('מחר');
+    expect(note({ entityType: 'task' })).toBeUndefined();
+    expect(note({ action: 'changed', facts: [{ ...due, field: 'place' }] })).toBe('מקום');
+  });
+
+  it('previews each detail from its first value to its last, and no code', () => {
+    const preview = previewText(
+      item({
+        entityType: 'booking',
+        bookingType: 'hotel',
+        action: 'changed',
+        facts: [
+          { field: 'start', before: at('2027-04-06', '15:00'), after: at('2027-04-06', '18:00') },
+          { field: 'place', before: 'גיון', after: null },
+          { field: 'confirmationCode', before: null, after: null },
+        ],
+      }),
+      TODAY,
+    );
+    expect(preview.happened).toBe('עודכנה הזמנה');
+    expect(preview.facts.map((f) => [f.label, plain(f.before), plain(f.after)])).toEqual([
+      ['צ׳ק-אין', 'היום ב־15:00', 'היום ב־18:00'],
+      ['מקום', 'גיון', 'הוסר'],
+    ]);
+    expect(preview.also).toBe('עודכן גם: קוד אישור');
   });
 
   it('still says something about a request with nothing to name', () => {

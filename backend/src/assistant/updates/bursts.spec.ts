@@ -17,6 +17,8 @@ const facts: TripFacts = {
   }),
   exists: () => true,
   memberName: (id) => `name of ${id}`,
+  due: (task) => wall(task.dueAt, ''),
+  nameOf: (type, id) => `${type} ${id}`,
 };
 
 let seq = 0;
@@ -99,7 +101,7 @@ describe('joining changes into lines (ADR-0245)', () => {
       facts,
     );
     expect(lines).toHaveLength(1);
-    expect(lines[0].items).toEqual([]);
+    expect(lines[0].items).toHaveLength(20);
     expect(lines[0].counts).toEqual([
       { entityType: 'booking', bookingType: 'hotel', action: 'added', count: 20 },
     ]);
@@ -199,5 +201,48 @@ describe('joining changes into lines (ADR-0245)', () => {
       facts,
     );
     expect(line.items[0]).toMatchObject({ action: 'joined', title: 'name of omer' });
+  });
+
+  it('previews an edit by what changed, and never the value of a code or a text', () => {
+    const was = {
+      type: 'hotel',
+      title: 'Sakura',
+      confirmationCode: 'A1',
+      provider: 'X',
+      details: {},
+    };
+    const is = {
+      ...was,
+      confirmationCode: 'B2',
+      provider: 'Y',
+      placeId: 'p1',
+      details: { wifi: 'w' },
+    };
+    const [line] = toLines([change(5, ['booking', 'b1', 'update'], was, is)], facts);
+    expect(line.items[0].facts).toEqual([
+      { field: 'provider', before: 'X', after: 'Y' },
+      { field: 'place', before: null, after: 'place p1' },
+      { field: 'confirmationCode', before: null, after: null },
+      { field: 'other', before: null, after: null },
+    ]);
+  });
+
+  it('previews what is not an edit by what the item is, or was', () => {
+    const task = {
+      title: 'Tickets',
+      body: 'the code is 1234',
+      assigneeUserId: 'noa',
+      eventId: 'e1',
+      status: 'open',
+    };
+    const about = [
+      { field: 'assignee', before: null, after: 'name of noa' },
+      { field: 'about', before: null, after: 'event e1' },
+    ];
+    const factsFor = (action: ChangeAction, before: Row | null, after: Row | null) =>
+      toLines([change(5, ['task', 't1', action], before, after)], facts)[0].items[0].facts;
+    expect(factsFor('create', null, task)).toEqual(about);
+    expect(factsFor('delete', task, null)).toEqual(about);
+    expect(factsFor('update', task, { ...task, status: 'done' })).toEqual(about);
   });
 });
