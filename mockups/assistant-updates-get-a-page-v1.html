@@ -6,23 +6,25 @@
      not recognise "my account", because that file drew one section of it and not the screen; and
      changes and approvals may be better off Home, on some notifications page with a button.
      This file replaces that one's §4 (the list on Home) and the place of its §1 (the list inside
-     my account). Its §2, §3 and §5 stand.
+     my account). Its §2, §3 and §5 stand. A third note widened the page to EVERYONE'S changes,
+     manual ones too, and asked for a calmer header or another place altogether.
 
      WHAT READING THE CODE CHANGED.
-     · The app has notification SETTINGS and no notifications page. ADR-0198 §5 refuses a second
-       inbox for pushes, because each one already has a home on a screen. So this page holds only
-       what has none: requests waiting for you, and what assistants changed.
-     · The trip header already carries a control that exists only while there is something to act
-       on (`.hdr-syncfail`). The button is that, not a sixth permanent icon.
-     · The header was full BEFORE the bell. With five people and another trip to switch to, the
-       AI button already cuts a 16-letter name at 360 and 390. So §1 lays the header out again.
-     · The share sheet's first question is who joins and who only looks (ADR-0213, amended), which
-       is a question about people. That is what lets it move into the people sheet.
+     · The server already logs every change by anyone (`Change`: who, what, when, before, after)
+       and never prunes it. Nothing reads it back as a list. `before`/`after` hold whole rows,
+       confirmation codes included, so the list is built from named fields only.
+     · Undo stays with assistant requests: a manual change logs only the fields it touched.
+     · Notification SETTINGS are about pushes. ADR-0198 left group changes to the feed and sends
+       no push for them, so this page needs no new switch and repeats no reminder.
+     · The header was full BEFORE the bell: with five people and another trip to switch to, a
+       16-letter name is already cut. The share sheet's first question is who joins (ADR-0213,
+       amended), which is what lets it move into the people sheet.
 
-     The header, my account, all-trips and AI-sheet frames are the BUILT app's own DOM, captured
+     The header, my account, people-sheet and AI-sheet frames are the BUILT app's own DOM, captured
      and embedded as <template>s. Only what carries a "חדש" mark, and §2, is drawn.
 
-       §1 the header, three layouts   §2 the page   §3 my account, whole, and its assistants page   §4 the AI sheet
+       §1 where the bell sits   §2 the page   §3 how bursts
+       of edits become one line   §4 my account, whole, and its assistants page   §5 the AI sheet
 
      Interactive: theme, width, how many requests wait, undo. Measurements are read from this DOM. -->
 <html lang="he" dir="rtl" data-theme="light">
@@ -11813,49 +11815,109 @@ button.wp-av:focus-visible {
         width: 8px;
         height: 8px;
       }
-      /* Layouts א and ב: smaller circles and tighter gaps, so the name gets the difference. */
-      .is-people .hdr-top,
-      .is-row2 .hdr-top {
-        gap: 4px;
+      .upd-btn.is-quiet {
+        color: var(--chrome-ink-dim);
       }
-      .is-people .hdr-trip,
-      .is-row2 .hdr-trip {
-        gap: 6px;
+      /* The group as one circle: yours, with how many you are. */
+      .is-start .avatars,
+      .is-nav .avatars {
+        position: relative;
       }
-      .is-people .hdr-people .av,
-      .is-row2 .hdr-people .av {
-        width: 26px;
-        height: 26px;
-        font-size: 11px;
-        margin-inline-start: -10px;
+      .upd-people {
+        position: absolute;
+        inset-block-end: -5px;
+        inset-inline-start: -5px;
+        min-width: 17px;
+        height: 17px;
+        padding-inline: 4px;
+        box-sizing: border-box;
+        display: grid;
+        place-items: center;
+        border-radius: var(--radius-999);
+        background: var(--chrome-ring);
+        color: var(--chrome-ink);
+        font: 700 11px/1 var(--font-body);
+        z-index: 5;
+        box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--chrome-ink) 60%, transparent);
       }
-      .is-people .hdr-people .av.more,
-      .is-row2 .hdr-people .av.more {
-        font-size: 10px;
-      }
-      /* The ring paints 3.5px outside your circle, so the gear needs that much more. */
-      .is-people .hdr-people,
-      .is-row2 .hdr-people {
+      .is-start .hdr-people,
+      .is-nav .hdr-people {
         margin-inline-start: 5px;
       }
-      /* Layout ג. */
-      .hdr-tools {
+      .upd-tab {
+        position: relative;
+      }
+      .upd-tab .upd-count,
+      .upd-tab .upd-dot {
+        background: var(--ink);
+        color: var(--card);
+        box-shadow: 0 0 0 2px var(--card);
+        inset-block-start: -3px;
+        inset-inline-end: 6px;
+      }
+      .upd-tab .upd-dot {
+        inset-block-start: 0;
+        inset-inline-end: 12px;
+      }
+      /* A person's own edit is a door to the item; the whole row is the target. */
+      .cf-item.is-door {
+        display: block;
+        padding-block: 0;
+      }
+      .upd-row {
+        width: 100%;
+        min-height: 56px;
+        padding: 10px 0;
         display: flex;
         align-items: center;
-        gap: 14px;
-        height: 44px;
-        margin-block-end: 8px;
+        gap: var(--space-2);
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
       }
-      .hdr-tools .hdr-mode {
-        margin-inline-start: auto;
+      .upd-list .av {
+        flex: none;
+        width: 28px;
+        height: 28px;
+        margin: 0;
+        border: 0;
+        font-size: 12px;
       }
-      .phone .hdr-tools .assistant-btn {
-        margin-inline-end: 0;
+      .upd-list .cf-line {
+        flex: 1;
+        min-width: 0;
       }
-      .upd-pair {
-        display: flex;
-        align-items: center;
-        gap: 10px;
+      .upd-list .cf-meta .icon {
+        width: 13px;
+        height: 13px;
+        vertical-align: -2px;
+        margin-inline-end: 4px;
+      }
+      .upd-row .nav-arrow,
+      .upd-caret {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        color: var(--muted);
+      }
+      .upd-caret .icon {
+        width: 12px;
+        height: 12px;
+        transition: rotate var(--t-quick) var(--ease-standard);
+      }
+      .upd-caret.is-open .icon {
+        rotate: 180deg;
+      }
+      .upd-sub {
+        margin: 0;
+        padding: 0 36px 12px 0;
+        list-style: none;
+        color: var(--muted);
+        font-size: var(--text-secondary);
+        line-height: 1.7;
       }
       .upd-list {
         padding-inline: var(--space-4);
@@ -11915,6 +11977,19 @@ button.wp-av:focus-visible {
       }
 
       /* ══ FILE FICTION: marks and stand-ins, nothing here ships. */
+      .mk-stub {
+        height: 150px;
+        margin: 16px;
+        display: grid;
+        place-items: center;
+        border: 1px dashed var(--soft-line);
+        border-radius: 15px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .phone .nav {
+        position: static;
+      }
       .upd-new {
         position: relative;
         outline: 2px dashed var(--mk-cta);
@@ -12203,8 +12278,8 @@ button.wp-av:focus-visible {
       <div class="doc-h">
         <h1>עדכונים, במקום משלהם</h1>
         <p>
-          מסך הבית נשאר כמו שהוא. כשיש בקשה שמחכה לכם או שינוי חדש שעוזר עשה, מופיע כפתור בראש
-          הטיול, והוא פותח עמוד אחד. רשימת העוזרים המחוברים יושבת בעמוד משלה, מתוך ״החשבון שלי״.
+          מסך הבית נשאר כמו שהוא. פעמון בראש הטיול פותח עמוד אחד: מה שמחכה לאישור
+          שלכם, ומתחתיו כל מה שהקבוצה שינתה, ידנית או דרך עוזר. רשימת העוזרים המחוברים יושבת בעמוד משלה, מתוך ״החשבון שלי״.
         </p>
       </div>
 
@@ -12228,39 +12303,39 @@ button.wp-av:focus-visible {
       </div>
 
       <section class="case">
-        <h2>§1 · הבעיה: ראש הטיול מלא כבר היום</h2>
+        <h2>§1 · איפה יושב הפעמון</h2>
         <p class="note">
-          המקרה הקשה, בכוונה: קבוצה של חמישה, עוד טיולים לעבור אליהם, ושם של 16 אותיות. <b>השם נחתך עוד לפני הפעמון</b>, ופעמון נוסף משאיר ממנו אות או שתיים. לכן צריך לסדר מחדש, ולא רק להוסיף.
+          ראש הטיול מלא כבר היום: בקבוצה של חמישה שם של 16 אותיות נחתך. <b>ההמלצה:</b> הפעמון עובר לצד ימין, לפני שם הטיול. האנשים מצטמצמים לעיגול אחד עם מספר, והשיתוף עובר לחלון שהעיגול פותח. נשארים שלושה דברים בצד שמאל במקום שישה, והשם מקבל יותר מקום ממה שיש לו היום. <b>מחוץ לראש הטיול:</b> לשונית חמישית למטה.
         </p>
         <div class="pair" id="s1"></div>
       </section>
 
       <section class="case">
-        <h2>§1ב · שלוש דרכים שבהן אף דבר לא נעלם</h2>
+        <h2>§1ב · ההמלצה בשאר המצבים</h2>
         <p class="note">
-          <b>א (ההמלצה):</b> השיתוף עובר לחלון האנשים, כי הוא ממילא שואל מי מצטרף ומי רק צופה, והעיגולים קטנים מעט. <b>ב:</b> הפעמון יושב ליד מתג המצב, ורואים יום אחד פחות כל עוד הוא מוצג. <b>ג:</b> שורה שלישית. הכל גדול ומרווח, אבל כל מסך בטיול מתחיל נמוך יותר.
-        </p>
-        <div class="pair" id="s1b"></div>
-      </section>
-
-      <section class="case">
-        <h2>§1ג · ההמלצה בשאר המצבים</h2>
-        <p class="note">
-          <b>מספר</b> אומר כמה בקשות מחכות לאישור שלכם. <b>נקודה</b> אומרת שיש שינוי שעוד לא ראיתם. כשאין לא זה ולא זה הפעמון לא מוצג, והשם מקבל עוד מקום. לחיצה על העיגולים פותחת את חלון האנשים, ובו עכשיו גם ההזמנה והשיתוף.
+          <b>מספר</b> אומר כמה בקשות מחכות לאישור שלכם. <b>נקודה</b> אומרת שמישהו אחר שינה משהו שעוד לא ראיתם. הפעמון קבוע במקומו, כי עכשיו הוא של כל הקבוצה.
         </p>
         <div class="pair" id="s1c"></div>
       </section>
 
       <section class="case">
-        <h2>§2 · העמוד: מה שמחכה למעלה, מה שהשתנה מתחת</h2>
+        <h2>§2 · העמוד: כל מה שהשתנה בטיול</h2>
         <p class="note">
-          ״לבדיקה״ פותח את עמוד האישור שכבר צויר, כי מאשרים רק אחרי שרואים מה היה ומה יהיה. ״ביטול״ מחזיר בקשה שלמה. ביטול של שינוי בהזמנה שואל קודם. העמוד אחד לכל הטיולים, ולכן כל שורה אומרת לאיזה טיול היא שייכת. נסו את כפתורי הביטול.
+          מה שמחכה לאישור תמיד ראשון. מתחתיו השינויים של כולם, <b>גם אלה שנעשו ידנית</b>. מה שעוזר עשה מסומן בסמל, ואפשר לבטל אותו כבקשה שלמה. לחיצה על שינוי ידני פותחת את הפריט. נסו את השורה של נועה ואת כפתורי הביטול.
         </p>
         <div class="pair" id="s2"></div>
       </section>
 
       <section class="case">
-        <h2>§3 · החשבון שלי: המסך כולו, ושורה אחת חדשה</h2>
+        <h2>§3 · שינויים מתחברים, כדי ש-20 עריכות לא יהיו 20 שורות</h2>
+        <p class="note">
+          מעל כל מסגרת כתוב מה קרה, ובתוכה מה רואים. <b>שום שינוי כאן לא שולח התראה לטלפון</b>, והפעמון מראה לכל היותר נקודה אחת, לא מספר. עריכה של ניסוח בפתק ופעולות אוטומטיות של המערכת לא מופיעות בכלל, כמו שכבר נקבע לרשימת העדכונים הקודמת.
+        </p>
+        <div class="pair" id="s2b"></div>
+      </section>
+
+      <section class="case">
+        <h2>§4 · החשבון שלי: המסך כולו, ושורה אחת חדשה</h2>
         <p class="note">
           זה המסך שקיים היום. <b>מגיעים אליו</b> מתוך טיול: לחיצה על עיגולי האנשים למעלה, ואז על השורה ״זה אני״. ממסך כל הטיולים: לחיצה על העיגול שלכם. מה שמסומן ״חדש״ הוא כל מה שמתווסף.
         </p>
@@ -12268,9 +12343,9 @@ button.wp-av:focus-visible {
       </section>
 
       <section class="case">
-        <h2>§4 · הדרך מתוך כפתור ה-AI</h2>
+        <h2>§5 · הדרך מתוך כפתור ה-AI</h2>
         <p class="note">
-          קישור קטן לעוזרים המחוברים, ולידו העדכונים, כדי שתמיד תהיה דרך לעמוד גם כשהכפתור למעלה לא מוצג.
+          קישור קטן לעוזרים המחוברים, רק אחרי שחיברתם אחד.
         </p>
         <div class="pair" id="s4"></div>
       </section>
@@ -12297,9 +12372,11 @@ button.wp-av:focus-visible {
         <h2>הערות · מה נבחר, ומה נדחה ולמה</h2>
         <ul>
           <li><b>הרשימה במסך הבית.</b> בעל המוצר מצא אותה עמוסה. הבית עונה על ״מה עכשיו״, והעדכונים לא.</li>
-          <li><b>פעמון קבוע.</b> הוא היה תופס מקום כל יום, גם אצל מי שאף עוזר לא נגע בטיול שלו.</li>
-          <li><b>להסתיר את עיגולי החברים בזמן שהפעמון מוצג.</b> הגרסה הקודמת של הציור הזה. בעל המוצר ביקש סידור שבו יש מקום להכל.</li>
-          <li><b>המספר על סימן ה-AI.</b> לא עולה רוחב, אבל הסימן אומר ״קחו את הטיול לעוזר שלכם״. אישור הוא משהו שקורה כאן, והוא היה מסתתר מאחורי חלון של העתקה.</li>
+          <li><b>להסתיר את עיגולי החברים בזמן שהפעמון מוצג.</b> הציור הראשון. ראש הטיול היה משתנה לפי מה שקרה באותו רגע.</li>
+          <li><b>שורה שלישית לכפתורים, או פעמון בשורת הימים.</b> הראשונה מורידה כל מסך בטיול ב-52px. השנייה מסתירה יום, וכשהפעמון קבוע היא מסתירה אותו תמיד.</li>
+          <li><b>המספר על סימן ה-AI.</b> העדכונים הם של כל הקבוצה, ולא של העוזר.</li>
+          <li><b>שורה לכל שינוי, או מספר על הפעמון לכל שינוי.</b> מי שעורך הזמנה אחת 20 פעמים היה מציף את כולם. המספר שמור למה שמחכה לכם.</li>
+          <li><b>ביטול לשינוי ידני.</b> היומן שומר על שינוי ידני רק את מה שהשתנה, ולא את הפריט כולו, כך שאין ממה לשחזר בבטחה.</li>
           <li><b>לאשר ישר מהרשימה.</b> אישור של שינוי בהזמנה בלי לראות את הישן מול החדש הוא בדיוק מה ש-ADR-0245 מונע.</li>
           <li><b>להכניס לכאן גם תזכורות וטיסות.</b> לכל התראה כזאת כבר יש מקום במסך (ADR-0198). כאן נמצא רק מה שאין לו.</li>
           <li><b>כל רשימת העוזרים בתוך חלון ה-AI.</b> העוזרים שייכים לחשבון ולא לטיול אחד, ולכן יש שם רק קישור.</li>
@@ -12309,7 +12386,6 @@ button.wp-av:focus-visible {
 
     <template id="hdr-trip"><header class="header mode-chrome" data-mode="trip" data-phase="live"><div class="hdr-top"><button class="hdr-trip" aria-label="הטיולים שלך"><span class="trip-glyph"><span class="trip-icon" aria-hidden="true">🧳</span></span><span class="trip-name" style="font-size: 17px;">טוקיו</span></button><button type="button" class="assistant-btn" aria-label="לקחת את הטיול לעוזר ה-AI שלכם"><span class="assistant-mark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.4 7.6l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9Z M8.8 8.8L3.2 3.2 M3.2 8V3.2H8"></path></svg></span></button><button class="chrome-ghost-btn share-header-btn" aria-label="שיתוף"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8.2a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z M6 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z M18 21a2.6 2.6 0 1 0 0-5.2A2.6 2.6 0 0 0 18 21Z M8.3 10.7l7.4-4.3 M8.3 13.3l7.4 4.3"></path></svg></button><button class="gear-btn" aria-label="הגדרות טיול"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"></path></svg></button><button class="hdr-people" aria-label="החבר'ה, 1 נוסעים"><span class="avatars"><span class="wp-av av is-me" aria-hidden="true" style="background: var(--id-denim);">A</span></span></button></div><div role="status" aria-live="polite" class="visually-hidden"></div><div class="hdr-days"><button class="hdr-minitrip" aria-label="הטיולים שלך"><span class="trip-glyph"><span aria-hidden="true">🧳</span></span></button><div class="hdr-anchor"><span class="anchor-progress"><span class="cap">יום</span><span class="num">⁦4/7⁩</span></span><span class="anchor-back" aria-hidden="true" data-off="true"><svg class="nav-arrow nav-arrow-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6l-6 6 6 6"></path></svg>היום</span></div><div class="hdr-strip-wrap"><div class="wp-daystrip" data-mode="trip"><div class="wp-monthdiv" aria-hidden="true"><i></i><span>דצמ׳</span></div><button type="button" class="wp-daypill past" aria-pressed="false"><span class="l">ב׳</span><span class="n" dir="auto">28</span></button><button type="button" class="wp-daypill past" aria-pressed="false"><span class="l">ג׳</span><span class="n" dir="auto">29</span></button><button type="button" class="wp-daypill past" aria-pressed="false"><span class="l">ד׳</span><span class="n" dir="auto">30</span></button><button type="button" class="wp-daypill on" aria-pressed="true"><span class="l">ה׳</span><span class="n" dir="auto">31</span></button><div class="wp-monthdiv" aria-hidden="true"><i></i><span>ינו׳</span></div><button type="button" class="wp-daypill future" aria-pressed="false"><span class="l">ו׳</span><span class="n" dir="auto">01</span></button><button type="button" class="wp-daypill future" aria-pressed="false"><span class="l">ש׳</span><span class="n" dir="auto">02</span></button><button type="button" class="wp-daypill future" aria-pressed="false"><span class="l">א׳</span><span class="n" dir="auto">03</span></button></div></div><div class="hdr-mode" role="group" aria-label="מצב"><button class="" aria-label="תכנון" aria-pressed="false"><span class="p"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9 M16.4 3.6a2.12 2.12 0 0 1 3 3L7.5 18.5l-4.2 1.2 1.2-4.2Z"></path></svg></span></button><button class="on" aria-label="טיול" aria-pressed="true"><span class="p"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M15.6 8.4l-2.2 5.2-5.2 2.2 2.2-5.2Z"></path></svg></span></button></div></div></header></template>
     <template id="account"><div class="app"><header class="new-head"><div class="new-head-row"><button class="back" aria-label="חזרה"><svg class="nav-arrow nav-arrow-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6l-6 6 6 6"></path></svg></button><div class="new-title">החשבון שלי</div></div></header><main class="set-body"><div class="set-sec-title">הזהות שלי</div><div class="set-card"><div class="id-hero"><button type="button" class="wp-av wp-av-lg" aria-label="שינוי תמונה" style="background: var(--id-denim);">A</button><button class="id-change">שינוי תמונה</button></div><div class="id-row"><span class="lab">שם</span><input class="id-input" maxlength="40" value="Assaf"></div></div><div class="set-hint-block">השם והתמונה נראים לכל מי שנוסע איתכם.</div><div class="set-sec-title">תצוגה</div><div class="set-card"><div class="id-row"><span class="lab">ערכת נושא</span></div><div class="choice-grid" role="radiogroup" aria-label="ערכת נושא" style="--choice-cols: 3;"><button type="button" role="radio" aria-checked="true" class="choice-card on"><span class="choice-card-lbl">מערכת</span></button><button type="button" role="radio" aria-checked="false" class="choice-card"><span class="choice-card-lbl">בהיר</span></button><button type="button" role="radio" aria-checked="false" class="choice-card"><span class="choice-card-lbl">כהה</span></button></div></div><div class="set-hint-block">הבחירה נשמרת במכשיר הזה. במצב מערכת האפליקציה עוקבת אחרי הטלפון.</div><div class="set-card"><div class="id-row"><span class="lab">מטבע</span><button type="button" class="set-pick-trigger"><span>דולר אמריקאי · $ · USD</span><svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate(0deg);"><path d="M5 9l7 7 7-7z"></path></svg></button></div></div><div class="set-hint-block">המטבע נשמר בחשבון ומגיע איתכם לכל מכשיר · לפיו מחושבת כל המרה בטיול.</div><div class="set-sec-title">התראות</div><div class="set-card"><div class="id-row"><span class="lab">קבלת התראות</span><span class="val"></span><button type="button" role="switch" aria-checked="false" aria-label="קבלת התראות" class="wp-switch"><span class="wp-switch-thumb" aria-hidden="true"></span></button></div></div><div class="set-hint-block">ההתראות נשמרות במכשיר הזה · בכל מכשיר צריך להפעיל אותן בנפרד.</div><div class="set-sec-title">האפליקציה</div><div class="set-card"><div class="id-row"><span class="lab">התקנה למסך הבית</span><span class="val dim">לא מותקנת</span></div></div><div class="set-hint-block">בדפדפן הזה אין התקנה · בטלפון זה יעבוד.</div><div class="set-sec-title">מפות אופליין</div><div class="set-card"><div class="id-row"><span class="lab">כל המפות</span><span class="val mono" dir="auto">35B</span><button type="button" class="set-edit">למחוק הכל</button></div><div class="id-row"><span class="lab">טוקיו</span><span class="val mono" dir="auto">35B</span><button type="button" class="set-edit" aria-label="מחיקת טוקיו">מחיקה</button></div></div><div class="set-hint-block">המפות שמורות רק במכשיר הזה · מחיקה לא נוגעת במקומות או בפרטי הטיול.</div><div class="set-sec-title">החשבון</div><div class="set-card"><div class="id-row"><span class="lab">אימייל</span><span class="val dim" dir="auto">assaf@example.com</span></div><div class="id-google"><span class="dot"></span>מחובר עם Google</div></div><div class="set-hint-block">האימייל מגיע מהחשבון שנכנסתם איתו, ואי אפשר לשנות אותו כאן - הוא מה שמזהה את החשבון.</div><button class="acct-signout">התנתקות</button></main></div></template>
-    <template id="all-trips"><div class="app"><header class="zero-head"><div class="zero-head-row"><div class="head-left"><button class="back" aria-label="חזרה לטיול"><svg class="nav-arrow nav-arrow-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6l-6 6 6 6"></path></svg></button><div><div class="zero-hello">הטיולים שלי</div><div class="zero-hello-sub"><span class="g-dot"></span>מחובר · assaf@example.com</div></div></div><button type="button" class="wp-av av account-btn" aria-label="החשבון שלי" style="background: var(--id-denim);">A</button></div></header><main class="trips-body"><div class="sec">עכשיו</div><button class="trip-hero"><span class="flag">🧳</span><span class="main"><span class="t">טוקיו</span><span class="m">Tokyo<span class="sep" aria-hidden="true"></span><span class="num" dir="auto">28.12–03.01</span></span></span><span class="go"><svg class="nav-arrow nav-arrow-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6l-6 6 6 6"></path></svg></span></button><div class="spacer"></div><button class="create-btn" data-armed=""><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.8v14.4 M4.8 12h14.4"></path></svg> טיול חדש</button></main></div></template>
     <template id="sheet"><div tabindex="-1" class="modal-card" role="dialog" aria-modal="true" aria-labelledby="_r_0_"><div class="modal-title" id="_r_0_">הטיול בעוזר ה-AI שלכם</div><div class="assistant"><div class="assistant-hero"><span class="assistant-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.4 7.6l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9Z M8.8 8.8L3.2 3.2 M3.2 8V3.2H8"></path></svg></span><div><p class="assistant-lead">שואלים בעוזר שכבר יש לכם</p><p class="assistant-where">ב-ChatGPT, ב-Claude, ב-Gemini או בכל עוזר אחר. השיחה עצמה לא קורית כאן, אלא שם.</p></div></div><section class="copy-trip" aria-labelledby="copy-trip-title"><div><h3 class="copy-trip-title" id="copy-trip-title">העתקת הטיול</h3><p class="copy-trip-hint">מעתיקים, מדביקים בכל עוזר AI ושואלים. שינויים שם לא חוזרים לכאן.</p></div><div class="copy-trip-text" role="region" aria-label="מה יועתק" tabindex="0"><p class="is-heading">טוקיו · Tokyo</p><p>05.04.2027 עד 12.04.2027</p><p>כל שעה היא לפי השעון המקומי</p><p></p><p class="is-heading">יום ב׳, 5 באפריל</p><p>אין תוכניות</p><p></p><p class="is-heading">יום ג׳, 6 באפריל</p><p>09:00 עד 11:00 מקדש קיומיזו</p><p>12:00 עד 13:00 ראמן בגיון</p><p></p><p class="is-heading">יום ד׳, 7 באפריל</p><p>אין תוכניות</p><p></p><p class="is-heading">יום ה׳, 8 באפריל</p><p>אין תוכניות</p><p></p><p class="is-heading">יום ו׳, 9 באפריל</p><p>אין תוכניות</p><p></p><p class="is-heading">שבת, 10 באפריל</p><p>אין תוכניות</p><p></p><p class="is-heading">יום א׳, 11 באפריל</p><p>אין תוכניות</p><p></p><p class="is-heading">יום ב׳, 12 באפריל</p><p>אין תוכניות</p></div><div class="copy-trip-safe"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 10.4V7.6a4.6 4.6 0 0 1 9.2 0v2.8 M5.8 10.4h12.4a1.4 1.4 0 0 1 1.4 1.4v8a1.4 1.4 0 0 1-1.4 1.4H5.8a1.4 1.4 0 0 1-1.4-1.4v-8a1.4 1.4 0 0 1 1.4-1.4Z"></path></svg><div><p>בלי קודי אישור, סיסמאות, דרכונים או מסמכים.</p><p class="copy-trip-check">כתבתם קוד בתוך שם של אירוע? כדאי להעיף מבט לפני ששולחים.</p></div></div><button type="button" class="copy-trip-go"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.4H7.4a2 2 0 0 0-2 2v12.2a2 2 0 0 0 2 2h9.2a2 2 0 0 0 2-2V6.4a2 2 0 0 0-2-2H15 M9.6 2.6h4.8a.9.9 0 0 1 .9.9v1.8a.9.9 0 0 1-.9.9H9.6a.9.9 0 0 1-.9-.9V3.5a.9.9 0 0 1 .9-.9Z"></path></svg> העתקת הטיול ל-AI</button></section></div></div></template>
     <template id="roster"><div tabindex="-1" class="modal-card" role="dialog" aria-modal="true" aria-label="החבר'ה"><div class="roster-title">החבר'ה<span class="roster-count">1 נוסעים</span></div><div class="roster-list"><button class="set-member set-member-tap"><span class="wp-av av" aria-hidden="true" style="background: var(--id-denim);">A</span><div class="mn">Assaf<span class="mr"> · זה אני</span></div><span class="member-role"><span class="role owner">מנהל</span></span><svg class="nav-arrow nav-arrow-forward member-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6l-6 6 6 6"></path></svg></button></div><div class="roster-foot">הזמנת אנשים חדשים והלינק לטיול נמצאים בהגדרות הטיול.</div></div></template>
 
@@ -12328,12 +12404,18 @@ button.wp-av:focus-visible {
         eye: 'M2.6 12S6.6 5.4 12 5.4 21.4 12 21.4 12 17.4 18.6 12 18.6 2.6 12 2.6 12Z M14.6 12a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0Z',
         swap: 'M8 20.5V4.2 M4.8 7.4 8 4.2l3.2 3.2 M16 3.5v16.3 M12.8 16.6 16 19.8l3.2-3.2',
         share: 'M18 8.2a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z M6 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2Z M18 21a2.6 2.6 0 1 0 0-5.2A2.6 2.6 0 0 0 18 21Z M8.3 10.7l7.4-4.3 M8.3 13.3l7.4 4.3',
+        caret: 'M5 9l7 7 7-7z',
+        assistant: 'M14.4 7.6l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9Z M8.8 8.8L3.2 3.2 M3.2 8V3.2H8',
+        home: 'M3.4 10.2 12 3.4l8.6 6.8v9.2a1.6 1.6 0 0 1-1.6 1.6H5a1.6 1.6 0 0 1-1.6-1.6Z M9.4 21V13h5.2v8',
+        calendar: 'M8 2.6v3.4 M16 2.6v3.4 M3.4 10.2h17.2 M5.4 4.3h13.2a2 2 0 0 1 2 2v13.1a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2V6.3a2 2 0 0 1 2-2Z',
+        map: 'M2.8 6.6 9 4.2v13.2l-6.2 2.4Zm6.2-2.4 6 2.4v13.2l-6-2.4Zm6 2.4 6.2-2.4v13.2L15 19.8Z',
+        cards: 'M7.4 6.6V4.8a1.6 1.6 0 0 1 1.6-1.6h9.8a1.6 1.6 0 0 1 1.6 1.6v9.8a1.6 1.6 0 0 1-1.6 1.6h-1.8 M4.8 6.6h10.4a1.6 1.6 0 0 1 1.6 1.6v11a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6v-11a1.6 1.6 0 0 1 1.6-1.6Z M6.6 11.2h7 M6.6 14.8h4.2',
       };
       // PROPOSED, and the only glyph here that `Icon.tsx` does not have.
       ICON.bell = 'M18 9a6 6 0 0 0-12 0c0 5-2 6.6-2 6.6h16S18 14 18 9Z M10.2 19.4a2 2 0 0 0 3.6 0';
 
       const icon = (n) =>
-        `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+        `<svg class="icon" viewBox="0 0 24 24" fill="${n === 'caret' ? 'currentColor' : 'none'}" stroke="${n === 'caret' ? 'none' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
       const navArrow = (v) =>
         `<svg class="nav-arrow nav-arrow-${v}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m6-6l-6 6 6 6"/></svg>`;
       const ltr = (s) => `\u2066${s}\u2069`;
@@ -12357,19 +12439,21 @@ button.wp-av:focus-visible {
       const toast = (text) =>
         `<div class="toast show" role="status"><span class="ic">${icon('check')}</span><span class="txt">${text}</span></div>`;
 
-      const state = { waiting: 2, fresh: true, undone: {}, confirmHard: false, toast: '' };
+      const state = { waiting: 2, fresh: true, undone: {}, open: {}, confirmHard: false, toast: '' };
 
       // ── The button. A number is what waits for YOU; a dot is something new to read ──
       const bellName = (n, fresh) =>
         n ? `עדכונים, ${n === 1 ? 'בקשה אחת מחכה' : `${n} בקשות מחכות`} לאישור שלכם` : fresh ? 'עדכונים, יש חדשים' : 'עדכונים';
+      const mark = (n, fresh) => (n ? `<span class="upd-count" aria-hidden="true">${n}</span>` : fresh ? '<span class="upd-dot" aria-hidden="true"></span>' : '');
       const bell = (n, fresh) =>
-        n || fresh
-          ? `<button type="button" class="upd-btn" data-bell aria-label="${bellName(n, fresh)}">${icon('bell')}${n ? `<span class="upd-count" aria-hidden="true">${n}</span>` : '<span class="upd-dot" aria-hidden="true"></span>'}</button>`
-          : '';
+        `<button type="button" class="upd-btn ${n || fresh ? '' : 'is-quiet'}" data-bell aria-label="${bellName(n, fresh)}">${icon('bell')}${mark(n, fresh)}</button>`;
+      const TAB = [['home', 'בית'], ['calendar', 'יום-יום'], ['map', 'מפה'], ['cards', 'אינדקס']];
+      const nav = (n, fresh, five) => `<nav class="nav">${TAB.map(([ic, l], i) => `<button type="button" class="${i ? '' : 'on'}"><span class="ic">${icon(ic)}</span>${l}</button>`).join('')}${five ? `<button type="button" data-bell aria-label="${bellName(n, fresh)}"><span class="ic upd-tab">${icon('bell')}${mark(n, fresh)}</span>עדכונים</button>` : ''}</nav>`;
+      const screen = (header, tabs) => `${header}<div class="mk-stub">מסך הבית (לא משתנה)</div>${tabs}`;
       const NAME = 'הטיול הגדול ליפן';
       // The hard case, on purpose: five people, other trips to switch to, a 16-letter name. The
       // circle count follows `PEOPLE_STACK_CAP`: 3 up to 370px, 4 above.
-      const PEOPLE = [['ד', 'rose'], ['נ', 'moss'], ['י', 'plum'], ['ע', 'cocoa']];
+      const PEOPLE = [['ד', 'rose'], ['י', 'moss'], ['נ', 'plum'], ['ע', 'cocoa']];
       const SWAP = `<span class="hdr-swap" aria-hidden="true">${icon('swap')}</span>`;
       const tripHeader = (mode, bellHtml, { layout = '', people = 5, onMark = '' } = {}) => {
         const app = document.createElement('div');
@@ -12390,13 +12474,14 @@ button.wp-av:focus-visible {
         const assistant = app.querySelector('.assistant-btn');
         const bellAt = { row2: app.querySelector('.hdr-mode') }[layout] ?? assistant;
         bellAt.insertAdjacentHTML('beforebegin', bellHtml);
-        if (layout === 'people') app.querySelector('.share-header-btn').remove();
-        if (layout === 'rows') {
-          const tools = document.createElement('div');
-          tools.className = 'hdr-tools';
-          tools.append(...app.querySelectorAll('.upd-btn, .assistant-btn, .share-header-btn, .gear-btn'), app.querySelector('.hdr-mode'));
-          app.querySelector('.hdr-top').after(tools);
+        if (layout === 'start' || layout === 'nav') {
+          // Everyone as ONE circle: yours, with the size of the group on it. Share moves into the
+          // people sheet it opens.
+          app.querySelectorAll('.avatars > :not(.is-me)').forEach((e) => e.remove());
+          app.querySelector('.avatars').insertAdjacentHTML('beforeend', `<span class="upd-people" aria-hidden="true">${people}</span>`);
+          app.querySelector('.share-header-btn').remove();
         }
+        if (layout === 'start') app.querySelector('.hdr-top').prepend(app.querySelector('.upd-btn'));
         if (onMark) app.querySelector('.assistant-mark').insertAdjacentHTML('beforeend', onMark);
         return app.outerHTML;
       };
@@ -12404,7 +12489,7 @@ button.wp-av:focus-visible {
         const el = clone('roster');
         const me = el.querySelector('.set-member');
         el.querySelector('.roster-count').textContent = '5 נוסעים';
-        const names = [['דנה', 'rose', 'מנהל'], ['נועם', 'moss'], ['יעל', 'plum'], ['עומר', 'cocoa']];
+        const names = [['דנה', 'rose', 'מנהל'], ['יונתן', 'moss'], ['נועה', 'plum'], ['עומר', 'cocoa']];
         for (const [name, hue, role] of names) {
           const row = me.cloneNode(true);
           row.querySelector('.av').textContent = name[0];
@@ -12416,31 +12501,18 @@ button.wp-av:focus-visible {
         el.querySelector('.roster-foot').outerHTML = `<button type="button" class="copy-trip-go" style="margin-block-start:var(--space-3)">${icon('share')} הזמנה ושיתוף הטיול</button>`;
         return `<div class="modal-overlay in-flow" data-variant="sheet">${el.outerHTML}</div>`;
       };
-      const allTrips = (bellHtml) => {
-        const app = clone('all-trips');
-        const me = app.querySelector('.account-btn');
-        const pair = document.createElement('div');
-        pair.className = 'upd-pair';
-        me.replaceWith(pair);
-        pair.innerHTML = bellHtml;
-        pair.append(me);
-        return app.outerHTML;
-      };
       const paint1 = () => {
-        const on = bell(state.waiting, state.fresh);
+        const n = state.waiting;
+        const f = state.fresh;
         $('#s1').innerHTML = [
-          col('המצב היום · בלי פעמון', tripHeader('trip', ''), { id: 'none' }),
-          col('פעמון בלי לשנות כלום', tripHeader('trip', on), { id: 'crowded', tag: 'before' }),
-        ].join('');
-        $('#s1b').innerHTML = [
-          col('א · השיתוף בתוך חלון האנשים', tripHeader('trip', on, { layout: 'people' }), { id: 'people', tag: 'after' }),
-          col('ב · הפעמון בשורת הימים', tripHeader('trip', on, { layout: 'row2' }), { id: 'row2' }),
-          col('ג · שורה שלישית לכפתורים', tripHeader('trip', on, { layout: 'rows' }), { id: 'rows' }),
+          col('המצב היום', screen(tripHeader('trip', ''), nav(0, false)), { id: 'none', tag: 'before' }),
+          col('ההמלצה · פעמון בצד ימין', screen(tripHeader('trip', bell(n, f), { layout: 'start' }), nav(0, false)), { id: 'start', tag: 'after' }),
+          col('מחוץ לראש הטיול · לשונית למטה', screen(tripHeader('trip', '', { layout: 'nav' }), nav(n, f, true)), { id: 'nav' }),
         ].join('');
         $('#s1c').innerHTML = [
-          col('אין מה לראות · הפעמון לא מוצג', tripHeader('trip', '', { layout: 'people' }), { id: 'quiet' }),
-          col('רק חדש לקריאה, במצב תכנון', tripHeader('plan', bell(0, true), { layout: 'people' }), { id: 'dot' }),
-          col('כל הטיולים', allTrips(bell(2, true)), { id: 'all' }),
+          col('אין חדש', tripHeader('trip', bell(0, false), { layout: 'start' }), { id: 'quiet' }),
+          col('יש חדש לקרוא, במצב תכנון', tripHeader('plan', bell(0, true), { layout: 'start' }), { id: 'dot' }),
+          col('נדחה · הכל בצד אחד', tripHeader('trip', bell(2, true)), { id: 'crowded', tag: 'before' }),
           col('חלון האנשים, עם השיתוף', roster(), { id: 'roster' }),
         ].join('');
       };
@@ -12451,41 +12523,64 @@ button.wp-av:focus-visible {
         { what: `הזמנה חדשה: טיסה ${ltr('LY 385')} לרומא, ${ltr('12.03')}`, meta: `ביקשתם דרך <bdi>ChatGPT</bdi> לפני 3 ש׳ · סופ״ש ברומא`, until: `אפשר לאשר עד מחר ב־${ltr('10:40')}` },
       ];
       const REQ = [
-        { id: 'a', day: 'היום', what: 'נוספו 3 תוכניות ליום ג׳: ראמן בגיון, מוזיאון הרכבות, טיול ערב', who: 'דנה, דרך <bdi>Claude</bdi>', when: 'לפני 5 ד׳' },
-        { id: 'b', day: 'היום', what: `מלון סאקורה, קיוטו: צ׳ק-אין עבר ל־${ltr('18:00')}`, who: 'דנה, דרך <bdi>Claude</bdi>', when: 'לפני 50 ד׳', hard: true },
-        { id: 'c', day: 'היום', what: 'השכרת אופניים עברה ליום ד׳', who: 'נועם, דרך <bdi>ChatGPT</bdi>', when: 'לפני 2 ש׳', stale: true },
-        { id: 'd', day: 'אתמול', what: 'נוספה משימה: לקנות כרטיס רכבת', who: 'שיניתם דרך <bdi>Claude</bdi>', when: ltr('21:14') },
+        { id: 'm1', day: 'היום', av: ['י', 'moss'], what: `ראמן בגיון עבר ל־${ltr('20:00')}`, who: 'יונתן', when: 'לפני 5 ד׳' },
+        { id: 'a', day: 'היום', av: ['ד', 'rose'], ai: true, what: 'נוספו 3 תוכניות ליום ג׳: מוזיאון הרכבות, שוק נישיקי, טיול ערב', who: 'דנה, דרך <bdi>Claude</bdi>', when: 'לפני 20 ד׳' },
+        { id: 'b', day: 'היום', av: ['ד', 'rose'], ai: true, what: `מלון סאקורה, קיוטו: צ׳ק-אין עבר ל־${ltr('18:00')}`, who: 'דנה, דרך <bdi>Claude</bdi>', when: 'לפני 50 ד׳', hard: true },
+        { id: 'm2', day: 'היום', av: ['נ', 'plum'], what: 'נוספו 20 הזמנות', who: 'נועה', when: 'לפני שעה', group: ['4 טיסות', '6 מלונות', '7 כרטיסים לאתרים', '3 מסעדות'] },
+        { id: 'c', day: 'אתמול', av: ['י', 'moss'], ai: true, what: 'נוספה משימה: לקנות כרטיס רכבת', who: 'יונתן, דרך <bdi>ChatGPT</bdi>', when: ltr('21:14'), stale: true },
+        { id: 'm3', day: 'אתמול', av: ['ע', 'cocoa'], what: 'הצטרפות לטיול', who: 'עומר', when: ltr('18:02') },
       ];
       const askRow = (a, off) => `<li class="cf-item is-request"><span class="cf-line"><span class="cf-what">${a.what}</span>
           <span class="cf-meta" dir="rtl">${a.meta}</span><span class="cf-meta" dir="rtl">${a.until}</span></span>
           <button type="button" class="upd-go" ${off ? 'disabled' : ''} aria-label="לבדיקה: ${a.what}">לבדיקה</button></li>`;
       const reqRow = (r, off) => {
         const done = state.undone[r.id];
-        const tail = `${r.who} · ${r.when} · יפן 2027${done ? ' · בוטל' : r.stale ? ' · נערך מאז, אי אפשר לבטל' : ''}`;
-        return `<li class="cf-item is-request"><span class="cf-line"><span class="cf-what" ${done ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${r.what}</span><span class="cf-meta" dir="rtl">${tail}</span></span>
+        const tail = `${r.ai ? icon('assistant') : ''}${r.who} · ${r.when}${done ? ' · בוטל' : r.stale ? ' · נערך מאז, אי אפשר לבטל' : ''}`;
+        const open = state.open[r.id];
+        const body = `<span class="wp-av av" aria-hidden="true" style="background:var(--id-${r.av[1]})">${r.av[0]}</span>
+          <span class="cf-line"><span class="cf-what" ${done ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${r.what}</span><span class="cf-meta" dir="rtl">${tail}</span></span>`;
+        if (!r.ai)
+          return `<li class="cf-item is-request is-door"><button type="button" class="upd-row" ${r.group ? `data-open="${r.id}" aria-expanded="${!!open}"` : ''}>${body}${r.group ? `<span class="upd-caret ${open ? 'is-open' : ''}">${icon('caret')}</span>` : r.id === 'm3' ? '' : navArrow('forward')}</button>
+            ${open ? `<ul class="upd-sub">${r.group.map((g) => `<li>${g}</li>`).join('')}</ul>` : ''}</li>`;
+        return `<li class="cf-item is-request">${body}
           ${done || r.stale ? '' : `<button type="button" class="set-edit" data-undo="${r.id}" ${off ? 'disabled style="opacity:.45"' : ''} aria-label="ביטול: ${r.what}">ביטול</button>`}</li>`;
       };
       const list = (rows) => `<div class="set-card"><ul class="cf-list upd-list">${rows}</ul></div>`;
-      const WEEK = hint('שינויים שעוזרי AI עשו בשבוע האחרון. שינויים שנעשו ידנית לא מופיעים כאן.');
+      const WEEK = hint('שינויים של כל הקבוצה מהשבוע האחרון. אפשר לבטל בקשה שלמה של עוזר AI. שינוי ידני עורכים בפריט עצמו.');
       const updates = ({ asks = [], reqs = REQ, off = false }) => `${head('עדכונים')}<main class="set-body">
-          ${off ? `<div class="set-card" style="margin-block-start:var(--space-4)">${note('offline', 'אין רשת. אפשר לקרוא, ולאשר או לבטל כשהחיבור יחזור.')}</div>` : ''}
+          ${off ? `<div class="set-card" style="margin-block-start:var(--space-4)">${note('offline', 'אין רשת. אלה העדכונים האחרונים שנשמרו. לאשר ולבטל אפשר כשהחיבור יחזור.')}</div>` : ''}
           ${asks.length ? sec('מחכה לאישור שלכם') + list(asks.map((a) => askRow(a, off)).join('')) + hint('עד האישור שום דבר לא משתנה בטיול.') : ''}
-          ${['היום', 'אתמול'].map((d) => { const r = reqs.filter((x) => x.day === d); return r.length ? sec(d === 'היום' ? 'השתנה היום' : 'השתנה אתמול') + list(r.map((x) => reqRow(x, off)).join('')) : ''; }).join('')}
+          ${['היום', 'אתמול'].map((d) => { const r = reqs.filter((x) => x.day === d); return r.length ? sec(d) + list(r.map((x) => reqRow(x, off)).join('')) : ''; }).join('')}
           ${WEEK}</main>`;
       const nothing = `${head('עדכונים')}<main class="set-body"><div class="fb-empty"><div class="fb-empty-icon" aria-hidden="true">${icon('bell')}</div>
-          <p class="fb-empty-title">אין עדכונים</p><p class="fb-empty-body">כשעוזר AI של מישהו מהקבוצה ישנה משהו בטיול, זה יופיע כאן.</p></div></main>`;
+          <p class="fb-empty-title">אין עדכונים</p><p class="fb-empty-body">כשמישהו מהקבוצה ישנה משהו בטיול, בעצמו או דרך עוזר AI, זה יופיע כאן.</p></div></main>`;
       const paint2 = () => {
         const over = state.confirmHard
           ? dialog({ title: 'לבטל שינוי בהזמנה?', body: `הצ׳ק-אין במלון סאקורה יחזור מ־${ltr('18:00')} ל־${ltr('15:00')}. את המלון עצמו צריך לעדכן בנפרד.`, ok: `החזרה ל־${ltr('15:00')}`, act: 'undoHard' })
           : state.toast ? toast(state.toast) : '';
         $('#s2').innerHTML = [
           col('לחיץ · לפי הבקרות למעלה', updates({ asks: ASK.slice(0, state.waiting) }) + over, { cls: 'tall', id: 'full', tag: 'after' }),
-          col('בלי רשת', updates({ asks: ASK.slice(0, 1), reqs: REQ.slice(0, 2), off: true }), { cls: 'tall' }),
+          col('בלי רשת', updates({ asks: ASK.slice(0, 1), reqs: REQ.slice(0, 3), off: true }), { cls: 'tall' }),
           col('ריק', nothing, { cls: 'tall' }),
         ].join('');
       };
 
-      // ── §3 my account, whole ────────────────────────────────────────────────
+      // ── §3 how a burst becomes a line ───────────────────────────────────────
+      const line = (av, what, who) => `<li class="cf-item is-request"><span class="wp-av av" aria-hidden="true" style="background:var(--id-${av[1]})">${av[0]}</span>
+          <span class="cf-line"><span class="cf-what">${what}</span><span class="cf-meta" dir="rtl">${who}</span></span></li>`;
+      const N = ['נ', 'plum'];
+      const Y = ['י', 'moss'];
+      const RULES = [
+        ['נועה ערכה 20 פעמים את אותה הזמנה', line(N, `מלון סאקורה, קיוטו: צ׳ק-אין עבר ל־${ltr('18:00')}`, 'נועה · לפני 5 ד׳'), 'שורה אחת, עם התוצאה בסוף. אם הכל חזר למה שהיה, אין שורה בכלל.'],
+        ['נועה הכניסה 20 הזמנות', line(N, 'נוספו 20 הזמנות', 'נועה · לפני שעה'), 'שורה אחת. לחיצה פותחת פירוט.'],
+        ['יונתן סידר יום שלם: 100 שינויים מכל הסוגים', line(Y, 'יום ד׳, 7 באפריל סודר מחדש: 9 תוכניות חדשות, 12 זזו, 2 נמחקו', 'יונתן · לפני שעתיים'), 'שורה אחת לכל רצף עבודה. רצף נגמר אחרי שעה בלי שינויים. כל פריט נספר פעם אחת.'],
+        ['באותו רצף הוא גם ביטל את הטיסה של מחר', line(Y, `בוטלה הזמנה: טיסה ${ltr('LY 385')}, מחר ב־${ltr('07:15')}`, 'יונתן · לפני שעתיים'), 'שורה משלה. ביטול או שינוי שעה של הזמנה ב-48 השעות הקרובות אף פעם לא נבלע בתוך קבוצה.'],
+      ];
+      const paint2b = () => {
+        $('#s2b').innerHTML = RULES.map(([did, seen, why]) => col(did, `<main class="set-body" style="padding-block:4px 14px">${list(seen)}${hint(why)}</main>`, { id: 'rule' })).join('');
+      };
+
+      // ── §4 my account, whole ────────────────────────────────────────────────
       const linkRow = (label, value, key) =>
         `<button type="button" class="id-row upd-link" data-key="${key}"><span class="lab">${label}</span><span class="val dim">${value}</span>${navArrow('forward')}</button>`;
       const account = (value) => {
@@ -12527,8 +12622,8 @@ button.wp-av:focus-visible {
       };
       const paint4 = () => {
         $('#s4').innerHTML = [
-          col('יש עוזר מחובר', sheet(`<div class="upd-links"><button type="button">ניהול העוזרים המחוברים</button><button type="button">עדכונים</button></div>`), { id: 'links', tag: 'after' }),
-          col('עוד לא חיברתם', sheet(`<div class="upd-links"><button type="button">עדכונים</button></div>`)),
+          col('יש עוזר מחובר', sheet(`<div class="upd-links"><button type="button">ניהול העוזרים המחוברים</button></div>`), { id: 'links', tag: 'after' }),
+          col('עוד לא חיברתם', sheet('')),
         ].join('');
       };
 
@@ -12541,7 +12636,7 @@ button.wp-av:focus-visible {
           }
         });
 
-      const paint = () => [paint1, paint2, paint3, paint4].forEach((p) => p());
+      const paint = () => [paint1, paint2, paint2b, paint3, paint4].forEach((p) => p());
       paint();
 
       document.addEventListener('click', (e) => {
@@ -12549,7 +12644,8 @@ button.wp-av:focus-visible {
         if (!b || !b.closest('.phone')) return;
         if (b.dataset.bell !== undefined) $('#s2').scrollIntoView({ behavior: 'smooth', block: 'center' });
         state.toast = '';
-        if (b.dataset.undo === 'b') state.confirmHard = true;
+        if (b.dataset.open) state.open[b.dataset.open] = !state.open[b.dataset.open];
+        else if (b.dataset.undo === 'b') state.confirmHard = true;
         else if (b.dataset.undo) { state.undone[b.dataset.undo] = true; state.toast = 'הבקשה בוטלה'; }
         else if (b.dataset.act === 'undoHard') { state.undone.b = true; state.confirmHard = false; state.toast = 'ההזמנה חזרה למה שהייתה'; }
         else if (b.dataset.act === 'cancel') state.confirmHard = false;
@@ -12612,17 +12708,16 @@ button.wp-av:focus-visible {
         };
         const px = (n) => (n == null ? '-' : `\u2066${n}px\u2069`);
         const rows = [
-          ['שם הטיול היום, בלי פעמון', name('none'), 'רצפה 13px'],
-          ['שם הטיול, פעמון בלי לשנות כלום', name('crowded'), 'רצפה 13px'],
-          ['שם הטיול, א', name('people'), 'רצפה 13px'],
-          ['שם הטיול, ב', name('row2'), 'רצפה 13px'],
-          ['שם הטיול, ג', name('rows'), 'רצפה 13px'],
-          ['שורת הימים: היום · א · ב · ג', ['none', 'people', 'row2', 'rows'].map((c) => px(Math.round($(`[data-case=${c}] .hdr-strip-wrap`).getBoundingClientRect().width))).join(' · '), 'יום אחד הוא 44px'],
-          ['גובה ראש הטיול: היום · א · ב · ג', ['none', 'people', 'row2', 'rows'].map((c) => px(Math.round($(`[data-case=${c}] .header`).getBoundingClientRect().height))).join(' · '), 'גובה מסך 640px'],
-          ['הכפתור', px(h('[data-case=crowded] .upd-btn')), 'רצפת מגע 44px'],
+          ['שם הטיול היום', name('none'), 'רצפה 13px'],
+          ['שם הטיול, פעמון בצד ימין', name('start'), 'רצפה 13px'],
+          ['שם הטיול, לשונית למטה', name('nav'), 'רצפה 13px'],
+          ['שם הטיול, הכל בצד אחד', name('crowded'), 'נדחה'],
+          ['רוחב לשונית: ארבע · חמש', ['none', 'nav'].map((c) => px(Math.round($(`[data-case=${c}] .nav button`).getBoundingClientRect().width))).join(' · '), 'רצפת מגע 44px'],
+          ['הפעמון', px(h('[data-case=start] .upd-btn')), 'רצפת מגע 44px'],
+          ['שורה של שינוי ידני', px(h('#s2 .upd-row')), 'רצפת מגע 44px'],
           ['כפתור ״לבדיקה״', px(h('#s2 .upd-go')), 'רצפת מגע 44px'],
           ['שטח הלחיצה של ״ביטול״', px(hit('#s2 .set-edit')), 'רצפת מגע 44px'],
-          ['העמוד, שתי בקשות וארבעה שינויים', px(h('#s2 [data-case=full] .set-body')), 'גובה מסך 640px'],
+          ['העמוד, שתי בקשות ושישה עדכונים', px(h('#s2 [data-case=full] .set-body')), 'גובה מסך 640px'],
           ['השורה ״העוזרים שלי״', px(h('#s3 .upd-link')), 'רצפת מגע 44px'],
           ['קישור בחלון ה-AI', px(h('#s4 .upd-links button')), 'רצפת מגע 44px'],
         ];
