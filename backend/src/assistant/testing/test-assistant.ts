@@ -30,6 +30,7 @@ export interface JsonSchema {
 export interface ListedTool {
   name: string;
   inputSchema: JsonSchema;
+  annotations?: { readOnlyHint?: boolean };
 }
 
 /** An assistant as the server meets one: the real sign-in, then MCP over HTTP. It knows nothing

@@ -32,7 +32,7 @@ const hostInput = {
   ideaId: idInput.optional().describe('Attaches it to this idea.'),
   placeId: idInput.optional().describe('Attaches it to this place.'),
 };
-const newTaskInput = z.object({
+export const newTaskInput = z.object({
   title: titleInput,
   details: longTextInput.optional(),
   dueDate: dateInput.optional(),
@@ -44,7 +44,7 @@ const newTaskInput = z.object({
     .describe('true makes it a task for the person asking. Otherwise it is for the whole group.'),
   ...hostInput,
 });
-const taskChangeInput = z.object({
+export const taskChangeInput = z.object({
   taskId: idInput,
   title: titleInput.optional(),
   details: longTextInput.nullable().optional(),
@@ -53,13 +53,13 @@ const taskChangeInput = z.object({
   important: z.boolean().optional(),
   done: z.boolean().optional(),
 });
-const newNoteInput = z.object({
+export const newNoteInput = z.object({
   title: titleInput.optional(),
   text: longTextInput.optional(),
   url: urlInput.optional(),
   ...hostInput,
 });
-const noteChangeInput = z.object({
+export const noteChangeInput = z.object({
   noteId: idInput,
   title: titleInput.nullable().optional(),
   text: longTextInput.nullable().optional().describe('Replaces the whole text.'),
@@ -165,11 +165,8 @@ export class ListToolsService implements AssistantToolSource {
     return { id: saved.id, title: task.title, dueDate: task.dueDate, dueTime: task.dueTime };
   }
 
-  private async changeTask(
-    trip: WriteTrip,
-    userId: string,
-    change: z.output<typeof taskChangeInput>,
-  ): Promise<Record<string, unknown>> {
+  /** The task a change is for, once it is known to be one an assistant may change. */
+  async changeableTask(trip: WriteTrip, change: z.output<typeof taskChangeInput>) {
     const { taskId, title, details, dueDate, dueTime, important, done } = change;
     const task = await this.prisma.task.findFirst({
       where: { id: taskId, tripId: trip.id, ...NOT_ON_DOCUMENT },
@@ -182,7 +179,16 @@ export class ListToolsService implements AssistantToolSource {
     if (task.parent) assertNotOnBooking(trip, task.parent);
     assertNothingHidden(trip, task.title, title);
     assertNothingHidden(trip, task.body, details);
+    return task;
+  }
 
+  private async changeTask(
+    trip: WriteTrip,
+    userId: string,
+    change: z.output<typeof taskChangeInput>,
+  ): Promise<Record<string, unknown>> {
+    const { taskId, title, details, dueDate, dueTime, important, done } = change;
+    const task = await this.changeableTask(trip, change);
     const saved = await this.tasks.update(
       trip.id,
       taskId,
@@ -203,7 +209,7 @@ export class ListToolsService implements AssistantToolSource {
     userId: string,
     note: z.output<typeof newNoteInput>,
   ): Promise<Record<string, unknown>> {
-    if (!note.text && !note.url) throw new ToolProblem('A note needs text or a link.');
+    assertHasContent(note);
     const saved = await this.notes.create(trip.id, userId, {
       title: note.title,
       body: note.text,
@@ -213,11 +219,11 @@ export class ListToolsService implements AssistantToolSource {
     return { id: saved.id, title: note.title };
   }
 
-  private async changeNote(
+  /** The note a change is for, and all of it as it will be. */
+  async changeableNote(
     trip: WriteTrip,
-    userId: string,
     { noteId, title, text, url }: z.output<typeof noteChangeInput>,
-  ): Promise<Record<string, unknown>> {
+  ) {
     const note = await this.prisma.note.findFirst({
       where: { id: noteId, tripId: trip.id, ...NOT_ON_DOCUMENT },
     });
@@ -236,9 +242,23 @@ export class ListToolsService implements AssistantToolSource {
       category: note.category,
     };
     if (!next.body && !next.url) throw new ToolProblem('A note needs text or a link.');
+    return { note, next };
+  }
+
+  private async changeNote(
+    trip: WriteTrip,
+    userId: string,
+    change: z.output<typeof noteChangeInput>,
+  ): Promise<Record<string, unknown>> {
+    const { noteId } = change;
+    const { next } = await this.changeableNote(trip, change);
     await this.notes.update(trip.id, noteId, next, userId);
     return { id: noteId, ...(next.title && { title: trip.redact(next.title) }) };
   }
+}
+
+export function assertHasContent({ text, url }: { text?: string; url?: string }): void {
+  if (!text && !url) throw new ToolProblem('A note needs text or a link.');
 }
 
 function assertAnyChange(fields: Record<string, unknown>): void {
@@ -257,7 +277,7 @@ function assertNotOnBooking(
   if (bookingId || (event && event.bookingId)) throw new ToolProblem(BOOKING_PROBLEM);
 }
 
-function hostOf(
+export function hostOf(
   trip: WriteTrip,
   { eventId, ideaId, placeId }: { eventId?: string; ideaId?: string; placeId?: string },
 ): { eventId?: string; maybeItemId?: string; placeId?: string } {
@@ -268,7 +288,7 @@ function hostOf(
   return { eventId, maybeItemId: ideaId, placeId };
 }
 
-function deadline(
+export function deadline(
   trip: WriteTrip,
   date: string | undefined,
   time: string | undefined,
@@ -282,7 +302,7 @@ function deadline(
 }
 
 /** A new day keeps the hour that was set, and a new hour keeps the day. */
-function changedDeadline(
+export function changedDeadline(
   trip: WriteTrip,
   task: { dueAt: Date | null; dueHasTime: boolean; displayTimezone: string | null },
   date: string | null | undefined,

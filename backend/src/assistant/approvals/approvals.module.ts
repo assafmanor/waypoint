@@ -12,6 +12,8 @@ import { ApprovalsController } from './approvals.controller';
 import { ApprovalsService } from './approvals.service';
 import { BookingToolsService } from './booking-tools.service';
 import { ChangePlannerService } from './change-planner.service';
+import { HeldToolsService } from './held-tools.service';
+import { LargeEditsService } from './large-edits.service';
 
 /** Changes that wait for the person's yes (ADR-0245). `ApprovalsService.waitingFor` is what the
  *  updates page lists. */
@@ -27,7 +29,14 @@ import { ChangePlannerService } from './change-planner.service';
     AssistantWriteModule,
   ],
   controllers: [ApprovalsController],
-  providers: [ApprovalsService, ApprovalBoxService, ChangePlannerService, BookingToolsService],
-  exports: [ApprovalsService, ApprovalBoxService, BookingToolsService],
+  providers: [
+    ApprovalsService,
+    ApprovalBoxService,
+    ChangePlannerService,
+    BookingToolsService,
+    HeldToolsService,
+    LargeEditsService,
+  ],
+  exports: [ApprovalsService, ApprovalBoxService, BookingToolsService, LargeEditsService],
 })
 export class ApprovalsModule {}

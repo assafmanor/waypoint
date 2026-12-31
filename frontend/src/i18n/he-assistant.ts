@@ -114,7 +114,10 @@ export const assistantCopy = {
     checkLocal: 'כל אפליקציה יכולה לבחור כל שם. המשיכו רק אם התחלתם את החיבור ממש עכשיו.',
     account: 'החשבון ב-Travelive:',
     read: { label: 'לקרוא את הטיולים שלי', hint: 'תוכנית, מקומות, משימות ופתקים' },
-    plans: { label: 'לפתוח טיולים ולערוך תוכניות', hint: 'נשמר מיד, ואפשר לבטל שינויים' },
+    plans: {
+      label: 'לפתוח טיולים ולערוך תוכניות',
+      hint: 'נשמר מיד ואפשר לבטל. שינוי גדול מחכה לאישור שלכם',
+    },
     bookings: { label: 'לבקש שינויים בהזמנות', hint: 'כל שינוי מחכה לאישור שלכם' },
     secrets: {
       label: 'לראות קודי אישור וסיסמאות WiFi',
@@ -147,7 +150,7 @@ export const assistantCopy = {
     returnAction: 'חזרה לעוזר',
     returnUnknown: 'אפשר לחזור עכשיו לעוזר.',
   },
-  /** A change to a booking, waiting for the person's yes. */
+  /** A change to a booking, or a large edit, waiting for the person's yes. */
   approval: {
     title: 'אישור שינוי',
     ask: {
@@ -219,10 +222,17 @@ export const assistantCopy = {
       url: 'קישור',
       notes: 'הערות',
       dueAt: 'תאריך יעד',
+      status: 'מצב',
+      important: 'חשוב',
+      assignee: 'באחריות',
+      host: 'שייך ל',
     },
     otherField: 'פרט נוסף',
     values: {
       kind: { hard: 'קשיח', soft: 'גמיש' },
+      status: { planned: 'מתוכנן', open: 'פתוח', done: 'בוצע', skipped: 'דילגנו' },
+      important: { yes: 'כן' },
+      assignee: { me: 'אני' },
       type: {
         flight: 'טיסה',
         hotel: 'לינה',

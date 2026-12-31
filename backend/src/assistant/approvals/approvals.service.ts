@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
+import { HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, type PendingApproval } from '@prisma/client';
 import {
   accessAllows,
@@ -27,8 +27,16 @@ import type { AssistantCaller } from '../assistant-tool';
 import { ToolProblem } from '../write/tool-problem';
 import { tripEvidence, type WriteTrip } from '../write/write-trip.service';
 import { withCurrent, type Subject } from './approval-facts';
-import type { ApprovalStep, NewPlace, PlannedChange, StoredPlan } from './approval-plan';
+import {
+  accessNeeded,
+  type ApprovalStep,
+  type HeldCall,
+  type NewPlace,
+  type PlannedChange,
+  type StoredPlan,
+} from './approval-plan';
 import { attachedTo } from './attached';
+import { HeldToolsService } from './held-tools.service';
 
 type Tx = Prisma.TransactionClient;
 type Channel = 'assistant' | 'page';
@@ -55,6 +63,8 @@ class AlreadyAnswered extends Error {}
  */
 @Injectable()
 export class ApprovalsService {
+  private readonly logger = new Logger(ApprovalsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly changes: ChangeService,
@@ -64,6 +74,7 @@ export class ApprovalsService {
     private readonly notes: NotesService,
     private readonly tasks: TasksService,
     private readonly places: PlacesService,
+    private readonly heldTools: HeldToolsService,
   ) {}
 
   /** Saves a question, or finds the same one still waiting: an assistant whose box timed out
@@ -72,7 +83,7 @@ export class ApprovalsService {
     caller: AssistantCaller,
     trip: WriteTrip,
     asked: unknown,
-    change: PlannedChange,
+    change: PlannedChange & { call?: HeldCall },
   ): Promise<{ id: string; expiresAt: Date }> {
     const tool = currentAssistant()!.tool;
     const mine = await this.prisma.pendingApproval.findMany({
@@ -153,7 +164,10 @@ export class ApprovalsService {
 
   async approve(userId: string, id: string, via: Channel): Promise<ApprovalView> {
     const row = await this.mine(userId, id);
-    if ((await this.statusOf(row)) === 'pending') await this.run(row, via);
+    if ((await this.statusOf(row)) === 'pending') {
+      const { call } = planOf(row);
+      await (call ? this.runCall(row, call, via) : this.run(row, via));
+    }
     return this.read(userId, id);
   }
 
@@ -212,6 +226,41 @@ export class ApprovalsService {
         where: { id: row.id, status: 'pending' },
         data: { status: 'stale' },
       });
+    }
+  }
+
+  /** Answered first and run after, because the tools read outside a transaction. They get no
+   *  grant, so the booking lock holds whatever the person approved. */
+  private async runCall(row: Row, { tool, input }: HeldCall, via: Channel): Promise<void> {
+    const { tripId, userId, connectionId } = row;
+    const { count } = await this.prisma.pendingApproval.updateMany({
+      where: { ...answerable(), id: row.id, trip: { assistantsAllowed: true } },
+      data: { status: 'approved', answeredAt: new Date(), answeredVia: via },
+    });
+    if (count === 0) return;
+    const connection = await this.prisma.assistantConnection.findUniqueOrThrow({
+      where: { id: connectionId },
+    });
+    const assistantName = connection.name;
+    const context = { connectionId, assistantName, userId, requestId: randomUUID(), tool };
+    try {
+      const result = await runAsAssistant(context, async () => {
+        const ids = await this.savePlaces(tripId, userId, planOf(row).newPlaces);
+        const caller = { ...connection, connectionId, assistantName };
+        return this.heldTools.run(tool, caller, { ...withSavedPlaces(input, ids), trip: tripId });
+      });
+      const saved = result.saved as unknown[] | undefined;
+      if (!saved?.length) throw new Error('nothing in it could be saved');
+      const missed = (result.notSaved as unknown[]).length;
+      if (missed > 0) this.logger.warn(`${tool} was approved, but ${missed} items did not save`);
+    } catch (err) {
+      // Nothing was saved, so it must not say "approved". It asks again, with a fresh look at
+      // whether the trip moved on.
+      await this.prisma.pendingApproval.updateMany({
+        where: { id: row.id, status: 'approved' },
+        data: { status: 'pending', answeredAt: null, answeredVia: null },
+      });
+      throw err;
     }
   }
 
@@ -287,7 +336,7 @@ export class ApprovalsService {
     if (
       row.connection.revokedAt ||
       !row.trip.assistantsAllowed ||
-      !accessAllows(assistantAccess(), 'bookings')
+      !accessAllows(assistantAccess(), accessNeeded(row.operations))
     ) {
       return 'cancelled';
     }
@@ -427,6 +476,13 @@ function isOutdated(err: unknown): boolean {
   if (!(err instanceof HttpException) || err.getStatus() >= 500) return false;
   const { error } = err.getResponse() as { error?: { code?: string } };
   return error?.code !== ERROR_CODE.ASSISTANT_NOT_ALLOWED;
+}
+
+/** The same for a held call, whose places are written as `{ name, choice }`. */
+function withSavedPlaces<T>(input: T, ids: Map<string, string>): T {
+  return JSON.parse(JSON.stringify(input), (key, value: unknown) =>
+    key === 'choice' ? (ids.get(value as string) ?? value) : value,
+  ) as T;
 }
 
 /** Puts the saved places' ids where a step still has the stand-in ones. */

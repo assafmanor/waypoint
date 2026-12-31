@@ -5,6 +5,7 @@
 // own box and never need it. One send covers everything waiting when it goes out, so twenty
 // changes asked for together are one notification.
 import { accessAllows, currentZone, NOTIFICATION_KIND } from '@waypoint/shared';
+import { accessNeeded } from '../../assistant/approvals/approval-plan';
 import { assistantAccess } from '../../assistant/assistant-access';
 import {
   DEDUP,
@@ -30,8 +31,8 @@ export const approvalWaitingKind: NotificationKind = {
   pref: NOTIFY_PREF.OBLIGATIONS,
 
   async due({ prisma, nowMs, zonesFor }: DueInput): Promise<DueSend[]> {
-    if (!accessAllows(assistantAccess(), 'bookings')) return [];
-    const found = await prisma.pendingApproval.findMany({
+    if (!accessAllows(assistantAccess(), 'plans')) return [];
+    const rows = await prisma.pendingApproval.findMany({
       where: {
         status: 'pending',
         expiresAt: { gt: new Date(nowMs) },
@@ -47,8 +48,12 @@ export const approvalWaitingKind: NotificationKind = {
         createdAt: true,
         expiresAt: true,
         trip: { select: { name: true } },
+        operations: true,
       },
     });
+    const found = rows.filter((row) =>
+      accessAllows(assistantAccess(), accessNeeded(row.operations)),
+    );
     if (found.length === 0) return [];
 
     const audience = await tripAudience(prisma, found, nowMs);
