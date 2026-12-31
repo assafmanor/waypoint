@@ -52,6 +52,7 @@ function List() {
 
   return (
     <>
+      {some && <div className="set-sec-title">{copy.listTitle}</div>}
       <div className="set-card asst-list">
         {connections?.map((connection) => (
           <div className="set-dev-row" key={connection.id}>

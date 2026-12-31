@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssistantAccess } from '@waypoint/shared';
 import { assistantCopy } from '../i18n/he-assistant';
@@ -34,10 +34,13 @@ vi.mock('react-router-dom', async (original) => ({
   ...(await original<typeof import('react-router-dom')>()),
   useNavigate: () => navigate,
 }));
+const fetchAssistantConnections = vi.fn();
+vi.mock('../lib/assistant-api', () => ({ fetchAssistantConnections }));
 const { AssistantSheet } = await import('./AssistantSheet');
 
 const writeText = vi.fn();
 beforeEach(() => {
+  fetchAssistantConnections.mockResolvedValue([]);
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 });
 afterEach(() => {
@@ -74,7 +77,7 @@ describe('AssistantSheet', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('offers connecting only where it is switched on, and back returns to the trip', () => {
+  it('offers connecting only where it is switched on, and back returns to the trip', async () => {
     openSheet();
     expect(screen.queryByText(assistantCopy.connectTrip.action)).toBeNull();
     cleanup();
@@ -83,7 +86,12 @@ describe('AssistantSheet', () => {
     expect(screen.getByText(assistantCopy.connectTrip.hintRead)).toBeTruthy();
     fireEvent.click(screen.getByText(assistantCopy.connectTrip.action));
     expect(navigate).toHaveBeenCalledWith('/settings/assistants/connect?from=trip');
-    fireEvent.click(screen.getByText(assistantCopy.connectTrip.manage));
+    await act(async () => {});
+    expect(screen.queryByText(assistantCopy.connectTrip.manage)).toBeNull();
+    cleanup();
+    fetchAssistantConnections.mockResolvedValue([{ id: 'c1' }]);
+    openSheet();
+    fireEvent.click(await screen.findByText(assistantCopy.connectTrip.manage));
     expect(navigate).toHaveBeenLastCalledWith('/settings/assistants?from=trip');
   });
 

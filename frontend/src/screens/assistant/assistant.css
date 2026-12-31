@@ -170,6 +170,28 @@
   cursor: default;
 }
 
+/* My account's row is a door, so all of it is the target. */
+.asst-link {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.asst-link .val {
+  color: var(--muted);
+  font-weight: 500;
+}
+.asst-link .nav-arrow {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
 /* ── The trip's switches ── */
 .id-row .val.asst-fixed {
   flex: none;

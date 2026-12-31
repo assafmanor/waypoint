@@ -99,9 +99,12 @@ export function useFormErrors<F extends string>() {
    *  control inside it, drops that mark — the statement was about the last save
    *  attempt, and the next one will make it again if it still holds. Spread on the
    *  form so no field has to wire its own clear. */
-  const dismissAt = useCallback((e: { target: EventTarget | null }) => {
+  const dismissAt = useCallback((e: { type: string; target: EventTarget | null }) => {
     const target = e.target instanceof Node ? e.target : null;
     if (!target) return;
+    // A checkbox's click is left to the `input` event that follows it: re-rendering between the
+    // capture and the box's own `onChange` makes React put the old tick back, and the tap is lost.
+    if (e.type === 'click' && target instanceof HTMLInputElement && TICKED.has(target.type)) return;
     setProblems((current) => {
       const touched = [...nodes.current].find(
         ([name, el]) => el.contains(target) && current.some((p) => p.field === name),
@@ -124,6 +127,8 @@ export function useFormErrors<F extends string>() {
     formProps: { onInputCapture: dismissAt, onClickCapture: dismissAt },
   };
 }
+
+const TICKED = new Set(['checkbox', 'radio']);
 
 /** "Nothing is wrong", as one shared object — so a clear that clears nothing is not
  *  a re-render. */

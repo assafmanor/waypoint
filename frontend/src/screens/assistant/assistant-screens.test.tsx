@@ -44,6 +44,7 @@ vi.mock('../../lib/assistant-api', () => ({
 const { default: ConnectAssistant } = await import('./ConnectAssistant');
 const { default: AssistantPermission } = await import('./AssistantPermission');
 const { default: ConnectedAssistants } = await import('./ConnectedAssistants');
+const { AssistantSettings } = await import('./AssistantSettings');
 const { TripAssistantSettings } = await import('./TripAssistantSettings');
 const { assistantCopy: copy } = await import('../../i18n/he-assistant');
 const { returnAddress } = await import('../../lib/assistant-access');
@@ -112,6 +113,13 @@ describe('the connected list', () => {
     expect(screen.getByText('claude.ai')).toBeTruthy();
     expect(screen.getByText('קריאה, עריכה · רק יפן')).toBeTruthy();
     expect(screen.getByText(copy.connected.secrets)).toBeTruthy();
+  });
+
+  it('is counted on my account, and the number waits until it is known', async () => {
+    fetchAssistantConnections.mockResolvedValue([CLAUDE]);
+    render(wrapNav(<AssistantSettings />));
+    expect(screen.queryByText(copy.connected.count(0))).toBeNull();
+    expect(await screen.findByText(copy.connected.count(1))).toBeTruthy();
   });
 
   it('asks before disconnecting, then reads the list again', async () => {

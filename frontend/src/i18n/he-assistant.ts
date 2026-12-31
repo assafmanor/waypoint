@@ -42,9 +42,11 @@ export const assistantCopy = {
     ],
   },
   connected: {
-    title: 'עוזרים מחוברים',
+    title: 'העוזרים שלי',
     section: 'עוזרי AI',
-    manage: 'ניהול',
+    listTitle: 'מחוברים לטיולים שלכם',
+    count: (n: number) => (n === 0 ? 'אין מחוברים' : n === 1 ? 'אחד מחובר' : `${n} מחוברים`),
+    rowHint: 'עוזרים כמו Claude ו-ChatGPT שמחוברים לטיולים שלכם.',
     none: 'העוזר שלי',
     another: 'עוזר נוסף',
     connect: 'חיבור',

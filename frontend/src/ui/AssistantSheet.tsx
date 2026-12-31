@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { CONTROL_ICON } from '../constants';
 import { assistantCopy } from '../i18n/he-assistant';
 import { assistantMay, assistantsAreOn } from '../lib/assistant-access';
+import { useAssistantConnections } from '../lib/useAssistantConnections';
 import { tripText, tripTextLines } from '../lib/trip-text';
 import { useAuth } from '../state/auth-state';
 import { ASSISTANTS_FROM_TRIP, CONNECT_ASSISTANT_FROM_TRIP } from '../state/nav-state';
@@ -56,6 +57,7 @@ function ConnectSection() {
   const { me } = useAuth();
   const { trip } = useTrip();
   const navigate = useNavigate();
+  const { connections } = useAssistantConnections();
   const connect = assistantCopy.connectTrip;
   // Connecting would still work, but not for the trip this sheet is about.
   const blocked = trip.assistantsAllowed === false;
@@ -78,13 +80,15 @@ function ConnectSection() {
           {connect.action}
         </button>
       )}
-      <button
-        type="button"
-        className="assistant-manage"
-        onClick={() => navigate(ASSISTANTS_FROM_TRIP)}
-      >
-        {connect.manage}
-      </button>
+      {connections !== null && connections.length > 0 && (
+        <button
+          type="button"
+          className="assistant-manage"
+          onClick={() => navigate(ASSISTANTS_FROM_TRIP)}
+        >
+          {connect.manage}
+        </button>
+      )}
     </section>
   );
 }
