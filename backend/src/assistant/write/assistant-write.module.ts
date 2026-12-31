@@ -5,22 +5,35 @@ import { NotesModule } from '../../notes/notes.module';
 import { PlacesModule } from '../../places/places.module';
 import { TasksModule } from '../../tasks/tasks.module';
 import { TripsModule } from '../../trips/trips.module';
+import { UndoModule } from '../undo/undo.module';
+import { DestinationFinderService } from './destination-finder.service';
 import { ListToolsService } from './list-tools.service';
 import { PlaceFinderService } from './place-finder.service';
 import { PlanToolsService } from './plan-tools.service';
 import { TripToolsService } from './trip-tools.service';
+import { UndoToolService } from './undo-tool.service';
 import { WriteTripService } from './write-trip.service';
 
 /** The tools that change flexible plans (ADR-0245). Each exported `*ToolsService` is an
  *  `AssistantToolSource`. `PlaceFinderService` is also for the booking tools. */
 @Module({
-  imports: [EventsModule, MaybeItemsModule, NotesModule, TasksModule, PlacesModule, TripsModule],
+  imports: [
+    EventsModule,
+    MaybeItemsModule,
+    NotesModule,
+    TasksModule,
+    PlacesModule,
+    TripsModule,
+    UndoModule,
+  ],
   providers: [
     WriteTripService,
     PlaceFinderService,
+    DestinationFinderService,
     PlanToolsService,
     ListToolsService,
     TripToolsService,
+    UndoToolService,
   ],
   exports: [
     WriteTripService,
@@ -28,6 +41,7 @@ import { WriteTripService } from './write-trip.service';
     PlanToolsService,
     ListToolsService,
     TripToolsService,
+    UndoToolService,
   ],
 })
 export class AssistantWriteModule {}

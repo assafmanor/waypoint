@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { ThrottlerStorageService } from '@nestjs/throttler';
-import type { PlaceResult } from '@waypoint/shared';
+import type { PlacePrediction, PlaceResult } from '@waypoint/shared';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingsService } from '../../bookings/bookings.service';
 import { ASSISTANT_ACCESS, ASSISTANT_PLACE_LOOKUPS_PER_DAY } from '../../common/env';
@@ -10,19 +10,23 @@ import type { EnrichmentScheduler } from '../../enrichment/enrichment.scheduler'
 import { EventsService } from '../../events/events.service';
 import { MaybeItemsService } from '../../maybe-items/maybe-items.service';
 import { NotesService } from '../../notes/notes.service';
-import type { GooglePlacesClient } from '../../places/google-places.client';
+import type { GeocodedPlace, GooglePlacesClient } from '../../places/google-places.client';
+import { DestinationsService } from '../../places/destinations.service';
 import { PlacesService } from '../../places/places.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ChangeService } from '../../sync/change.service';
 import { SyncGateway } from '../../sync/sync.gateway';
 import { TasksService } from '../../tasks/tasks.service';
 import { TripsService } from '../../trips/trips.service';
+import { UndoService } from '../undo/undo.service';
 import { runAsAssistant } from '../assistant-context';
 import type { AssistantCaller } from '../assistant-tool';
+import { DestinationFinderService } from './destination-finder.service';
 import { ListToolsService } from './list-tools.service';
 import { PlaceFinderService } from './place-finder.service';
 import { PlanToolsService } from './plan-tools.service';
 import { TripToolsService } from './trip-tools.service';
+import { UndoToolService } from './undo-tool.service';
 import { WriteTripService } from './write-trip.service';
 
 // Integration test against the seeded dev Postgres, through the real services. Only Google is
@@ -30,6 +34,13 @@ import { WriteTripService } from './write-trip.service';
 const USER = 'u-assaf';
 const TOKYO = { lat: 35.68, lng: 139.76 };
 const CODE = 'X7K9QP';
+const NEW_TRIP = {
+  name: 'Created by a test',
+  destination: 'Tokyo',
+  country: 'jp',
+  startDate: '2028-04-01',
+  endDate: '2028-04-09',
+};
 
 const result = (id: string, name: string, at = TOKYO, address = 'Tokyo'): PlaceResult => ({
   googlePlaceId: id,
@@ -42,7 +53,9 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
   const prisma = new PrismaService();
   const changes = new ChangeService(prisma, new SyncGateway(prisma));
   const textSearch = vi.fn<(input: string) => Promise<PlaceResult[]>>();
-  const google = { textSearch } as unknown as GooglePlacesClient;
+  const autocomplete = vi.fn<() => Promise<PlacePrediction[]>>();
+  const geocode = vi.fn<(id: string) => Promise<GeocodedPlace>>();
+  const google = { textSearch, autocomplete, geocode } as unknown as GooglePlacesClient;
   const scheduler = { schedule: () => {} } as unknown as EnrichmentScheduler;
   const events = new EventsService(prisma, changes);
   const ideas = new MaybeItemsService(prisma, changes);
@@ -65,6 +78,14 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
   beforeEach(async () => {
     vi.stubEnv(ASSISTANT_ACCESS, 'plans');
     textSearch.mockReset().mockResolvedValue([]);
+    autocomplete
+      .mockReset()
+      .mockResolvedValue([
+        { googlePlaceId: 'g-tokyo', primaryText: 'טוקיו', secondaryText: 'יפן' },
+      ]);
+    geocode
+      .mockReset()
+      .mockResolvedValue({ googlePlaceId: 'g-tokyo', name: 'טוקיו', countryCode: 'JP', ...TOKYO });
     storage = new ThrottlerStorageService();
     const trips = new WriteTripService(prisma);
     const finder = new PlaceFinderService(prisma, places, storage);
@@ -72,7 +93,14 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
       [
         new PlanToolsService(prisma, trips, finder, events, ideas, notes),
         new ListToolsService(prisma, trips, tasks, notes),
-        new TripToolsService(prisma, trips, finder, tripsService),
+        new TripToolsService(
+          prisma,
+          trips,
+          finder,
+          tripsService,
+          new DestinationFinderService(new DestinationsService(google), finder),
+        ),
+        new UndoToolService(trips, new UndoService(prisma, changes)),
       ]
         .flatMap((source) => source.tools())
         .map((tool) => [tool.name, tool]),
@@ -108,7 +136,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
   afterEach(async () => {
     vi.unstubAllEnvs();
     storage.onApplicationShutdown();
-    await prisma.trip.deleteMany({ where: { id: tripId } });
+    await prisma.trip.deleteMany({ where: { OR: [{ id: tripId }, { name: NEW_TRIP.name }] } });
     await prisma.assistantConnection.deleteMany({ where: { id: caller.connectionId } });
   });
   afterAll(() => prisma.$disconnect());
@@ -331,6 +359,63 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     );
   });
 
+  it('knows the WiFi network name is hidden too', async () => {
+    await bookings.create(tripId, USER, {
+      type: 'hotel',
+      title: 'Hotel',
+      details: { wifi: { network: 'Sakura-Guest', password: 'pw-12345' } },
+      event: { date: '2027-04-03', kind: 'hard' },
+    });
+    const note = await notes.create(tripId, USER, { body: 'Connect to Sakura-Guest' });
+    const answer = await call('change_note', { noteId: note.id, text: 'Connect to' });
+    expect(answer.notSaved[0].problem).toContain('hidden from assistants');
+  });
+
+  it('knows nothing of notes and tasks on a document, or on a sub-task of one', async () => {
+    const { id: documentId } = await prisma.document.create({
+      data: {
+        tripId,
+        type: 'passport',
+        title: 'Passport',
+        fileRef: 'x',
+        mimeType: 'application/pdf',
+        sizeBytes: 1,
+        updatedBy: USER,
+      },
+    });
+    const note = await notes.create(tripId, USER, { title: 'Secret', body: 'x', documentId });
+    const task = await tasks.create(tripId, USER, { title: 'Secret', documentId });
+    const step = await tasks.create(tripId, USER, { title: 'Secret', parentTaskId: task.id });
+    const answers = [
+      await call('change_note', { noteId: note.id, text: 'y' }),
+      await call('change_tasks', {
+        changes: [task, step].map(({ id }) => ({ taskId: id, done: true })),
+      }),
+    ];
+    expect(answers.flatMap(({ notSaved }) => notSaved)).toHaveLength(3);
+    expect(JSON.stringify(answers)).not.toContain('Secret');
+    expect(await prisma.task.count({ where: { tripId, status: 'done' } })).toBe(0);
+  });
+
+  it('leaves a sub-task of a booking alone', async () => {
+    const booking = await hotel();
+    const task = await tasks.create(tripId, USER, { title: 'Prepare', bookingId: booking.id });
+    const step = await tasks.create(tripId, USER, { title: 'Call', parentTaskId: task.id });
+    const answer = await call('change_tasks', { changes: [{ taskId: step.id, done: true }] });
+    expect(answer.notSaved[0].problem).toContain('booking');
+  });
+
+  it('hides a booking code in a trip name when it asks which trip is meant', async () => {
+    await hotel();
+    await prisma.trip.update({
+      where: { id: tripId },
+      data: { name: `Japan ${CODE.toLowerCase()}` },
+    });
+    const answer = await call('add_ideas', { trip: 'Elsewhere', ideas: [{ title: 'x' }] });
+    expect(answer.trips).toHaveLength(1);
+    expect(JSON.stringify(answer).toUpperCase()).not.toContain(CODE);
+  });
+
   it('refuses a link that is not a web address', async () => {
     const link = { notes: [{ url: 'javascript:alert(1)' }] };
     await expect(call('add_notes', link)).rejects.toThrow();
@@ -358,5 +443,137 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     await prisma.trip.update({ where: { id: tripId }, data: { assistantsAllowed: false } });
     expect((await call('add_ideas', { ideas: [{ title: 'x' }] })).problem).toContain('no trips');
     expect(await changeCount()).toBe(0);
+  });
+
+  describe('undo', () => {
+    it('takes back a whole call, once', async () => {
+      const added = await call('add_plans', {
+        plans: [
+          { title: 'Museum', date: '2027-04-02' },
+          { title: 'Dinner', date: '2027-04-02' },
+        ],
+      });
+      const { requestId } = added;
+      expect((await call('undo', { requestId })).undone).toBe(true);
+      expect(await prisma.event.count({ where: { tripId } })).toBe(0);
+      expect((await call('undo', { requestId })).undone).toBe(true);
+    });
+
+    it('leaves everything alone once someone edited it, or for a request it does not know', async () => {
+      const { requestId, saved } = await addPlan({});
+      await events.update(tripId, saved[0].id, USER, { title: 'Edited' }, false);
+      expect((await call('undo', { requestId })).problem).toMatch(/edited since/);
+      expect((await call('undo', { requestId: 'unknown' })).problem).toMatch(/no such/);
+      expect(await prisma.event.count({ where: { tripId } })).toBe(1);
+    });
+  });
+
+  describe('create_trip', () => {
+    const created = () => prisma.trip.findMany({ where: { name: NEW_TRIP.name } });
+    const scope = async () =>
+      (await prisma.assistantConnection.findUniqueOrThrow({ where: { id: caller.connectionId } }))
+        .tripIds;
+
+    it('creates a trip as the app would and lets this connection reach it', async () => {
+      const answer = await call('create_trip', NEW_TRIP);
+      const [trip] = await created();
+      expect(answer.trip).toMatchObject({ id: trip.id, destination: 'טוקיו' });
+      expect(trip).toMatchObject({
+        destinationGooglePlaceId: 'g-tokyo',
+        timezone: 'Asia/Tokyo',
+        currency: 'JPY',
+        icon: '🇯🇵',
+        createdBy: USER,
+      });
+      const members = await prisma.membership.findMany({ where: { tripId: trip.id } });
+      expect(members).toMatchObject([{ userId: USER, role: 'admin' }]);
+      expect(await scope()).toEqual([tripId, trip.id]);
+
+      caller = { ...caller, tripIds: await scope() };
+      const plan = await call('add_plans', {
+        trip: trip.id,
+        plans: [{ title: 'Museum', date: '2028-04-02' }],
+      });
+      expect(plan.saved).toHaveLength(1);
+    });
+
+    it('does not create the same trip twice', async () => {
+      await call('create_trip', NEW_TRIP);
+      caller = { ...caller, tripIds: await scope() };
+      const [{ id }] = await created();
+      await bookings.create(id, USER, {
+        type: 'hotel',
+        title: 'Hotel',
+        confirmationCode: 'test',
+        event: { date: '2028-04-02', kind: 'hard' },
+      });
+      const again = await call('create_trip', { ...NEW_TRIP, name: 'Other name' });
+      expect(again.problem).toMatch(/already has/);
+      expect(again.trip).toEqual(expect.objectContaining({ name: 'Created by a' }));
+      expect(await created()).toHaveLength(1);
+    });
+
+    it('asks when two destinations look the same, and takes the one picked', async () => {
+      autocomplete.mockResolvedValue([
+        { googlePlaceId: 'il', primaryText: 'Springfield', secondaryText: 'IL, USA' },
+        { googlePlaceId: 'mo', primaryText: 'Springfield', secondaryText: 'MO, USA' },
+      ]);
+      const answer = await call('create_trip', NEW_TRIP);
+      expect(answer.destinationOptions).toHaveLength(2);
+      expect(await created()).toHaveLength(0);
+      await call('create_trip', { ...NEW_TRIP, destinationChoice: 'mo' });
+      expect(geocode).toHaveBeenCalledWith('mo', expect.any(String));
+      expect(await created()).toHaveLength(1);
+    });
+
+    it('asks for a city when a whole country has several time zones', async () => {
+      const usa = { googlePlaceId: 'us', primaryText: 'ארצות הברית' };
+      autocomplete.mockResolvedValue([usa]);
+      geocode.mockResolvedValue({ ...TOKYO, googlePlaceId: 'us', name: 'USA', countryCode: 'US' });
+      const answer = await call('create_trip', { ...NEW_TRIP, country: 'US' });
+      expect(answer.problem).toMatch(/which city/);
+      expect(await created()).toHaveLength(0);
+    });
+
+    it('works for someone with no trips at all', async () => {
+      await prisma.trip.delete({ where: { id: tripId } });
+      caller = { ...caller, allTrips: true, tripIds: [], userId: 'u-newcomer' };
+      await prisma.user.create({
+        data: { id: 'u-newcomer', email: 'newcomer@example.com', displayName: 'New' },
+      });
+      try {
+        expect((await call('add_ideas', { ideas: [{ title: 'Museum' }] })).problem).toMatch(
+          /create_trip/,
+        );
+        expect((await call('create_trip', NEW_TRIP)).trip).toBeDefined();
+      } finally {
+        await prisma.trip.deleteMany({ where: { createdBy: 'u-newcomer' } });
+        await prisma.user.delete({ where: { id: 'u-newcomer' } });
+      }
+    });
+
+    it('asks when the place found is in another country', async () => {
+      const answer = await call('create_trip', { ...NEW_TRIP, country: 'FR' });
+      expect(answer.destinationOptions).toHaveLength(1);
+      expect(await created()).toHaveLength(0);
+    });
+
+    it('creates nothing without a destination, after the lookup limit, or for past dates', async () => {
+      const past = { ...NEW_TRIP, startDate: '2020-04-01', endDate: '2020-04-02' };
+      expect((await call('create_trip', past)).problem).toMatch(/already passed/);
+      autocomplete.mockResolvedValue([]);
+      expect((await call('create_trip', NEW_TRIP)).problem).toMatch(/No such city/);
+      autocomplete.mockRejectedValue(new ServiceUnavailableException());
+      expect((await call('create_trip', NEW_TRIP)).problem).toMatch(/could not be looked up/);
+      vi.stubEnv(ASSISTANT_PLACE_LOOKUPS_PER_DAY, '3');
+      expect((await call('create_trip', NEW_TRIP)).problem).toMatch(/limit/);
+      expect(await created()).toHaveLength(0);
+    });
+
+    it('is refused by the service itself below the plans switch', async () => {
+      vi.stubEnv(ASSISTANT_ACCESS, 'read');
+      expect((await call('create_trip', NEW_TRIP)).problem).toMatch(/not allowed/);
+      expect(await created()).toHaveLength(0);
+    });
   });
 });

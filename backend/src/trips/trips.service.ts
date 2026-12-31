@@ -21,7 +21,7 @@ import type {
   UpdateMembershipRoleInput,
   UpdateTripInput,
 } from '@waypoint/shared';
-import { resolveAvatarHue } from '@waypoint/shared';
+import { accessAllows, resolveAvatarHue } from '@waypoint/shared';
 import { ENTITY_TYPE, ERROR_CODE } from '@waypoint/shared';
 import { EnrichmentScheduler } from '../enrichment/enrichment.scheduler';
 import { FxService } from '../fx/fx.service';
@@ -30,7 +30,8 @@ import { EnrichmentService } from '../enrichment/enrichment.service';
 import { tripToday } from '../common/trip-day.util';
 import { assertTripAdmin } from '../common/trip-scope.util';
 import { PrismaService } from '../prisma/prisma.service';
-import { refuseAssistant } from '../assistant/assistant-context';
+import { assistantAccess } from '../assistant/assistant-access';
+import { currentAssistant, refuseAssistant } from '../assistant/assistant-context';
 import { assistantMarksQuery, toAssistantMarkDto } from '../assistant/assistant-marks';
 import { ChangeService, type ChangeOp } from '../sync/change.service';
 import { generateInviteCode } from './invite.util';
@@ -75,6 +76,11 @@ export class TripsService {
   ) {}
 
   async createTrip(userId: string, input: CreateTripInput): Promise<Trip> {
+    // A new trip never reaches `ChangeService`, where the lock is, so its rule is here.
+    const assistant = currentAssistant();
+    if (assistant && !(accessAllows(assistantAccess(), 'plans') && assistant.userId === userId)) {
+      refuseAssistant();
+    }
     const trip = await this.prisma.$transaction(async (tx) => {
       const created = await tx.trip.create({
         data: {
@@ -96,6 +102,13 @@ export class TripsService {
       await tx.membership.create({
         data: { tripId: created.id, userId, role: 'admin' },
       });
+      // A connection limited to chosen trips also gets the one it just made, and no other.
+      if (assistant) {
+        await tx.assistantConnection.updateMany({
+          where: { id: assistant.connectionId, userId, allTrips: false },
+          data: { tripIds: { push: created.id } },
+        });
+      }
       return created;
     });
     return toTripDto(trip);
