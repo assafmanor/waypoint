@@ -447,6 +447,8 @@ export const updateTripSchema = z
     endDate: dateOnlySchema,
     timezone: timezoneSchema,
     currency: z.string(),
+    assistantsAllowed: z.boolean(),
+    assistantSecretsAllowed: z.boolean(),
   })
   .partial()
   .refine(

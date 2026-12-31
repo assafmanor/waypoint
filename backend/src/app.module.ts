@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ZodSerializerInterceptor } from 'nestjs-zod';
+import { AssistantModule } from './assistant/assistant.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { BookingsModule } from './bookings/bookings.module';
@@ -55,6 +56,7 @@ import { TripsModule } from './trips/trips.module';
     MapModule,
     RoutingModule,
     SharingModule,
+    AssistantModule,
     // The PWA shell and the link-preview tags on it (ADR-0220). After `SharingModule` and
     // `TripsModule` because it imports both, and its routes (`/`, `/join/:code`, `/s/:code`)
     // are app paths rather than API ones.

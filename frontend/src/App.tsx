@@ -110,6 +110,7 @@ import { daysSinceEnd, tripToday, type Mode } from './lib/mode';
 import { formatDuration } from './lib/duration';
 import { monthLabelFor, tripDates, tripDayNumber, weekdayLetter } from './lib/time';
 import { t } from './i18n/he';
+import { AssistantButton, AssistantSheet } from './ui/AssistantSheet';
 import './App.css';
 import './screens.css';
 // Global rather than owned by `useFormErrors` (ADR-0150): `data-invalid` is an
@@ -131,6 +132,10 @@ import { memberCluster } from './lib/member-cluster';
 import { useNarrowScreen } from './lib/useMediaQuery';
 const UserSettings = lazyRoute(() => import('./screens/UserSettings'));
 const UserPicture = lazyRoute(() => import('./screens/UserPicture'));
+const ConnectedAssistants = lazyRoute(() => import('./screens/assistant/ConnectedAssistants'));
+const ConnectAssistant = lazyRoute(() => import('./screens/assistant/ConnectAssistant'));
+const AssistantPermission = lazyRoute(() => import('./screens/assistant/AssistantPermission'));
+const AssistantApproval = lazyRoute(() => import('./screens/assistant/AssistantApproval'));
 
 // Small tail added past the transition's own duration before disarming the
 // mode-switch class, so we never clear it a frame early (which would snap the
@@ -217,6 +222,7 @@ export function Header({
   onOpenPeople,
   onOpenSettings,
   onShare,
+  onOpenAssistant,
   allDays,
   otherTripCount = 0,
 }: {
@@ -228,6 +234,8 @@ export function Header({
    *  the other is on every All Trips card — and both drive the SAME sheet instance the
    *  shell owns, rather than each surface mounting its own. */
   onShare: () => void;
+  /** Opens the trip's one door to AI assistants (ADR-0245). */
+  onOpenAssistant: () => void;
   /** The Map's all-days scope is on (ADR-0110 §4) — screen-local state the shell
    *  hands down, since the app tracks exactly one active date. Whether the strip
    *  then singles out a day is this header's own call (see `unscoped` below). */
@@ -393,6 +401,7 @@ export function Header({
             <Icon name="warn" />
           </button>
         )}
+        <AssistantButton onOpen={onOpenAssistant} />
         <button
           className="chrome-ghost-btn share-header-btn"
           onClick={onShare}
@@ -548,6 +557,7 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
   // strip reads it again for its own drop targets.
   const { dragging } = useDragState();
   const [rosterOpen, setRosterOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const share = useShareSheet();
   // The roster's own data. The header already renders the cluster from `users`; the
   // sheet needs the memberships too, for each person's role and joined date.
@@ -676,6 +686,7 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
           onOpenPeople={() => setRosterOpen(true)}
           onOpenSettings={() => navigate(`/trip/${trip.id}/settings`)}
           onShare={() => share.open(trip, isFinished)}
+          onOpenAssistant={() => setAssistantOpen(true)}
           allDays={allDays}
           otherTripCount={otherTripCount}
         />
@@ -683,6 +694,7 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
       overlay={
         <>
           {share.sheet}
+          {assistantOpen && <AssistantSheet onClose={() => setAssistantOpen(false)} />}
           {rosterOpen && (
             <RosterSheet
               members={members}
@@ -944,6 +956,12 @@ function AppRoutes() {
               they must be reachable with no trip at all. */}
             <Route path="settings" element={<UserSettings />} />
             <Route path="settings/picture" element={<UserPicture />} />
+            <Route path="settings/assistants" element={<ConnectedAssistants />} />
+            <Route path="settings/assistants/connect" element={<ConnectAssistant />} />
+            {/* Opened from outside the app, so a signed-out person comes through `AuthGate`,
+              which remembers the PATH and drops the query (ADR-0245). The id stays in the path. */}
+            <Route path="assistant/permission/:requestId" element={<AssistantPermission />} />
+            <Route path="assistant/approve/:approvalId" element={<AssistantApproval />} />
             <Route path="*" element={<RootSurface />} />
           </Route>
         </Routes>

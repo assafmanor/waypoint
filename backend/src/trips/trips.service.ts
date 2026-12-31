@@ -27,8 +27,11 @@ import { EnrichmentScheduler } from '../enrichment/enrichment.scheduler';
 import { FxService } from '../fx/fx.service';
 import { forecastCells, WeatherService } from '../weather/weather.service';
 import { EnrichmentService } from '../enrichment/enrichment.service';
+import { tripToday } from '../common/trip-day.util';
 import { assertTripAdmin } from '../common/trip-scope.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { refuseAssistant } from '../assistant/assistant-context';
+import { assistantMarksQuery, toAssistantMarkDto } from '../assistant/assistant-marks';
 import { ChangeService, type ChangeOp } from '../sync/change.service';
 import { generateInviteCode } from './invite.util';
 import {
@@ -50,22 +53,9 @@ import {
 const toDateOnly = (d: Date): string => d.toISOString().slice(0, 10);
 
 /** A trip is "over" once its end date has passed in the trip's own timezone
- *  (ADR-0067) — that's when an invite code stops working. Falls back to UTC if
- *  the stored timezone is unusable. */
+ *  (ADR-0067) — that's when an invite code stops working. */
 function tripHasEnded(endDate: Date, timezone: string): boolean {
-  const endKey = toDateOnly(endDate);
-  let todayKey: string;
-  try {
-    todayKey = new Intl.DateTimeFormat('en-CA', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    todayKey = toDateOnly(new Date());
-  }
-  return todayKey > endKey;
+  return tripToday(timezone, new Date()) > toDateOnly(endDate);
 }
 
 const inviteExpired = () =>
@@ -160,6 +150,12 @@ export class TripsService {
             ...(input.endDate !== undefined && { endDate: new Date(input.endDate) }),
             ...(input.timezone !== undefined && { timezone: input.timezone }),
             ...(input.currency !== undefined && { currency: input.currency }),
+            ...(input.assistantsAllowed !== undefined && {
+              assistantsAllowed: input.assistantsAllowed,
+            }),
+            ...(input.assistantSecretsAllowed !== undefined && {
+              assistantSecretsAllowed: input.assistantSecretsAllowed,
+            }),
             updatedBy: actorUserId,
           },
         }),
@@ -172,6 +168,7 @@ export class TripsService {
    *  we fan out an ephemeral `trip`/`delete` change so connected members leave
    *  the trip live. Not toast-undoable (a double-confirm guards it client-side). */
   async deleteTrip(tripId: string, actorUserId: string): Promise<void> {
+    refuseAssistant(); // this delete never reaches `ChangeService`, where the lock is
     await this.assertAdmin(tripId, actorUserId);
     await this.prisma.trip.delete({ where: { id: tripId } });
     this.changes.broadcastEphemeral(tripId, this.syntheticChange(tripId, actorUserId));
@@ -469,6 +466,7 @@ export class TripsService {
       tasks,
       documentAttachments,
       travelModeOverrides,
+      assistantMarks,
     ] = await this.prisma.$transaction(
       [
         this.prisma.change.findFirst({
@@ -522,6 +520,7 @@ export class TripsService {
           where: { tripId },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         }),
+        assistantMarksQuery(this.prisma, tripId),
       ],
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
@@ -564,6 +563,7 @@ export class TripsService {
       tasks: tasks.map(toTaskDto),
       documentAttachments: documentAttachments.map(toDocumentAttachmentDto),
       travelModeOverrides: travelModeOverrides.map(toTravelModeOverrideDto),
+      assistantMarks: assistantMarks.map(toAssistantMarkDto),
       enrichments,
       fxRates,
       forecast,
