@@ -582,6 +582,29 @@ describe('changes that wait for approval (ADR-0245)', () => {
       expect(await prisma.document.count({ where: { id: document.id } })).toBe(1);
     });
 
+    it('says the same about a step of a task on a document as about one that is not there', async () => {
+      const document = await prisma.document.create({
+        data: {
+          tripId,
+          title: 'Passport',
+          type: 'other',
+          fileRef: 'x',
+          mimeType: 'application/pdf',
+          sizeBytes: 1,
+          updatedBy: USER,
+        },
+      });
+      const task = await tasks.create(tripId, USER, { title: 'Renew', documentId: document.id });
+      const step = await tasks.create(tripId, USER, {
+        title: 'Number 123',
+        parentTaskId: task.id,
+      });
+      for (const itemId of [task.id, step.id, 'nope']) {
+        const answer = await call('delete_items', { items: [{ type: 'task', itemId }] });
+        expect(answer).toMatchObject({ problem: 'There is no such item in this trip.' });
+      }
+    });
+
     it('takes only a clear yes or no, and only for its own tool and connection', async () => {
       const { id } = await hotel();
       const view = await ask('change_bookings', moveCheckIn(id));

@@ -44,9 +44,9 @@ function localTime(iso: string | undefined, timeZone: string): string | undefine
 
 /** Rows about a document are left out whole: documents never reach an assistant, and a note
  *  on a passport says what is in it. */
-const notOnDocument = { documentId: null } satisfies Prisma.NoteWhereInput & Prisma.TaskWhereInput;
+export const notOnDocument = { documentId: null } satisfies Prisma.NoteWhereInput & Prisma.TaskWhereInput;
 /** A step holds no document of its own: it belongs to whatever its task is on (ADR-0196). */
-const taskNotOnDocument = {
+export const taskNotOnDocument = {
   ...notOnDocument,
   OR: [{ parentTaskId: null }, { parent: notOnDocument }],
 } satisfies Prisma.TaskWhereInput;

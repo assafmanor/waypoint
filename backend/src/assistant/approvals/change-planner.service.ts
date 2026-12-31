@@ -20,6 +20,7 @@ import {
 } from '@waypoint/shared';
 import { z } from 'zod';
 import { zoneAt } from '../../common/geo-zone';
+import { notOnDocument, taskNotOnDocument } from '../read/trip-view';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toMaybeItemDto, toNoteDto, toTaskDto } from '../../trips/trips.mapper';
 import type { GrantItem } from '../assistant-context';
@@ -361,12 +362,14 @@ export class ChangePlannerService {
       }
       // One on a document is as good as missing: an assistant is never told that it exists.
       case 'note': {
-        const note = await this.prisma.note.findFirst({ where: { ...where, documentId: null } });
+        const note = await this.prisma.note.findFirst({ where: { ...where, ...notOnDocument } });
         if (!note) throw missing;
         return { type: 'note', note: toNoteDto(note) };
       }
       case 'task': {
-        const task = await this.prisma.task.findFirst({ where: { ...where, documentId: null } });
+        const task = await this.prisma.task.findFirst({
+          where: { ...where, ...taskNotOnDocument },
+        });
         if (!task) throw missing;
         return { type: 'task', task: toTaskDto(task) };
       }

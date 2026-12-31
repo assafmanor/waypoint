@@ -157,4 +157,14 @@ describe('the updates page (ADR-0245)', () => {
     });
     expect((await updates.read(noa)).lines).toEqual([]);
   });
+
+  it('still opens when a trip is deleted while it loads', async () => {
+    await events.create(tripId, dana, plan('Museum') as never);
+    const start = prisma.$transaction.bind(prisma) as (...args: unknown[]) => Promise<unknown>;
+    vi.spyOn(prisma, '$transaction').mockImplementationOnce((async (...args: unknown[]) => {
+      await prisma.trip.delete({ where: { id: tripId } });
+      return start(...args);
+    }) as never);
+    expect(await updates.read(noa)).toEqual({ waiting: [], lines: [] });
+  });
 });

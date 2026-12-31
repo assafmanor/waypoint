@@ -182,6 +182,9 @@ describe('the updates page (ADR-0245)', () => {
       entityId: title,
       action,
       title,
+      hard: true,
+      startZone: 'Asia/Tokyo',
+      endZone: 'Asia/Tokyo',
       fields: [],
     });
     const request = (id: string, items: ReturnType<typeof booking>[]) => ({

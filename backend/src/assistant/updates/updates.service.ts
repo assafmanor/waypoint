@@ -92,6 +92,8 @@ export class UpdatesService {
 
     return this.prisma.$transaction(
       async (tx) => {
+        // Deleted since the memberships were read. One gone trip must not fail the whole page.
+        if ((await tx.trip.count({ where: { id: trip.id } })) === 0) return [];
         const current = await TripRows.read(tx, trip.id);
         const documents = await tx.document.findMany({
           where: { tripId: trip.id },
