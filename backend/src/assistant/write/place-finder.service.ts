@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import {
+  boundsIncludePoint,
   haversineMeters,
   normalizeSearchTerm,
   type GeoBounds,
@@ -15,6 +16,8 @@ import {
   envInt,
 } from '../../common/env';
 import { DAY_TTL_MS } from '../../places/places-throttler.guard';
+import { DestinationsService } from '../../places/destinations.service';
+import type { PlaceExtent } from '../../places/google-places.client';
 import { PlacesService } from '../../places/places.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ToolProblem } from './tool-problem';
@@ -83,6 +86,7 @@ export class PlaceFinderService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly places: PlacesService,
+    private readonly destinations: DestinationsService,
     @Inject(ThrottlerStorage) private readonly hits: ThrottlerStorage,
   ) {}
 
@@ -162,12 +166,14 @@ export class PlaceFinderService {
   ): Promise<LocatedResult | string> {
     const { destinationPoint: center } = trip;
     if (!(await this.takeLookup(userId))) return LIMIT_REACHED;
+    const extent = await this.extent(trip);
+    const wide = center !== undefined && extent !== undefined && isWide(center, extent);
     let results: LocatedResult[];
     try {
       const found = await this.places.searchPlacesText({
         // With no point to lean towards, the destination's name is the only hint there is.
         input: (center ? name : `${name}, ${trip.destination}`).slice(0, 200),
-        ...(center && { bias: boxAround(center) }),
+        ...(center && { bias: wide ? extent.bounds : boxAround(center) }),
       });
       results = found.filter(isLocated);
     } catch (err) {
@@ -176,11 +182,19 @@ export class PlaceFinderService {
     }
     if (results.length === 0) return NO_MATCH;
 
-    const anchors = await this.anchors(trip);
-    const near = results.filter((result) =>
-      anchors.some((anchor) => haversineMeters(anchor, result) <= NEAR_TRIP_METERS),
+    const anchors = await this.anchors(trip, wide);
+    const near = results.filter(
+      (result) =>
+        anchors.some((anchor) => haversineMeters(anchor, result) <= NEAR_TRIP_METERS) ||
+        (wide && isInside(result, extent, trip.destinationCountryCode)),
     );
-    const clear = clearMatch(near, name) ?? (anywhere ? clearMatch(results, name) : undefined);
+    // Across a whole country an exact name proves little: the one called just "Khinkali House"
+    // is no likelier than its namesakes, so only a lone result is clear. With the size unknown,
+    // nothing is.
+    const sizeKnown = center === undefined || extent !== undefined;
+    const clearNear =
+      sizeKnown && (!wide || near.length === 1) ? clearMatch(near, name) : undefined;
+    const clear = clearNear ?? (anywhere ? clearMatch(results, name) : undefined);
     if (clear) return clear;
 
     const options = (near.length > 0 ? near : results).slice(0, MAX_OPTIONS);
@@ -224,9 +238,23 @@ export class PlaceFinderService {
     });
   }
 
+  /** Undefined when it cannot be told, and then the person is asked instead. */
+  private async extent(trip: WriteTrip): Promise<PlaceExtent | undefined> {
+    if (!trip.destinationGooglePlaceId) return undefined;
+    try {
+      return await this.destinations.extent(trip.destinationGooglePlaceId);
+    } catch (err) {
+      this.logger.warn(
+        `Destination size lookup failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return undefined;
+    }
+  }
+
   /** Where this trip is: its destination and what it already has on the map. Not the two ends
-   *  of a flight, or a café at home would count as near. */
-  private async anchors(trip: WriteTrip): Promise<LatLng[]> {
+   *  of a flight, or a café at home would count as near. Nor the point of a wide destination,
+   *  which is only the middle of the country. */
+  private async anchors(trip: WriteTrip, wide: boolean): Promise<LatLng[]> {
     const pinned = await this.prisma.place.findMany({
       where: {
         tripId: trip.id,
@@ -238,7 +266,7 @@ export class PlaceFinderService {
       select: { lat: true, lng: true },
     });
     return [
-      ...(trip.destinationPoint ? [trip.destinationPoint] : []),
+      ...(trip.destinationPoint && !wide ? [trip.destinationPoint] : []),
       ...pinned.map(({ lat, lng }) => ({ lat: lat!, lng: lng! })),
     ];
   }
@@ -278,6 +306,23 @@ const boxAround = ({ lat, lng }: LatLng): GeoBounds => ({
   west: lng - BIAS_DEGREES,
   east: lng + BIAS_DEGREES,
 });
+
+/** A country or region that reaches further than a day trip from its middle. */
+function isWide(center: LatLng, { bounds, isCountry }: PlaceExtent): boolean {
+  if (!bounds) return isCountry;
+  const { south, north, west, east } = bounds;
+  return [south, north].some((lat) =>
+    [west, east].some((lng) => haversineMeters(center, { lat, lng }) > NEAR_TRIP_METERS),
+  );
+}
+
+/** A country's box also covers parts of its neighbours, so there the country code decides. */
+function isInside(result: LocatedResult, extent: PlaceExtent, countryCode?: string): boolean {
+  if (extent.isCountry && countryCode && result.countryCode) {
+    return result.countryCode === countryCode;
+  }
+  return extent.bounds !== undefined && boundsIncludePoint(extent.bounds, result);
+}
 
 /**
  * One result is clear when it is the only one near the trip and nothing says it is another

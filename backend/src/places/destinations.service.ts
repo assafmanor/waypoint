@@ -7,7 +7,13 @@ import {
   type SearchPlacesInput,
 } from '@waypoint/shared';
 import { zoneAt } from '../common/geo-zone';
-import { DESTINATION_PRIMARY_TYPES, GooglePlacesClient } from './google-places.client';
+import {
+  DESTINATION_PRIMARY_TYPES,
+  GooglePlacesClient,
+  type PlaceExtent,
+} from './google-places.client';
+
+const MAX_REMEMBERED_EXTENTS = 500;
 
 /**
  * Trip-agnostic destination resolution (ADR-0113): the creation-time counterpart
@@ -18,7 +24,22 @@ import { DESTINATION_PRIMARY_TYPES, GooglePlacesClient } from './google-places.c
  */
 @Injectable()
 export class DestinationsService {
+  /** A country does not move, so one lookup lasts until the server restarts. */
+  private readonly extents = new Map<string, PlaceExtent>();
+
   constructor(private readonly google: GooglePlacesClient) {}
+
+  /** How far a destination reaches: its point alone does not tell a city from a country. */
+  async extent(googlePlaceId: string): Promise<PlaceExtent> {
+    const known = this.extents.get(googlePlaceId);
+    if (known) return known;
+    const extent = await this.google.extent(googlePlaceId);
+    this.extents.set(googlePlaceId, extent);
+    if (this.extents.size > MAX_REMEMBERED_EXTENTS) {
+      this.extents.delete(this.extents.keys().next().value!);
+    }
+    return extent;
+  }
 
   /** Geo-type-restricted autocomplete (cities / regions / countries, ADR-0113 §1). */
   search(input: SearchPlacesInput): Promise<PlacePrediction[]> {

@@ -16,6 +16,8 @@ import { problemOf, ToolProblem } from './tool-problem';
 /** The trip a tool call works on, with what its times and places are read against. */
 export interface WriteTrip extends AssistantTrip {
   destinationPoint?: LatLng;
+  destinationGooglePlaceId?: string;
+  destinationCountryCode?: string;
   evidence: ZoneEvidence;
   /** For any words that came from the trip and go back to the assistant. */
   redact(text: string): string;
@@ -85,7 +87,12 @@ export class WriteTripService {
     const [row, evidence] = await Promise.all([
       this.prisma.trip.findUniqueOrThrow({
         where: { id: trip.id },
-        select: { destinationLat: true, destinationLng: true },
+        select: {
+          destinationLat: true,
+          destinationLng: true,
+          destinationGooglePlaceId: true,
+          destinationCountryCode: true,
+        },
       }),
       tripEvidence(this.prisma, trip),
     ]);
@@ -96,6 +103,8 @@ export class WriteTripService {
         row.destinationLng !== null && {
           destinationPoint: { lat: row.destinationLat, lng: row.destinationLng },
         }),
+      destinationGooglePlaceId: row.destinationGooglePlaceId ?? undefined,
+      destinationCountryCode: row.destinationCountryCode ?? undefined,
       evidence,
       redact: (text) => redactForAssistant(text, secrets),
     };

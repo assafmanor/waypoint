@@ -61,6 +61,13 @@ export function isSendableViewport(bounds: GeoBounds): boolean {
   return span <= MAX_VIEWPORT_SPAN_DEG;
 }
 
+/** Is the point inside? `west > east` crosses the antimeridian, as in {@link isSendableViewport}. */
+export function boundsIncludePoint(bounds: GeoBounds, { lat, lng }: LatLng): boolean {
+  const { north, south, east, west } = bounds;
+  if (lat < south || lat > north) return false;
+  return west > east ? lng >= west || lng <= east : lng >= west && lng <= east;
+}
+
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** Great-circle distance in metres (haversine). */
