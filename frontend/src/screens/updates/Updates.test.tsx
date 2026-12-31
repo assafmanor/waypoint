@@ -41,6 +41,7 @@ const item: UpdateItem = {
   bookingType: null,
   start: null,
   moved: null,
+  facts: [],
   exists: true,
 };
 const line = (extra: Partial<UpdateLine> = {}): UpdateLine => ({
@@ -83,9 +84,11 @@ afterEach(() => {
 });
 
 describe('the updates page (ADR-0245)', () => {
-  it('opens the item of a change by hand, in its own trip', async () => {
+  it('previews an item, and goes to it only from there, in its own trip', async () => {
     show([line({ trip: { id: 't2', name: 'רומא' } })]);
     fireEvent.click(await screen.findByRole('button', { name: /כרטיס רכבת/ }));
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: copy.goTo.task }));
     expect(setTripId).toHaveBeenCalledWith('t2');
     expect(navigate).toHaveBeenCalledWith('/?tab=index&task=k1', { replace: true });
     expect(screen.queryByRole('button', { name: /^ביטול:/ })).toBeNull();
@@ -145,6 +148,32 @@ describe('the updates page (ADR-0245)', () => {
     unmount();
     show([]);
     expect(await screen.findByText(copy.emptyTitle)).toBeTruthy();
+  });
+
+  it('writes every trip over its own changes, the open one first', async () => {
+    const other = (n: number) => line({ id: `o${n}`, trip: { id: 't2', name: 'רומא' } });
+    show([...[1, 2, 3, 4, 5].map(other), line()]);
+    await screen.findByText('יפן');
+    const names = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(names()).toEqual(['יפן', 'רומא']);
+    // The other trip is folded, and its own button opens the rest.
+    expect(screen.getAllByText(/נוספה משימה/)).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: copy.moreLabel(2, 'רומא') }));
+    expect(screen.getAllByText(/נוספה משימה/)).toHaveLength(6);
+  });
+
+  it('lists what a joined line holds, and previews one of them', async () => {
+    const tasks = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+      ...item,
+      entityId: `k${n}`,
+      title: `משימה ${n}`,
+    }));
+    show([line({ items: tasks, counts: [{ ...line().counts[0], count: 7 }] })]);
+    fireEvent.click(await screen.findByRole('button', { name: /נוספו 7 משימות/ }));
+    expect(screen.queryByText('משימה 6')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: copy.more(2) }));
+    fireEvent.click(screen.getByRole('button', { name: 'משימה 7' }));
+    expect(await screen.findByRole('dialog', { name: 'משימה 7' })).toBeTruthy();
   });
 
   it('says what each waiting request would do, and opens it', async () => {

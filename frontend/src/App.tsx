@@ -20,6 +20,7 @@ import {
   settingsPath,
   shouldResetToHomeOnResume,
   tabShowsSelectedDay,
+  UPDATES_FROM_TRIPS,
   UPDATES_PATH,
   useCloseAllOverlays,
   navDirectionFrom,
@@ -337,7 +338,8 @@ export function Header({
   return (
     <header className="header mode-chrome" data-mode={mode} data-phase={phase}>
       <div className="hdr-top">
-        <UpdatesBell onOpen={onOpenUpdates} />
+        {/* A finished trip has nothing left to follow; My trips' bell still covers it. */}
+        {!isFinished && <UpdatesBell tripId={trip.id} onOpen={onOpenUpdates} />}
         <button
           ref={tripChipRef}
           className="hdr-trip"
@@ -744,6 +746,7 @@ function AllTripsRoute() {
     <>
       <AllTrips
         onOpenAccount={() => navigate(settingsPath(SETTINGS_FROM.TRIPS))}
+        onOpenUpdates={() => navigate(UPDATES_FROM_TRIPS)}
         onShare={share.open}
       />
       {share.sheet}

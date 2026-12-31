@@ -18,8 +18,11 @@ import {
   type ChangeAction,
   type EntityType,
   type UpdateCount,
+  type UpdateFact,
+  type UpdateField,
   type UpdateItem,
   type UpdateMoment,
+  type UpdateValue,
 } from '@waypoint/shared';
 import type { Row } from '../../sync/trip-rows';
 
@@ -58,7 +61,11 @@ export interface TripFacts {
   nowMs: number;
   /** When each end of this logged event row is, on the wall clock there. */
   moments: (event: Row) => { start: UpdateMoment; end: UpdateMoment };
+  /** When this logged task is due, on the wall clock it is due by. */
+  due: (task: Row) => UpdateMoment;
   exists: (entityType: EntityType, entityId: string) => boolean;
+  /** What the trip calls this item, or null when it has no name to give. */
+  nameOf: (entityType: EntityType, entityId: string) => string | null;
   memberName: (userId: string) => string;
 }
 
@@ -234,15 +241,119 @@ function toItem(net: Net, facts: TripFacts): UpdateItem | null {
     bookingType: isBooking ? ((row.type as BookingType | undefined) ?? null) : null,
     start: (is ?? was)?.start ?? (ideaDay ? { date: ideaDay, time: null } : null),
     moved: edge && was && is ? { edge, from: was[edge], to: is[edge] } : null,
+    facts: factsOf(net, action, facts),
     exists: action !== 'removed' && facts.exists(net.entityType, net.entityId),
   };
 }
 
+/** Raw fields whose change `valuesOf` already tells, or the action does. */
+const TOLD = new Set([
+  ...['title', 'name', 'nickname', 'status', 'endStatus', 'id', 'tripId', 'createdBy', 'source'],
+  ...['date', 'endDate', 'startsAt', 'endsAt', 'displayTimezone', 'targetDate'],
+  ...['startDisplayTimezone', 'endDisplayTimezone', 'dueAt', 'dueHasTime', 'assigneeUserId'],
+  ...['placeId', 'fromPlaceId', 'toPlaceId', 'provider', 'flightNumber', 'gate'],
+  ...['eventId', 'bookingId', 'maybeItemId', 'documentId', 'destination', 'startDate'],
+]);
+const HOSTS = [
+  ['eventId', ENTITY_TYPE.EVENT],
+  ['bookingId', ENTITY_TYPE.BOOKING],
+  ['maybeItemId', ENTITY_TYPE.MAYBE_ITEM],
+  ['documentId', ENTITY_TYPE.DOCUMENT],
+  ['placeId', ENTITY_TYPE.PLACE],
+] as const;
+
+/** The only values that leave the log. Codes, note bodies and free details are not among them. */
+function valuesOf(entityType: EntityType, row: Row, facts: TripFacts) {
+  const values: Partial<Record<UpdateField, UpdateValue>> = {};
+  const put = (field: UpdateField, value: unknown) => {
+    if (value) values[field] = value as UpdateValue;
+  };
+  const place = (id: unknown) => id && facts.nameOf(ENTITY_TYPE.PLACE, id as string);
+  const isHosted = entityType === ENTITY_TYPE.TASK || entityType === ENTITY_TYPE.NOTE;
+
+  put('name', titleOf(entityType, row, facts));
+  const event = entityType === ENTITY_TYPE.EVENT ? row : (row.event as Row | null | undefined);
+  if (event?.date) {
+    const { start, end } = facts.moments(event);
+    put('start', start);
+    if (event.endsAt || event.endDate) put('end', end);
+  }
+  if (entityType === ENTITY_TYPE.TASK) {
+    if (row.dueAt) put('due', facts.due(row));
+    put('assignee', row.assigneeUserId && facts.memberName(row.assigneeUserId as string));
+  }
+  if (isHosted) {
+    const host = HOSTS.find(([key]) => row[key]);
+    put('about', host && facts.nameOf(host[1], row[host[0]] as string));
+  } else {
+    put('place', place(row.placeId));
+  }
+  if (entityType === ENTITY_TYPE.BOOKING) {
+    put('from', place(row.fromPlaceId));
+    put('to', place(row.toPlaceId));
+    put('provider', row.provider);
+    put('flightNumber', row.flightNumber);
+    put('gate', row.gate);
+  }
+  if (entityType === ENTITY_TYPE.MAYBE_ITEM && row.targetDate) {
+    put('day', { date: row.targetDate as string, time: null });
+  }
+  if (entityType === ENTITY_TYPE.TRIP) {
+    put('destination', row.destination);
+    put('firstDay', row.startDate && { date: row.startDate as string, time: null });
+    put('lastDay', row.endDate && { date: row.endDate as string, time: null });
+  }
+  return values;
+}
+
+function factsOf(net: Net, action: UpdateItem['action'], facts: TripFacts): UpdateFact[] {
+  const { entityType, before, after } = net;
+  if (entityType === ENTITY_TYPE.MEMBERSHIP) return [];
+  const read = (row: Row | null) => (row ? valuesOf(entityType, row, facts) : {});
+  const [was, is] = [read(before), read(after)];
+  const isEdit = action === 'changed' || action === 'moved';
+  if (!isEdit) {
+    const { name: _, ...rest } = after ? is : was;
+    return Object.entries(rest).map(([field, value]) => ({
+      field: field as UpdateField,
+      before: null,
+      after: value,
+    }));
+  }
+  const fields = [...new Set([...Object.keys(was), ...Object.keys(is)])] as UpdateField[];
+  const told = fields
+    .filter((field) => !sameValue(was[field], is[field]))
+    .map((field) => ({ field, before: was[field] ?? null, after: is[field] ?? null }));
+  return [...told, ...untoldFields(net).map((field) => ({ field, before: null, after: null }))];
+}
+
+function untoldFields(net: Net): UpdateField[] {
+  const edited = (type: EntityType, before: Row | null, after: Row | null) =>
+    before && after
+      ? FIELDS[type]!.filter(
+          (field) =>
+            !NOT_AN_EDIT.has(field) && !TOLD.has(field) && !sameValue(before[field], after[field]),
+        )
+      : [];
+  const raw = edited(net.entityType, net.before, net.after);
+  if (net.entityType === ENTITY_TYPE.BOOKING) {
+    raw.push(...edited(ENTITY_TYPE.EVENT, eventOf(net, 'before'), eventOf(net, 'after')));
+  }
+  const named = raw.map((field): UpdateField => {
+    if (field === 'confirmationCode') return field;
+    return field === 'body' || field === 'url' ? 'text' : 'other';
+  });
+  return [...new Set(named)];
+}
+
 function titleOf(entityType: EntityType, row: Row, facts: TripFacts): string {
   if (entityType === ENTITY_TYPE.MEMBERSHIP) return facts.memberName(row.userId as string);
-  // A note may have only a body, which is too long to be a name.
-  return (row.title ?? row.nickname ?? row.name ?? '') as string;
+  return rowName(row);
 }
+
+/** A note may have only a body, which is too long to be a name. */
+export const rowName = (row: Row): string =>
+  (row.title ?? row.nickname ?? row.name ?? '') as string;
 
 function actionOf(net: Net): UpdateItem['action'] | null {
   const { entityType, before, after } = net;

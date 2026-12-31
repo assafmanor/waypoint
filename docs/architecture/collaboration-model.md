@@ -39,7 +39,7 @@ At 5 users, heavy conflict machinery (CRDTs, operational transform) is overkill.
 ## The change-feed
 
 - Every mutation to shared trip state writes a `change` record: who, what, when, before→after.
-- Powers the updates page (`/updates`, opened by the bell in the trip header, [ADR-0245](../decisions/0245-people-bring-their-own-assistant.md)) and doubles as an audit/debug log and the basis for undo. The page joins a burst of edits into one line.
+- Powers the updates page (`/updates`, opened by the bell in the trip header or on My trips, [ADR-0245](../decisions/0245-people-bring-their-own-assistant.md)) and doubles as an audit/debug log and the basis for undo. The page joins a burst of edits into one line.
 
 ## Presence (light, v1)
 
