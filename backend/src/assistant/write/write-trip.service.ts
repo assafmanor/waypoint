@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
   redactForAssistant,
-  tripSecrets,
   tripZoneCrossings,
   type LatLng,
   type ZoneEvidence,
@@ -11,6 +10,7 @@ import { toBookingDto, toEventDto, toPlaceDto } from '../../trips/trips.mapper';
 import { currentAssistant } from '../assistant-context';
 import type { AssistantCaller } from '../assistant-tool';
 import { assistantTrips, chooseTrip, type AssistantTrip } from '../trip-choice';
+import { cleanerForTrips, secretValues } from '../read/clean-text';
 import { problemOf, ToolProblem } from './tool-problem';
 
 /** The trip a tool call works on, with what its times and places are read against. */
@@ -34,14 +34,20 @@ export class WriteTripService {
   ): Promise<Record<string, unknown>> {
     const choice = chooseTrip(await assistantTrips(this.prisma, caller), named, new Date());
     if (choice.kind === 'no-trips') {
-      return { problem: 'This connection has no trips it can change.' };
+      return {
+        problem: 'This connection has no trips it can change. create_trip makes a new one.',
+      };
     }
     if (choice.kind === 'ask') {
+      const clean = await cleanerForTrips(
+        this.prisma,
+        choice.trips.map(({ id }) => id),
+      );
       return {
         problem: 'Ask the person which trip they mean, then call again with its id.',
         trips: choice.trips.map(({ id, name, startDate, endDate }) => ({
           id,
-          name: redactForAssistant(name),
+          name: clean(name),
           startDate,
           endDate,
         })),
@@ -83,7 +89,7 @@ export class WriteTripService {
       }),
       tripEvidence(this.prisma, trip),
     ]);
-    const secrets = tripSecrets(evidence.bookings);
+    const secrets = secretValues(evidence.bookings);
     return {
       ...trip,
       ...(row.destinationLat !== null &&

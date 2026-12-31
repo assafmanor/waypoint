@@ -21,6 +21,8 @@ export const BOOKING_PROBLEM =
 const BY_CODE: Record<string, string> = {
   [ERROR_CODE.HARD_EVENT_REQUIRES_CONFIRM]: BOOKING_PROBLEM,
   [ERROR_CODE.ASSISTANT_APPROVAL_REQUIRED]: BOOKING_PROBLEM,
+  [ERROR_CODE.ASSISTANT_UNDO_UNAVAILABLE]:
+    'Something in that change was edited since, so nothing was undone. The person can edit it by hand.',
   [ERROR_CODE.ASSISTANT_NOT_ALLOWED]: 'Assistants are not allowed to do this.',
 };
 

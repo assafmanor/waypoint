@@ -18,6 +18,7 @@ import { AssistantWriteModule } from './write/assistant-write.module';
 import { ListToolsService } from './write/list-tools.service';
 import { PlanToolsService } from './write/plan-tools.service';
 import { TripToolsService } from './write/trip-tools.service';
+import { UndoToolService } from './write/undo-tool.service';
 
 @Module({
   imports: [UndoModule, UpdatesModule, AssistantWriteModule, ApprovalsModule],
@@ -40,6 +41,7 @@ import { TripToolsService } from './write/trip-tools.service';
         PlanToolsService,
         ListToolsService,
         TripToolsService,
+        UndoToolService,
         BookingToolsService,
       ],
     },

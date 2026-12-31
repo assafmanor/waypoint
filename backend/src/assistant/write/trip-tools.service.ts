@@ -1,14 +1,30 @@
 import { Injectable } from '@nestjs/common';
-import { MAX_TRIP_NAME_LENGTH } from '@waypoint/shared';
+import {
+  createTripSchema,
+  currencyForCountry,
+  DEFAULT_TRIP_ICON,
+  MAX_TRIP_NAME_LENGTH,
+  normalizeSearchTerm,
+  suggestFlagFromDestination,
+} from '@waypoint/shared';
 import { z } from 'zod';
+import { tripToday } from '../../common/trip-day.util';
 import { assertTripAdmin } from '../../common/trip-scope.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TripsService } from '../../trips/trips.service';
-import { defineTool, type AssistantTool, type AssistantToolSource } from '../assistant-tool';
+import {
+  defineTool,
+  type AssistantCaller,
+  type AssistantTool,
+  type AssistantToolSource,
+} from '../assistant-tool';
+import { cleanerForTrips } from '../read/clean-text';
+import { assistantTrips } from '../trip-choice';
+import { DestinationFinderService } from './destination-finder.service';
 import { dateInput, idInput, tripInput } from './inputs';
 import { PlaceFinderService, placeInputSchema } from './place-finder.service';
 import { describePlace } from './plan-tools.service';
-import { ToolProblem } from './tool-problem';
+import { problemOf, ToolProblem } from './tool-problem';
 import {
   assertNothingHidden,
   requestId,
@@ -18,6 +34,34 @@ import {
 
 const MAX_LISTED = 50;
 
+const newTripInput = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_TRIP_NAME_LENGTH)
+    .describe(`A short name, at most ${MAX_TRIP_NAME_LENGTH} characters.`),
+  destination: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .describe('One city, region or country: "Tokyo", "Tuscany", "Japan".'),
+  country: z
+    .string()
+    .regex(/^[A-Za-z]{2}$/, 'country is a two-letter code')
+    .transform((code) => code.toUpperCase())
+    .describe('The two-letter code of the country the destination is in: "JP".'),
+  destinationChoice: z
+    .string()
+    .min(1)
+    .max(300)
+    .optional()
+    .describe('The choice value the person picked from an earlier destinationOptions.'),
+  startDate: dateInput,
+  endDate: dateInput,
+});
+
 @Injectable()
 export class TripToolsService implements AssistantToolSource {
   constructor(
@@ -25,10 +69,26 @@ export class TripToolsService implements AssistantToolSource {
     private readonly trips: WriteTripService,
     private readonly finder: PlaceFinderService,
     private readonly tripsService: TripsService,
+    private readonly destinations: DestinationFinderService,
   ) {}
 
   tools(): AssistantTool[] {
     return [
+      defineTool({
+        name: 'create_trip',
+        title: 'Create a trip',
+        description:
+          "Creates a new, empty trip that only the person can see until they invite others in Travelive. Use it only when they ask for a new trip, and ask for the dates or destination if they did not say. It cannot be undone from here: the person can delete the trip in its settings. If destinationOptions come back, ask which one and call again with its choice value. Afterwards, pass the new trip's id to the other tools.",
+        permission: 'plans',
+        input: newTripInput,
+        run: async (caller, input) => {
+          try {
+            return await this.create(caller, input);
+          } catch (err) {
+            return problemOf(err);
+          }
+        },
+      }),
       defineTool({
         name: 'change_trip',
         title: "Change a trip's name or dates",
@@ -90,6 +150,61 @@ export class TripToolsService implements AssistantToolSource {
           }),
       }),
     ];
+  }
+
+  private async create(
+    caller: AssistantCaller,
+    input: z.output<typeof newTripInput>,
+  ): Promise<Record<string, unknown>> {
+    const { name, startDate, endDate } = input;
+    if (endDate < startDate) throw new ToolProblem('The last day would be before the first day.');
+
+    const found = await this.destinations.find(caller.userId, {
+      destination: input.destination,
+      country: input.country,
+      choice: input.destinationChoice,
+    });
+    if (endDate < tripToday(found.timezone, new Date())) {
+      throw new ToolProblem('These dates have already passed. Check the year with the person.');
+    }
+    // An assistant that lost the first answer asks again, sometimes with another name.
+    const same = (await assistantTrips(this.prisma, caller)).find(
+      (trip) =>
+        trip.startDate === startDate &&
+        trip.endDate === endDate &&
+        normalizeSearchTerm(trip.destination) === normalizeSearchTerm(found.name),
+    );
+    if (same) {
+      const clean = await cleanerForTrips(this.prisma, [same.id]);
+      throw new ToolProblem(
+        'The person already has a trip there on these dates, so no second one was created. Ask if this is the one they mean.',
+        { trip: { id: same.id, name: clean(same.name), startDate, endDate } },
+      );
+    }
+    const trip = await this.tripsService.createTrip(
+      caller.userId,
+      createTripSchema.parse({
+        name,
+        destination: found.name,
+        destinationGooglePlaceId: found.googlePlaceId,
+        destinationLat: found.lat,
+        destinationLng: found.lng,
+        destinationCountryCode: found.countryCode,
+        startDate,
+        endDate,
+        timezone: found.timezone,
+        currency: currencyForCountry(found.countryCode),
+        icon: suggestFlagFromDestination(found.name, found.countryCode) ?? DEFAULT_TRIP_ICON,
+      }),
+    );
+    return {
+      trip: { id: trip.id, name, destination: found.name, startDate, endDate },
+      timezone: found.timezone,
+      ...(found.candidateZones && {
+        timezoneNote:
+          'This country has several time zones. The person can change it in the trip settings.',
+      }),
+    };
   }
 
   /** What the new dates leave out. Nothing moves by itself, so the person has to hear it. */

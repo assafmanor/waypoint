@@ -245,7 +245,7 @@ export class PlaceFinderService {
 
   /** Counts one paid lookup, and says whether it is within the person's day. The storage is
    *  the one the Places routes use, so a restart starts the count again. */
-  private async takeLookup(userId: string): Promise<boolean> {
+  async takeLookup(userId: string): Promise<boolean> {
     const limit = envInt(ASSISTANT_PLACE_LOOKUPS_PER_DAY, DEFAULT_ASSISTANT_PLACE_LOOKUPS_PER_DAY);
     // The name carries the person as well as the key: when one block ends, this storage
     // cancels the pending countdowns of everyone who shares the name.
