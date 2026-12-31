@@ -8,6 +8,7 @@ import { signAccessToken } from '../auth/token.util';
 import { ASSISTANT_ACCESS, ASSISTANT_LIMIT_PER_MIN, DEV_AUTH } from '../common/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssistantAuthGuard } from './assistant-auth.guard';
+import { ASSISTANT_SKILLS } from './skills/skills';
 
 // Boots the real app: the claim is about the global guards as much as about this route.
 describe('/mcp', () => {
@@ -106,6 +107,76 @@ describe('/mcp', () => {
       const { content, isError } = await rpc('tools/call', params);
       expect(isError).toBeFalsy();
       expect(JSON.parse(content[0].text)).toMatchObject({ trip: { id: 'trip-japan-26' } });
+    });
+
+    describe('skills', () => {
+      /** As Claude asks: skills exist only in the 2026-07-28 standard. */
+      const modern = async (method: string, params: Record<string, unknown> = {}) => {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            'mcp-protocol-version': '2026-07-28',
+            'mcp-method': method,
+            ...(typeof params.uri === 'string' && { 'mcp-name': params.uri }),
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method,
+            params: {
+              ...params,
+              _meta: {
+                'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+                'io.modelcontextprotocol/clientInfo': { name: 'Testbot', version: '1' },
+                'io.modelcontextprotocol/clientCapabilities': {},
+              },
+            },
+          }),
+        });
+        const text = await res.text();
+        return JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text);
+      };
+      const listed = async () =>
+        (await modern('skills/list')).result.skills.map(
+          (skill: { frontmatter: { name: string } }) => skill.frontmatter.name,
+        );
+
+      it.each([
+        ['off', ['read', 'plans', 'bookings'], []],
+        ['read', ['read', 'plans', 'bookings'], ['check-trip']],
+        ['plans', ['read', 'plans', 'bookings'], ['check-trip', 'plan-a-day']],
+        ['bookings', ['read'], ['check-trip']],
+        ['bookings', ['plans', 'bookings'], []],
+        [
+          'bookings',
+          ['read', 'plans', 'bookings'],
+          ['add-booking-from-email', 'check-trip', 'plan-a-day'],
+        ],
+      ])('with access %s and permissions %j, offers %j', async (access, permissions, names) => {
+        vi.stubEnv(ASSISTANT_ACCESS, access);
+        connect('u-assaf', permissions);
+        expect(await listed()).toEqual(names);
+      });
+
+      it('serves a skill whole, and one that is not offered not at all', async () => {
+        vi.stubEnv(ASSISTANT_ACCESS, 'plans');
+        connect('u-assaf', ['read', 'plans', 'bookings']);
+        const { capabilities } = (await modern('server/discover')).result;
+        expect(capabilities.resources).toBeDefined();
+        expect(capabilities.extensions).toHaveProperty(['io.modelcontextprotocol/skills']);
+
+        const uri = 'skill://plan-a-day/SKILL.md';
+        expect((await modern('skills/get', { uri })).result.skill.uri).toBe(uri);
+        const { contents } = (await modern('resources/read', { uri })).result;
+        expect(contents[0].text).toBe(ASSISTANT_SKILLS['plan-a-day'].text);
+
+        const refused = { uri: 'skill://add-booking-from-email/SKILL.md' };
+        for (const method of ['skills/get', 'resources/read']) {
+          expect((await modern(method, refused)).error.code).toBe(-32602);
+        }
+      });
     });
 
     describe('a change to a booking', () => {

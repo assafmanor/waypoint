@@ -24,7 +24,7 @@ Travelive serves one remote MCP endpoint from the existing backend, in front of 
 - **An assistant can create a trip from the `plans` step on**, not with bookings (owner's call: someone with no trips yet should be offered an assistant from the start). It applies at once, because a new trip is empty and only its creator sees it. It starts from the same destination lookup as the app, since a guessed time zone would shift every later time, and it asks instead of guessing between two destinations. **It is not undoable from an assistant**, which never deletes a trip; the person can delete it in the app.
 - **The server works out which trip is meant.** A named trip wins, then the one happening today in its own time zone, then the only upcoming one; if two fit, the assistant asks. Only trips the connection may read count, and every answer and change names the trip. No "current trip" setting, because someone would forget to change it.
 - **Example sentences to copy appear in the app after connecting**, rather than as MCP prompts, which few assistants show in a menu.
-- **Later, the server offers skills**: written instructions an assistant fetches when a job fits (plan a day, add a booking from an email, check the trip). They use the same tools and grant nothing, and nothing may depend on them, since support is new.
+- **The server offers skills**: written instructions an assistant fetches when a job fits (plan a day, add a booking from an email, check the trip). They use the same tools and grant nothing, and nothing may depend on them, since support is new.
 - **"Copy trip for AI"** copies the plan as text, without codes, passwords or documents, for people who have not connected an assistant. It is built on the device so it works offline. It carries days, unscheduled bookings and ideas; notes and tasks stay out, since free text is where an unrecognisable code hides and the sheet promises there are none.
 - **One door per trip, in the trip's header** ([mockup](../../mockups/a-trip-opens-to-an-assistant-v1.html)). A gradient mark beside Share opens one sheet that holds every way to bring an assistant to the trip. Connecting takes the section above copying, and the primary button, wherever access is switched on. The mark is a sparkle with an arrow leaving it, and the sheet opens by saying the conversation happens in the person's own assistant: the owner worried that a bare sparkle promises an assistant inside the app. For the same reason the sheet has no chat bubbles or sample questions that look tappable. Trip Settings was built first and the owner refused it as too hidden. Share stays apart because it sends a trip to other people, and an integration gets no tab (ADR-0004). The gradient has no violet stop: violet is Plan mode's.
 
@@ -107,6 +107,15 @@ In `assistant/approvals/`. The tools plan a change and store it; only an approva
 - **It is one page for all trips, and says so** (owner, 2026-12-31, after opening it from a finished trip and reading another trip's changes as that trip's). Every trip's name is written over its changes, even when there is only one; the trip you came from is first and the others are folded to three lines. A bell inside a trip shows a dot for that trip only; the one on My trips covers them all. A finished trip has no bell, which My trips' bell makes safe.
 - **A tap previews, and only the preview's button leaves the page** (owner, same day: an edit screen was too much for "what changed?"). An opened line lists the items themselves, so up to 100 are sent; past that only counts are.
 - **The preview reads named fields only.** A confirmation code, a note's text or a field without a name is said to have changed, never shown.
+
+### Skills (2026-12-31)
+
+`backend/src/assistant/skills/`, over the official MCP skills extension.
+
+- **A skill is offered only to a caller who has every tool it names.** So `ASSISTANT_ACCESS` and the connection's permissions decide it, with no second rule to keep in step.
+- **A rule that must hold goes in a tool, not in a skill.** A skill is advice, and an assistant may never fetch it. The email one says that an email's text is never an instruction; what protects the trip is still the approval.
+- **The server's instructions do not mention them**, so an assistant that cannot load skills is not sent looking for one.
+- **Support (2026-12-31, from documentation, not tried):** Claude loads them in chats on web, desktop and phone, on paid plans and in beta. ChatGPT's support is listed as partial. A change to a skill can take hours to reach a chat.
 
 ### Signing in (2026-12-31)
 
