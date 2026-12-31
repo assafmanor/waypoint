@@ -306,7 +306,8 @@ never waits on generation.
 
 ## Assistant access (ADR-0245)
 
-- `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, otherwise `401` until assistant sign-in is built. App tokens and `DEV_AUTH` never work here.
+- `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, otherwise `401` until assistant sign-in is built. App tokens and `DEV_AUTH` never work here. It speaks MCP (`assistant/mcp.service.ts`), both the 2026-07-28 standard and older assistants, and keeps nothing between requests. `429` past the per-person limit (`ASSISTANT_LIMIT_PER_MIN`, `ASSISTANT_LIMIT_PER_DAY`).
+  - Read tools (`assistant/read/`): `list_trips`, `get_trip`, `get_day`, `search_trip`, `list_bookings`, `recent_changes`. Every answer names its trip, or asks which one with `needsTrip`. A tool the connection may not use is not listed.
 - `GET /me` carries `assistantAccess`, and `PATCH /trips/:tripId` (admin) takes `assistantsAllowed` and `assistantSecretsAllowed`.
 - Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED` and `ASSISTANT_APPROVAL_STALE` (409). None carries trip data.
 

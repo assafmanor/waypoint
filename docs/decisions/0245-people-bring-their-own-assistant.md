@@ -40,6 +40,10 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **The booking lock is in `ChangeService`** (`sync/assistant-lock.ts`), under the trip's lock. It compares the protected rows before and after a write instead of trusting the operation the caller declared, so the unguarded paths below are covered. Protected: bookings, hard events, events linked to a booking, anything attached to a booking, and the places those stand on. Any deletion is refused too. Of the trip itself, an admin's assistant may change the name and dates and never anything else, approval or not. Trip deletion bypasses `ChangeService` and refuses assistants itself.
 - **An approval names its items and the version of each.** Only those items pass, and none if one changed since the person was asked. A booking's linked event is a separate item.
 - **Which trip is meant** is decided once, in `assistant/trip-choice.ts`: the one named, else the one happening today where it is, else the only upcoming one, else the assistant asks. **A name that matches nothing asks too**, because falling back to the current trip would answer about, or change, the wrong one.
+- **Reads are built field by field** in `assistant/read/trip-view.ts`, never by passing a row on, so a new column stays private until someone adds it. Hidden with codes and WiFi: the room number. Left out whole: notes and tasks on a document, because a note on a passport says what is in it. The answer lists the NAMES of what it hid, so the assistant can send the person to Travelive.
+- **Search matches the filtered answer, not the stored row.** Otherwise searching for a guessed code would confirm it.
+- **"What changed recently" gives field names, not old values**, and also filters by the codes still held in the log, since a deleted booking's code is nowhere else.
+- **An error reaches the assistant only if its text was written for one** (`AssistantToolError`, and the lock's own refusals). Anything else could carry a booking.
 - **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
 
 ## Consequences

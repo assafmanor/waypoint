@@ -52,6 +52,13 @@ export const S3_REGION = 'S3_REGION';
  *  Missing is `off`. Read it through `assistantAccess()`, never directly. */
 export const ASSISTANT_ACCESS = 'ASSISTANT_ACCESS';
 
+/** How many requests one person's assistants may make together (ADR-0245). One question is a
+ *  handful: the assistant also asks what tools there are. */
+export const ASSISTANT_LIMIT_PER_MIN = 'ASSISTANT_LIMIT_PER_MIN';
+export const ASSISTANT_LIMIT_PER_DAY = 'ASSISTANT_LIMIT_PER_DAY';
+export const DEFAULT_ASSISTANT_LIMIT_PER_MIN = 60;
+export const DEFAULT_ASSISTANT_LIMIT_PER_DAY = 2000;
+
 /** Stops the daily database backup (ADR-0244); any truthy value, read per tick. */
 export const DB_BACKUP_DISABLED = 'DB_BACKUP_DISABLED';
 /** Set by Railway. Part of every backup's key, so staging pointed at production's bucket by
