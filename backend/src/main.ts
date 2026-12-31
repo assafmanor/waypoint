@@ -11,6 +11,7 @@ import { SyncGateway } from './sync/sync.gateway';
 import { DEFAULT_FRONTEND_URL, FRONTEND_URL } from './common/env';
 import { AllExceptionsFilter, STATIC_ROOT } from './common/all-exceptions.filter';
 import { SpaShellService } from './spa/spa-shell.service';
+import { appLogger } from './common/error-counting.logger';
 import { canonicalHostMiddleware } from './common/canonical-host';
 import { setStaticCacheHeaders } from './common/static-cache';
 import { ConfigValidationError, validateConfig } from './common/validate-config';
@@ -29,7 +30,9 @@ async function bootstrap() {
     throw err;
   }
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: appLogger,
+  });
   // Graceful shutdown (B-08): let Nest run OnModuleDestroy/OnApplicationShutdown on
   // SIGTERM/SIGINT — Prisma disconnects cleanly and the WS server closes on deploy,
   // instead of in-flight requests/frames being cut mid-transaction.

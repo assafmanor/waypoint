@@ -1,6 +1,7 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ERROR_CODE } from '@waypoint/shared';
 import { Public } from '../auth/public.decorator';
+import { appLogger, ERROR_WINDOW_MS } from '../common/error-counting.logger';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('health')
@@ -33,5 +34,13 @@ export class HealthController {
       });
     }
     return { status: 'ready', time: new Date().toISOString() };
+  }
+
+  /** How many errors this process logged lately, for the scheduled check that alerts the owner
+   *  (ADR-0246). **A count and nothing else**: this is public, and an error's text can carry
+   *  somebody's data. */
+  @Get('errors')
+  errors() {
+    return { count: appLogger.recentErrorCount(), windowMinutes: ERROR_WINDOW_MS / 60_000 };
   }
 }

@@ -138,6 +138,14 @@ function toEnvelope(exception: unknown): { status: number; body: ErrorEnvelope }
     return { status, body: { error: { code: codeFor(status), message } } };
   }
 
+  // Express's body parser refuses a request (too large, an encoding it cannot read) with an
+  // `http-errors` error, which Nest does not wrap. As a 500 it would alert the owner about a
+  // stranger's junk request (ADR-0246), and the offline outbox would retry it for ever.
+  const refused = clientErrorStatus(exception);
+  if (refused) {
+    return { status: refused, body: envelope(codeFor(refused), 'The request could not be read') };
+  }
+
   // Anything else is an unexpected fault: never leak its message to the client.
   return {
     status: HttpStatus.INTERNAL_SERVER_ERROR,
@@ -173,6 +181,15 @@ function prismaEnvelope(err: Prisma.PrismaClientKnownRequestError): {
         body: envelope(ERROR_CODE.INTERNAL_ERROR, 'Internal server error'),
       };
   }
+}
+
+/** `expose` is `http-errors`' own mark for "the sender's fault". Required, because an upstream
+ *  client's error can carry a `status` too, and Google's 403 is not our caller's. */
+function clientErrorStatus(exception: unknown): number | null {
+  const { status, expose } = (exception ?? {}) as { status?: unknown; expose?: unknown };
+  return expose === true && typeof status === 'number' && status >= 400 && status < 500
+    ? status
+    : null;
 }
 
 const envelope = (code: string, message: string): ErrorEnvelope => ({ error: { code, message } });

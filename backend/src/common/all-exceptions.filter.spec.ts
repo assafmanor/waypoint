@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  Logger,
   type ArgumentsHost,
   NotFoundException,
   UnauthorizedException,
@@ -100,6 +101,24 @@ describe('AllExceptionsFilter — error envelope', () => {
     expect(res.json).toHaveBeenCalledWith({
       error: { code: 'NOT_FOUND', message: 'Resource not found' },
     });
+  });
+
+  it('answers a body Express refused as the sender’s error, and does not log it', () => {
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const { host, res } = hostFor({ ...FETCH, method: 'POST' });
+    filter.catch(Object.assign(new Error('too large'), { status: 413, expose: true }), host);
+    expect(res.status).toHaveBeenCalledWith(413);
+    expect(res.json).toHaveBeenCalledWith({
+      error: { code: 'PAYLOAD_TOO_LARGE', message: 'The request could not be read' },
+    });
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  it('keeps an upstream service’s 403 a 500, because it is not our caller’s', () => {
+    const { host, res } = hostFor(FETCH);
+    filter.catch(Object.assign(new Error('quota'), { status: 403 }), host);
+    expect(res.status).toHaveBeenCalledWith(500);
   });
 
   it('turns an unexpected error into a 500 without leaking its message', () => {
