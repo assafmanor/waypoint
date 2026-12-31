@@ -20,6 +20,7 @@ import {
   settingsPath,
   shouldResetToHomeOnResume,
   tabShowsSelectedDay,
+  UPDATES_FROM_TRIPS,
   UPDATES_PATH,
   useCloseAllOverlays,
   navDirectionFrom,
@@ -337,7 +338,8 @@ export function Header({
   return (
     <header className="header mode-chrome" data-mode={mode} data-phase={phase}>
       <div className="hdr-top">
-        <UpdatesBell onOpen={onOpenUpdates} />
+        {/* A finished trip has nothing left to follow; My trips' bell still covers it. */}
+        {!isFinished && <UpdatesBell tripId={trip.id} onOpen={onOpenUpdates} />}
         <button
           ref={tripChipRef}
           className="hdr-trip"
@@ -652,8 +654,8 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
       bodyClassName={fullBleed ? BODY_FULLBLEED : undefined}
       chrome={chromeReclaimed ? CHROME_RECLAIMED : chromeCondensed ? CHROME_CONDENSED : undefined}
       // A drag auto-scrolls the body at the edge bands (ADR-0116), and a header
-      // collapsing mid-gesture would move every row, day pill and drop target 52px
-      // out from under the finger. So the chrome holds where the drag found it.
+      // sliding away mid-gesture would move the day pills, which are drop targets,
+      // 52px from the finger. So the chrome holds where the drag found it.
       holdChrome={dragging}
       header={
         <Header
@@ -744,6 +746,7 @@ function AllTripsRoute() {
     <>
       <AllTrips
         onOpenAccount={() => navigate(settingsPath(SETTINGS_FROM.TRIPS))}
+        onOpenUpdates={() => navigate(UPDATES_FROM_TRIPS)}
         onShare={share.open}
       />
       {share.sheet}

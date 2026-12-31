@@ -1,6 +1,7 @@
 // How a change reads on the updates page (ADR-0245). Verbs agree with OUR noun (תוכנית, הזמנה)
 // and never with the person or the item's own name, whose gender the app does not know.
-import type { BookingType, EntityType, UpdateAction } from '@waypoint/shared';
+import type { BookingType, EntityType, UpdateAction, UpdateField } from '@waypoint/shared';
+import { t } from './he';
 
 interface Noun {
   one: string;
@@ -52,7 +53,48 @@ const verb = (action: UpdateAction, { feminine }: Noun, count: number) =>
 const counted = ({ one, many, feminine }: Noun, count: number) =>
   count > 1 ? `${count} ${many}` : `${one} ${feminine ? 'אחת' : 'אחד'}`;
 
+const FIELD_LABELS: Record<UpdateField, string> = {
+  name: 'שם',
+  start: 'התחלה',
+  end: 'סיום',
+  day: 'יום',
+  due: 'עד מתי',
+  assignee: 'מי אחראי',
+  about: 'קשור אל',
+  place: 'מקום',
+  from: 'מאיפה',
+  to: 'לאן',
+  provider: 'חברה',
+  flightNumber: 'מספר',
+  gate: 'שער',
+  destination: 'יעד',
+  firstDay: 'תחילת הטיול',
+  lastDay: 'סוף הטיול',
+  confirmationCode: 'קוד אישור',
+  text: 'תוכן',
+  other: 'פרטים נוספים',
+};
+
 export const updateWords = {
+  /** A booking's own word for a field, where the forms already have one. */
+  field: (field: UpdateField, booking: BookingType | null): string => {
+    const form = t.index.sheet;
+    if (booking === 'hotel' && field === 'start') return t.glance.transition.checkIn;
+    if (booking === 'hotel' && field === 'end') return t.glance.transition.checkOut;
+    if (booking && field === 'provider') return form.providerLabel[booking];
+    if (booking && field === 'flightNumber')
+      return form.numberLabel[booking] || FIELD_LABELS[field];
+    if (booking && field === 'gate') return form.gateLabel[booking] || FIELD_LABELS[field];
+    return FIELD_LABELS[field];
+  },
+  /** `נוספה משימה`, the preview's line above the details. */
+  happened: (action: UpdateAction, type: EntityType) =>
+    `${verb(action, NOUNS[type], 1)} ${NOUNS[type].one}`,
+  /** The value was taken off. */
+  taken: 'הוסר',
+  alsoChanged: (labels: string) => `עודכן גם: ${labels}`,
+  movedNote: (to: string) => `עבר ל${to}`,
+  edgeNote: (edge: string, to: string) => `${edge} עבר ל${to}`,
   /** `נוספה משימה: לקנות כרטיס רכבת`. */
   one: (action: UpdateAction, type: EntityType, title: string) =>
     `${verb(action, NOUNS[type], 1)} ${NOUNS[type].one}${title && `: ${title}`}`,

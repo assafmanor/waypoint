@@ -69,7 +69,7 @@ Scrolling the body lifts row 1 out; the trip glyph slides into the day row's lea
 
 Two guards are part of the decision, because the first build oscillated visibly:
 
-- **Hysteresis** — condense at 48px, release at 12px. One threshold flips the state on the pixel it is read at, and collapsing frees 52px of body, which removes the very overflow that triggered it. _(Superseded by the 2026-08-04 amendment "the condense is scroll-linked, and it snaps": the collapse is now continuous and has no threshold to be hysteretic about.)_
+- **Hysteresis** — condense at 48px, release at 12px. One threshold flips the state on the pixel it is read at, and collapsing frees 52px of body, which removes the very overflow that triggered it. _(This guard and the next are superseded by the 2026-12-31 amendment: the header no longer resizes the body, so there is no loop to guard against.)_
 - **A slack test** — never condense when the page barely scrolls; the room it buys is room the content did not need.
 
 **And a surface may declare the condensed chrome as its resting state, with no gesture involved.** The Map must: its body is `is-fullbleed` and therefore **never scrolls**, so the scroll trigger is structurally unavailable on the one surface whose scarce axis is height (ADR-0121 §5 / ADR-0126). This is a third `AppShell` modifier beside `BODY_FULLBLEED` and `CHROME_RECLAIMED`, and it keeps that layer's rule: the surface says what layout it wants, never what it is doing (the "search-mode flag" ADR-0101 refused). The Map's chrome becomes **108px at rest**, and the reclaim (ADR-0132) still takes it to 0 when the query field opens — three states, where there were two.
@@ -89,6 +89,37 @@ Both are fixable independently of this ADR and shipped on their own branch first
 ## Amendment, 2026-12-31 — the people stack is one circle, and Share left the header
 
 The assistant button (ADR-0245) filled the row: with five people and another trip to switch to, a 16-letter name was cut at both 360 and 390px. §4's stack is now your own ringed circle with the group's size on it, and Share moved into the people sheet it opens, whose first question is who joins (ADR-0213). `useShrinkToFit` alone could not fix it: at its 13px floor the name still did not fit. `e2e/header-trip-name.spec.ts` holds the case.
+
+## Amendment, 2026-12-31 (iPhone report) — the header overlays the body, and the condense is two states
+
+Owner, on an iPhone: _"it sometimes jumps and opens and closes, and just looks clanky"_, and
+not just the bug. **This supersedes both 2026-08-04 amendments below**; they stay as the record
+of what an in-flow header costs.
+
+Those builds kept the header **in flow** and compensated for it. In flow, collapsing resizes the
+scroller under the finger, so the content travels twice what the finger did, and on iOS, where
+scrolling runs ahead of script, the two halves land on different frames. Two faults were never
+compensated for at all: the rubber band at the end of a page springs back as ~80px of "upward"
+scroll and opened the header by itself, and a finger resting mid-gesture for 120ms got the snap
+animation under it.
+
+- **The header overhangs the body by row 1's 52px and slides by a transform.** The body's box is
+  the condensed one in both states, with the 52px as top padding, so the chrome cannot move,
+  resize or clamp what is being scrolled. The slack test, the floor and the settle timer all
+  existed only to survive that feedback, and are gone.
+- **Two states, one timed slide (`--t-base`)**, not a position linked to the finger. The
+  2026-08-04 pass praised the Map's timed transition and concluded a timer only works with no
+  finger down; the actual condition was that nothing else moves, which now always holds. A
+  finger-linked slide was the alternative: it leaves half-open positions that need a snap, and
+  drags row 2's reflow (the glyph arriving) through every frame of the scroll.
+- **Direction with asymmetric travel**: 16px down puts row 1 away, 48px up brings it back, and
+  the top 52px always show it. Measured from a pivot, so a wobble neither resets nor triggers it.
+- **Movement the finger did not make is not a scroll**: the rubber band is clamped out, and so is
+  the clamp from a list that shrank.
+
+**What it asks of the rest of the app:** the body's top may be covered. `scroll-padding-top` on
+`.body` says by how much right now, which `scrollIntoView` honours and the drag's edge band reads;
+a `position: sticky` child of the body offsets by `--chrome-over` (the ripple bar is the example).
 
 ## Amendment, 2026-08-04 (device pass) — the condense oscillated, and the slack test was asking the wrong question
 

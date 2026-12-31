@@ -97,6 +97,12 @@ describe('resolveBack — the one layer-peeling decision (ADR-0090, behavior of 
     });
   });
 
+  it('returns from the updates page to the bell that opened it (ADR-0245)', () => {
+    const back = (search: string) => resolveBack({ ...base, pathname: '/updates', search });
+    expect(back('')).toEqual({ kind: 'to', path: '/' });
+    expect(back('?from=trips')).toEqual({ kind: 'to', path: '/trips' });
+  });
+
   it('falls /settings back to the all-trips home for anything unrecognised', () => {
     // A cold deep link, a stale bookmark, a hand-typed value: the safe parent, never
     // a guess. The param is a closed enum precisely so this branch is total.

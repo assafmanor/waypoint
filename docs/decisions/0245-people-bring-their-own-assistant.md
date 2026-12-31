@@ -47,6 +47,10 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **The booking lock is in `ChangeService`** (`sync/assistant-lock.ts`), under the trip's lock. It compares the protected rows before and after a write instead of trusting the operation the caller declared, so the unguarded paths below are covered. Protected: bookings, hard events, events linked to a booking, anything attached to a booking, and the places those stand on. Any deletion is refused too. Of the trip itself, an admin's assistant may change the name and dates and never anything else, approval or not. Trip deletion bypasses `ChangeService` and refuses assistants itself.
 - **An approval names its items and the version of each.** Only those items pass, and none if one changed since the person was asked. A booking's linked event is a separate item.
 - **Which trip is meant** is decided once, in `assistant/trip-choice.ts`: the one named, else the one happening today where it is, else the only upcoming one, else the assistant asks. **A name that matches nothing asks too**, because falling back to the current trip would answer about, or change, the wrong one.
+- **The tools for flexible plans** are in `assistant/write/`. They only make soft events, and refuse bookings in words before the lock does.
+- **A place is pinned only when it is clear**: the only result within 100 km of the destination or of a place the trip already has (a flight's two ends do not count), with a name that fits what was asked. A lone result that fails either test is asked about like several are. Only an option the server offered can be picked.
+- **Text with something hidden cannot be rewritten.** An assistant reads a note with its door code removed, so saving its version back would delete the code for everyone.
+- **A task can be given only to the person asking.** Giving one to someone else sends them a notification in the assistant's words, and assistants get no way to send messages.
 - **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
 
 ### How a request is undone
@@ -59,12 +63,15 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 
 ### How the updates page is served
 
-`GET /me/updates` reads the change log on request; nothing is stored per person except "seen", which stays on the device. Four rules a reader would not guess:
+`GET /me/updates` reads the change log on request; nothing is stored per person except "seen", which stays on the device. Rules a reader would not guess:
 
 - **What an undo writes back is not shown as news.** The undone request's line says it was undone instead. An undo does not mark its own changes, so they are recognised by who undid it and when, within ten seconds.
 - **A change to the trip itself is undoable only by an admin**, so nobody else is offered the button.
 - **What waits for a yes is amber, on the bell and on the page; news stays neutral** (owner: it should stand out more than plain updates). Amber's rule holds: a waiting request is a commitment with a deadline.
 - **Someone who just joined sees nothing from before they joined**: that is the trip, not news.
+- **It is one page for all trips, and says so** (owner, 2026-12-31, after opening it from a finished trip and reading another trip's changes as that trip's). Every trip's name is written over its changes, even when there is only one; the trip you came from is first and the others are folded to three lines. A bell inside a trip shows a dot for that trip only; the one on My trips covers them all. A finished trip has no bell, which My trips' bell makes safe.
+- **A tap previews, and only the preview's button leaves the page** (owner, same day: an edit screen was too much for "what changed?"). An opened line lists the items themselves, so up to 100 are sent; past that only counts are.
+- **The preview reads named fields only.** A confirmation code, a note's text or a field without a name is said to have changed, never shown.
 
 ### Signing in (2026-12-31)
 

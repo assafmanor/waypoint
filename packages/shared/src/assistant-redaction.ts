@@ -10,6 +10,8 @@
  * a password with no label beside it, still passes.
  */
 
+import type { Booking } from './entities';
+
 const HEBREW = /[\u0590-\u05FF]/u;
 const LETTER = /[A-Za-z]/u;
 const DIGIT = /\d/u;
@@ -191,4 +193,16 @@ export function redactForAssistant(text: string, knownSecrets: readonly string[]
       : text;
   const redacted = withoutKnown.split('\n').map(redactLine).join('\n');
   return withoutKnown === text ? redacted : redacted.split('\n').map(tidyLine).join('\n');
+}
+
+/** The secrets a trip holds in its own fields, for `redactForAssistant`'s `knownSecrets`. */
+export function tripSecrets(
+  bookings: readonly Pick<Booking, 'confirmationCode' | 'details'>[],
+): string[] {
+  return bookings.flatMap((booking) => {
+    const wifi = booking.details?.wifi as { password?: unknown } | undefined;
+    return [booking.confirmationCode, wifi?.password].filter(
+      (value): value is string => typeof value === 'string',
+    );
+  });
 }

@@ -30,6 +30,7 @@ import type { DayShot } from '../lib/day-photo';
 import { DEFAULT_TRIP_ICON, GLYPH } from '../constants';
 import { AssistantWayIn } from '../ui/AssistantWayIn';
 import { NavArrow } from '../ui/NavArrow';
+import { UpdatesBell } from '../ui/UpdatesBell';
 import { t } from '../i18n/he';
 import { Avatar } from '../ui/primitives/Avatar';
 import { BAND_DENSITY, PhotoBand } from '../ui/domain/PhotoBand';
@@ -103,9 +104,11 @@ function LifetimeLine({ finished }: { finished: readonly Trip[] }) {
 
 export function AllTrips({
   onOpenAccount,
+  onOpenUpdates,
   onShare,
 }: {
   onOpenAccount: () => void;
+  onOpenUpdates: () => void;
   /** Opens the one `ShareItinerarySheet` the shell owns. This screen has no share control of
    *  its own: the way in here is a hold on the card (ADR-0033's 2026-08-30 amendment), and the
    *  visible twin that pays for the gesture is the trip header's share. */
@@ -301,13 +304,16 @@ export function AllTrips({
             )}
           </div>
           {me && (
-            <Avatar
-              person={me.user}
-              size="inherit"
-              className="av account-btn"
-              onClick={onOpenAccount}
-              label={t.shell.account.title}
-            />
+            <div className="head-right">
+              <UpdatesBell onOpen={onOpenUpdates} />
+              <Avatar
+                person={me.user}
+                size="inherit"
+                className="av account-btn"
+                onClick={onOpenAccount}
+                label={t.shell.account.title}
+              />
+            </div>
           )}
         </div>
         {offline && (

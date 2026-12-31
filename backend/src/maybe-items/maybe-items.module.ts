@@ -8,5 +8,6 @@ import { MaybeItemsService } from './maybe-items.service';
   imports: [SyncModule],
   controllers: [MaybeItemsController],
   providers: [MaybeItemsService, MembershipGuard],
+  exports: [MaybeItemsService],
 })
 export class MaybeItemsModule {}

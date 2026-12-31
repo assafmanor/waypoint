@@ -74,8 +74,9 @@ export function connectFromList(search: string): string {
     : `${CONNECT_ASSISTANT_PATH}${search}`;
 }
 
-/** The updates page (ADR-0245). Opened by the bell in a trip, so back is that trip. */
+/** The updates page (ADR-0245). Back is the trip its bell was in, or My trips. */
 export const UPDATES_PATH = '/updates';
+export const UPDATES_FROM_TRIPS = `${UPDATES_PATH}?${SETTINGS_FROM_PARAM}=${SETTINGS_FROM.TRIPS}`;
 
 /** The link to open your own settings, carrying its return target. */
 export function settingsPath(from: SettingsFrom): string {
@@ -299,7 +300,11 @@ function parentRoute(pathname: string, search = ''): string {
     // navigated to.
     return from === SETTINGS_FROM.HOME ? '/' : EXIT_TRIP_TO;
   }
-  if (pathname.startsWith('/trip/') || pathname === UPDATES_PATH) return '/';
+  if (pathname === UPDATES_PATH) {
+    const from = new URLSearchParams(search).get(SETTINGS_FROM_PARAM);
+    return from === SETTINGS_FROM.TRIPS ? EXIT_TRIP_TO : '/';
+  }
+  if (pathname.startsWith('/trip/')) return '/';
   return EXIT_TRIP_TO;
 }
 

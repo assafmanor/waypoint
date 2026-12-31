@@ -31,6 +31,42 @@ export type UpdateAction = z.infer<typeof updateActionSchema>;
 export const updateMomentSchema = z.object({ date: z.string(), time: z.string().nullable() });
 export type UpdateMoment = z.infer<typeof updateMomentSchema>;
 
+/** What the page may say about an item. A field without a name here is only ever `other`. */
+export const updateFieldSchema = z.enum([
+  'name',
+  'start',
+  'end',
+  'day',
+  'due',
+  'assignee',
+  'about',
+  'place',
+  'from',
+  'to',
+  'provider',
+  'flightNumber',
+  'gate',
+  'destination',
+  'firstDay',
+  'lastDay',
+  'confirmationCode',
+  'text',
+  'other',
+]);
+export type UpdateField = z.infer<typeof updateFieldSchema>;
+
+export const updateValueSchema = z.union([z.string(), updateMomentSchema]);
+export type UpdateValue = z.infer<typeof updateValueSchema>;
+
+/** For an edit, one field from its first value to its last; for anything else, what the item is
+ *  (or was) in `after` alone. Both null: it changed, and the page does not carry its value. */
+export const updateFactSchema = z.object({
+  field: updateFieldSchema,
+  before: updateValueSchema.nullable(),
+  after: updateValueSchema.nullable(),
+});
+export type UpdateFact = z.infer<typeof updateFactSchema>;
+
 export const updateItemSchema = z.object({
   entityType: entityTypeSchema,
   entityId: idSchema,
@@ -42,7 +78,9 @@ export const updateItemSchema = z.object({
   moved: z
     .object({ edge: eventEdgeSchema, from: updateMomentSchema, to: updateMomentSchema })
     .nullable(),
-  /** Still in the trip now, so its row can open it. */
+  /** The preview. Defaulted for a list this device kept from before there was one. */
+  facts: z.array(updateFactSchema).default([]),
+  /** Still in the trip now, so its preview can lead to it. */
   exists: z.boolean(),
 });
 export type UpdateItem = z.infer<typeof updateItemSchema>;
@@ -71,8 +109,8 @@ export const updateLineSchema = z.object({
 });
 export type UpdateLine = z.infer<typeof updateLineSchema>;
 
-/** Past this, a list of titles is longer than the page it saves you from. */
-export const UPDATE_ITEMS_LISTED = 8;
+/** Bounds one read after a huge import. The page folds long lists itself. */
+export const UPDATE_ITEMS_LISTED = 100;
 
 export const updatesSchema = z.object({
   waiting: z.array(approvalViewSchema),
