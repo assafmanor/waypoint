@@ -110,6 +110,7 @@ import { daysSinceEnd, tripToday, type Mode } from './lib/mode';
 import { formatDuration } from './lib/duration';
 import { monthLabelFor, tripDates, tripDayNumber, weekdayLetter } from './lib/time';
 import { t } from './i18n/he';
+import { AssistantButton, AssistantSheet } from './ui/AssistantSheet';
 import './App.css';
 import './screens.css';
 // Global rather than owned by `useFormErrors` (ADR-0150): `data-invalid` is an
@@ -221,6 +222,7 @@ export function Header({
   onOpenPeople,
   onOpenSettings,
   onShare,
+  onOpenAssistant,
   allDays,
   otherTripCount = 0,
 }: {
@@ -232,6 +234,8 @@ export function Header({
    *  the other is on every All Trips card — and both drive the SAME sheet instance the
    *  shell owns, rather than each surface mounting its own. */
   onShare: () => void;
+  /** Opens the trip's one door to AI assistants (ADR-0245). */
+  onOpenAssistant: () => void;
   /** The Map's all-days scope is on (ADR-0110 §4) — screen-local state the shell
    *  hands down, since the app tracks exactly one active date. Whether the strip
    *  then singles out a day is this header's own call (see `unscoped` below). */
@@ -397,6 +401,7 @@ export function Header({
             <Icon name="warn" />
           </button>
         )}
+        <AssistantButton onOpen={onOpenAssistant} />
         <button
           className="chrome-ghost-btn share-header-btn"
           onClick={onShare}
@@ -552,6 +557,7 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
   // strip reads it again for its own drop targets.
   const { dragging } = useDragState();
   const [rosterOpen, setRosterOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const share = useShareSheet();
   // The roster's own data. The header already renders the cluster from `users`; the
   // sheet needs the memberships too, for each person's role and joined date.
@@ -680,6 +686,7 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
           onOpenPeople={() => setRosterOpen(true)}
           onOpenSettings={() => navigate(`/trip/${trip.id}/settings`)}
           onShare={() => share.open(trip, isFinished)}
+          onOpenAssistant={() => setAssistantOpen(true)}
           allDays={allDays}
           otherTripCount={otherTripCount}
         />
@@ -687,6 +694,7 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
       overlay={
         <>
           {share.sheet}
+          {assistantOpen && <AssistantSheet onClose={() => setAssistantOpen(false)} />}
           {rosterOpen && (
             <RosterSheet
               members={members}

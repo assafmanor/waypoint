@@ -254,6 +254,11 @@
   --id-denim: #8496b5;
   --id-cocoa: #b99483;
 
+  /* The assistant mark (ADR-0245): decorative, so it is mixed from the two ramps above and
+     below and takes the avatars' one dark ink. No plum stop: a finished trip shows no violet. */
+  --assistant-sheen: linear-gradient(135deg, var(--cat-transit), var(--id-rose));
+  --assistant-ink: #12203a;
+
   --cat-food: #e8998a;
   --cat-lodging: #9c8ce8;
   --cat-transit: #8cb6e8;

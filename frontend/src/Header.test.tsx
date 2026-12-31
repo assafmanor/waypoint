@@ -14,6 +14,7 @@ import { wrapNav } from './test/nav-harness';
 import { setSimulatedNow } from './lib/useClock';
 import type { TravelModeOverride } from '@waypoint/shared';
 import { t } from './i18n/he';
+import { assistantCopy } from './i18n/he-assistant';
 import { formatDuration } from './lib/duration';
 import { MINUTES_PER_DAY } from './constants';
 
@@ -111,6 +112,7 @@ const renderHeader = (props: Partial<Parameters<typeof Header>[0]> & { at?: stri
         onOpenPeople={props.onOpenPeople ?? noop}
         onOpenSettings={props.onOpenSettings ?? noop}
         onShare={props.onShare ?? noop}
+        onOpenAssistant={props.onOpenAssistant ?? noop}
         otherTripCount={props.otherTripCount}
         allDays={props.allDays}
       />,
@@ -404,5 +406,12 @@ describe('the mode control', () => {
     renderHeader({ onShare });
     fireEvent.click(screen.getByRole('button', { name: t.share.entry }));
     expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the assistant sheet from the trip itself (ADR-0245)', () => {
+    const onOpenAssistant = vi.fn();
+    renderHeader({ onOpenAssistant });
+    fireEvent.click(screen.getByRole('button', { name: assistantCopy.sheet.open }));
+    expect(onOpenAssistant).toHaveBeenCalledTimes(1);
   });
 });
