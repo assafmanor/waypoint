@@ -146,4 +146,39 @@ describe('the updates page (ADR-0245)', () => {
     show([]);
     expect(await screen.findByText(copy.emptyTitle)).toBeTruthy();
   });
+
+  it('says what each waiting request would do, and opens it', async () => {
+    const booking = (action: 'update' | 'delete' | 'create', title: string) => ({
+      entityType: 'booking' as const,
+      entityId: title,
+      action,
+      title,
+      fields: [],
+    });
+    const request = (id: string, items: ReturnType<typeof booking>[]) => ({
+      id,
+      assistantName: 'Claude',
+      tripId: 't1',
+      tripName: 'יפן',
+      status: 'pending' as const,
+      expiresAt: new Date(getNow() + 60 * 60_000).toISOString(),
+      items,
+    });
+    show(
+      [],
+      [
+        request('p1', [booking('delete', 'מלון')]),
+        request('p2', [booking('update', 'מלון')]),
+        request('p3', [
+          booking('create', 'טיסה'),
+          booking('create', 'רכבת'),
+          booking('delete', 'רכב'),
+        ]),
+      ],
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'לבדיקה: מחיקה: מלון' }));
+    expect(navigate).toHaveBeenCalledWith('/assistant/approve/p1');
+    expect(screen.getByText('שינוי: מלון')).toBeTruthy();
+    expect(screen.getByText('הוספה: טיסה, רכבת · מחיקה: רכב')).toBeTruthy();
+  });
 });

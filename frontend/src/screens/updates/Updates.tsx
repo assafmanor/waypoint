@@ -2,7 +2,7 @@
 // burst of edits. One page for every trip, so it reads nothing from the open one.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ERROR_CODE, type ApprovalView, type UpdateLine } from '@waypoint/shared';
+import { CHANGE_ACTION, ERROR_CODE, type ApprovalView, type UpdateLine } from '@waypoint/shared';
 import { CONTROL_ICON } from '../../constants';
 import { assistantCopy } from '../../i18n/he-assistant';
 import { ApiError, isHardEventConfirmError, undoAssistantRequest } from '../../lib/api';
@@ -183,6 +183,19 @@ function undoBody({ items }: UpdateLine, today: string): string {
     : copy.confirm.whole;
 }
 
+/** The verb leads, so a deletion never reads as an edit, even when a long title is cut. */
+function waitingWhat(items: ApprovalView['items']): string {
+  const byVerb = new Map<string, string[]>();
+  for (const { action, title } of items) {
+    const verb =
+      action === CHANGE_ACTION.CREATE || action === CHANGE_ACTION.DELETE
+        ? copy.waitingTo[action]
+        : copy.waitingTo.update;
+    byVerb.set(verb, [...(byVerb.get(verb) ?? []), title]);
+  }
+  return [...byVerb].map(([verb, titles]) => `${verb}: ${titles.join(', ')}`).join(' · ');
+}
+
 function WaitingRow({
   approval,
   disabled,
@@ -192,7 +205,7 @@ function WaitingRow({
   disabled: boolean;
   onCheck: () => void;
 }) {
-  const what = approval.items.map((item) => item.title).join(', ');
+  const what = waitingWhat(approval.items);
   return (
     <li className="upd-item">
       <span className="upd-line">

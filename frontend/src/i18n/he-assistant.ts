@@ -31,6 +31,7 @@ export const assistantCopy = {
             : 'עדכונים',
     waiting: 'מחכה לאישור שלכם',
     waitingHint: 'עד האישור שום דבר לא משתנה בטיול.',
+    waitingTo: { create: 'הוספה', update: 'שינוי', delete: 'מחיקה' },
     waitingBy: 'ביקשתם דרך',
     waitingUntil: (when: string) => `אפשר לאשר עד ${when}`,
     check: 'לבדיקה',
