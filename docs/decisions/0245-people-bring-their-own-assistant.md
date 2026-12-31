@@ -1,6 +1,6 @@
 # 0245 — People bring their own AI assistant
 
-**Status:** Accepted (2026-12-31); nothing built
+**Status:** Accepted (2026-12-31); amended the same day (map pins, recent changes, trip name and dates, skills); nothing built
 **Relates:** [0004](0004-integrations-are-pipes.md) (integrations are pipes), [0011](0011-hard-soft-event-model.md) (hard/soft), [0012](0012-conflict-lww-undo.md) (undo), [0013](0013-google-only-auth-v1.md) and [0020](0020-auth-session-architecture.md) (sign-in, tokens), [0081](0081-group-change-feed.md) (the change feed)
 
 ## Context
@@ -17,10 +17,14 @@ Travelive serves one remote MCP endpoint from the existing backend, in front of 
 - **Reads name their fields.** Confirmation codes and WiFi are hidden unless the person turns them on for the connection and a trip admin allows it for the trip. Documents, emails, invite links and share links are never sent. Notes pass through the code filter in `narrative-redaction.ts`.
 - **A trip admin can turn assistants off for a trip**, because connecting shares the whole group's plan with one member's AI provider.
 - **The group sees it.** Changes are labelled as made by the person through their assistant, on the item and in a recent-changes list on Home, and one request is undone as a whole on the server.
-- **Limits are per person, not per IP**, because hosted assistants share addresses. Assistants get no tool to send messages, fetch URLs, invite people, create share links or delete a trip, and places they add trigger no paid Google lookup.
+- **Limits are per person, not per IP**, because hosted assistants share addresses. Assistants get no tool to send messages, fetch URLs, invite people, create share links or delete a trip.
+- **Places an assistant adds get a map pin, looked up by Travelive** (owner's call; this replaces "by name only"). The server reuses a place already in the trip, then runs the existing Text Search near the destination. One clear match is pinned. Several come back as two or three addresses for the assistant to ask about. With no good match the place is saved without a pin, to be pinned later in the app. It never pins a guess. Lookups have their own daily limit per person, because the existing Places limits sit on the controller routes and a service call skips them.
+- **An assistant can answer "what changed recently?"** from the change log, by named fields. `Change.before` and `after` hold whole rows, confirmation codes included, so they are never passed on.
+- **An assistant can edit a trip's name and dates, for trip admins only**, as in the app. It applies at once and can be undone. Plans left outside the new dates stay where they are and are listed in the answer. The booking lock refuses every other trip field, above all the assistant settings themselves.
+- **Later, the server offers skills**: written instructions an assistant fetches when a job fits (plan a day, add a booking from an email, check the trip). They use the same tools and grant nothing, and nothing may depend on them, since support is new.
 - **"Copy trip for AI"** copies the plan as text, without codes, passwords or documents, for people who have not connected an assistant.
 
-Build order: connect, read-only questions and the copy button; then soft plans with undo and labels; then new trips and booking changes.
+Build order: connect, read-only questions and the copy button; then soft plans with undo and labels; then new trips and booking changes; then skills.
 
 ## Consequences
 
@@ -28,6 +32,7 @@ Build order: connect, read-only questions and the copy button; then soft plans w
 - **Today's hard-event guard cannot be reused as it is.** `confirm` is a boolean the caller sends, `BookingsService.update` writes the linked hard event without it, and `setStatus` is unguarded. The `HARD_EVENT_REQUIRES_CONFIRM` error and the trip snapshot both carry confirmation codes, so neither may reach an assistant.
 - **Server-side undo is new work.** Undo lives on the client, status changes log no `before`, and the change log has no field for the connection.
 - Text in a trip can still fool an assistant. It can then add misleading soft plans, which are visible and undoable, or pass on what it read to another service, which Travelive cannot prevent. A code typed into a note in an unusual shape can slip past the filter.
+- **Lookups can cost money.** Google bills this search at its Pro tier: 5,000 free a month, shared with the app's own map search, then $32 per 1,000 (2026-12-30).
 - Upkeep is the real cost: the sign-in server, and two generations of the MCP standard until assistants move to the 2026-07-28 one.
 - Assistants or plans that accept only listed connectors will not work.
 
@@ -38,4 +43,5 @@ Build order: connect, read-only questions and the copy button; then soft plans w
 - **A chat inside Travelive.** We would pay for the model. Reconsider only if a completely free one hosted by someone else fits.
 - **Approving only on a Travelive page.** Travelive could be sure the person saw the change, but it takes people out of their assistant every time. Kept as the fallback.
 - **A personal access key to paste.** Several assistants expect OAuth, and a pasted key leaks easily.
+- **Google's free ID-only search plus a details call.** Without names and addresses the server cannot tell a clear match from several, and fetching them means one paid call per candidate.
 - **An outside sign-in provider** instead of our own OAuth server. Still open; compare one before building the connection.
