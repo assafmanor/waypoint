@@ -5,6 +5,11 @@ import { z } from 'zod';
 
 export const MAX_ITEMS = 30;
 
+/** In the tools' own text and not only in the server's instructions, which an assistant may
+ *  never show its model. */
+export const ASK_FIRST =
+  'Only what the person asked for. If they did not name each item themselves, as in "plan my week" or "improve the trip", show them the full list first and call this only after their yes.';
+
 export const tripInput = z
   .string()
   .max(200)

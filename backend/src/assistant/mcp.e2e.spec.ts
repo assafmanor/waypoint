@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { approvalViewSchema } from '@waypoint/shared';
 import { AppModule } from '../app.module';
 import { signAccessToken } from '../auth/token.util';
+import { ASK_FIRST } from './write/inputs';
 import { ASSISTANT_ACCESS, ASSISTANT_LIMIT_PER_MIN, DEV_AUTH } from '../common/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssistantAuthGuard } from './assistant-auth.guard';
@@ -98,6 +99,22 @@ describe('/mcp', () => {
       connect('u-assaf');
       vi.stubEnv(ASSISTANT_ACCESS, 'off');
       expect((await rpc('tools/list')).tools).toEqual([]);
+    });
+
+    it('tells an assistant to propose first in every tool that saves a list at once', async () => {
+      vi.stubEnv(ASSISTANT_ACCESS, 'plans');
+      connect('u-assaf', ['read', 'plans']);
+      const { tools } = await rpc('tools/list');
+      type Listed = {
+        name: string;
+        description: string;
+        inputSchema: { properties: Record<string, { type?: string }> };
+      };
+      const lists = (tools as Listed[]).filter(({ inputSchema }) =>
+        Object.values(inputSchema.properties).some(({ type }) => type === 'array'),
+      );
+      expect(lists.length).toBeGreaterThan(0);
+      for (const { name, description } of lists) expect(description, name).toContain(ASK_FIRST);
     });
 
     it('answers a question about the seeded trip', async () => {
