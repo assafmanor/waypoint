@@ -63,6 +63,7 @@ const CLAUDE: AssistantConnection = {
   secretsAllowed: true,
   createdAt: '2026-12-31T10:00:00.000Z',
   lastUsedAt: null,
+  waiting: 0,
 };
 const RETURN = `${window.location.origin}/oauth/resume/r1`;
 
@@ -191,6 +192,19 @@ describe('the connected list', () => {
     await waitFor(() => expect(screen.queryByText('Claude')).toBeNull());
   });
 
+  it.each([
+    [1, copy.connected.confirmWaiting(1)],
+    [3, copy.connected.confirmWaiting(3)],
+    [0, null],
+  ])('before disconnecting, says what happens to %i waiting requests', async (waiting, line) => {
+    fetchAssistantConnections.mockResolvedValue([{ ...CLAUDE, waiting }]);
+    render(wrapNav(<ConnectedAssistants />));
+    fireEvent.click(await screen.findByLabelText(copy.connected.disconnectLabel('Claude')));
+    const dialog = screen.getByRole('dialog').textContent;
+    if (line) expect(dialog).toContain(line);
+    else expect(dialog).not.toContain('לאישור');
+  });
+
   it('says a failed disconnect left the assistant connected', async () => {
     fetchAssistantConnections.mockResolvedValue([CLAUDE]);
     disconnectAssistant.mockRejectedValue(new Error('no'));
@@ -231,6 +245,17 @@ describe('the trip admin’s switches', () => {
     render(wrapNav(<TripAssistantSettings isAdmin />));
     expect(secretsSwitch().disabled).toBe(true);
     expect(secretsSwitch().getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('says waiting requests are paused, once assistants can ask for any', () => {
+    trip = { assistantsAllowed: false };
+    const { unmount } = render(wrapNav(<TripAssistantSettings isAdmin />));
+    expect(document.body.textContent).toContain(copy.trip.blockedWaiting);
+    unmount();
+    access = 'plans';
+    render(wrapNav(<TripAssistantSettings isAdmin />));
+    expect(document.body.textContent).toContain(copy.trip.blocked);
+    expect(document.body.textContent).not.toContain(copy.trip.blockedWaiting);
   });
 
   it('tells a member both answers and gives them no switch', () => {

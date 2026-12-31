@@ -30,6 +30,8 @@ export const assistantConnectionSchema = z.object({
   secretsAllowed: z.boolean(),
   createdAt: z.string(),
   lastUsedAt: z.string().nullable(),
+  /** Requests still waiting for the person's yes, which disconnecting cancels. */
+  waiting: z.number().int().nonnegative(),
 });
 export type AssistantConnection = z.infer<typeof assistantConnectionSchema>;
 

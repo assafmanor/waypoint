@@ -84,6 +84,8 @@ export const assistantCopy = {
     confirmTitle: (name: string) => `לנתק את ${autoIsolate(name)}?`,
     confirmBody:
       'הגישה לטיולים שלכם תיעצר מיד. מה שכבר נוסף יישאר, וחיבור מחדש דורש כניסה עם Google.',
+    confirmWaiting: (n: number) =>
+      n === 1 ? 'בקשה אחת שמחכה לאישור שלכם תבוטל.' : `${n} בקשות שמחכות לאישור שלכם יבוטלו.`,
     disconnected: 'העוזר נותק',
     disconnectFailed: 'הניתוק לא הצליח, והעוזר עדיין מחובר. נסו שוב.',
   },
@@ -96,6 +98,8 @@ export const assistantCopy = {
     secretsOn: 'גלויים',
     secretsOff: 'מוסתרים',
     blocked: 'אף עוזר של אף אחד מהקבוצה לא רואה את הטיול.',
+    // Paused, not cancelled: they can be approved again if access returns before they expire.
+    blockedWaiting: 'בקשות שחיכו לאישור מושהות, ואפשר לאשר אותן רק אם הגישה תחזור.',
     peer: 'רק מנהל יכול לשנות את זה.',
     sharing: 'מי שמחבר עוזר משתף את תוכנית הטיול עם החברה שמפעילה אותו.',
     secretsHintOn:

@@ -538,6 +538,28 @@ describe('changes that wait for approval (ADR-0245)', () => {
       );
     });
 
+    it('is paused while the trip has assistants off, and gone once disconnected', async () => {
+      const { view } = await waiting();
+      const { connectionId } = await prisma.pendingApproval.findUniqueOrThrow({
+        where: { id: view.id },
+      });
+      const count = async () => (await approvals.waitingByConnection(USER)).get(connectionId) ?? 0;
+      const allow = (assistantsAllowed: boolean) =>
+        prisma.trip.update({ where: { id: tripId }, data: { assistantsAllowed } });
+      expect(await count()).toBe(1);
+      await allow(false);
+      expect(await count()).toBe(0);
+      expect((await approvals.read(USER, view.id)).status).toBe('cancelled');
+      await allow(true);
+      expect(await count()).toBe(1);
+      await prisma.assistantConnection.update({
+        where: { id: connectionId },
+        data: { revokedAt: new Date() },
+      });
+      expect(await count()).toBe(0);
+      expect((await approvals.read(USER, view.id)).status).toBe('cancelled');
+    });
+
     it('is one question when the assistant sends the same request again', async () => {
       const { id, view } = await waiting();
       expect((await ask('change_bookings', moveCheckIn(id))).id).toBe(view.id);

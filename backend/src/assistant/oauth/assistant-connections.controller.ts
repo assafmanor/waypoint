@@ -27,6 +27,7 @@ import { createZodDto, ZodSerializerDto } from 'nestjs-zod';
 import { CurrentUser } from '../../auth/current-user.decorator';
 import type { Principal } from '../../auth/principal';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
+import { ApprovalsService } from '../approvals/approvals.service';
 import { AssistantConnectionsService } from './assistant-connections.service';
 import { AssistantAccessOnGuard } from './oauth.controller';
 
@@ -40,13 +41,20 @@ class AssistantRedirectDto extends createZodDto(assistantRedirectSchema) {}
 @ApiBearerAuth()
 @Controller('me/assistants')
 export class AssistantConnectionsController {
-  constructor(private readonly connections: AssistantConnectionsService) {}
+  constructor(
+    private readonly connections: AssistantConnectionsService,
+    private readonly approvals: ApprovalsService,
+  ) {}
 
   @Get()
   @ApiOkResponse({ type: [AssistantConnectionDto] })
   @ZodSerializerDto([AssistantConnectionDto])
-  list(@CurrentUser() user: Principal): Promise<AssistantConnection[]> {
-    return this.connections.list(user.userId);
+  async list(@CurrentUser() user: Principal): Promise<AssistantConnection[]> {
+    const [connections, waiting] = await Promise.all([
+      this.connections.list(user.userId),
+      this.approvals.waitingByConnection(user.userId),
+    ]);
+    return connections.map((row) => ({ ...row, waiting: waiting.get(row.id) ?? 0 }));
   }
 
   @Delete(':id')

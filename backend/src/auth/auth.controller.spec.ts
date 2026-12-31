@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthController } from './auth.controller';
-import type { AuthService } from './auth.service';
+import { AuthService } from './auth.service';
 
 function fakeRes() {
   return { cookie: vi.fn(), clearCookie: vi.fn(), redirect: vi.fn() };
@@ -118,6 +118,20 @@ describe('AuthController returning to the page that asked for sign-in (ADR-0245)
     const to = await callback(cookie(true, page));
     expect(to.host).toBe(new URL((await callback(cookie(true, ''))).href).host);
     expect(to.pathname).toBe('/');
+  });
+
+  it('asks Google which account only when told to', () => {
+    vi.stubEnv('GOOGLE_CLIENT_ID', 'x');
+    vi.stubEnv('GOOGLE_OAUTH_REDIRECT_URI', 'http://localhost/cb');
+    const real = new AuthController(new AuthService({} as never, {} as never));
+    const prompt = (chooseAccount?: string) => {
+      const res = fakeRes();
+      real.beginGoogleAuth(res, PAGE, chooseAccount);
+      return new URL(res.redirect.mock.calls[0][0] as string).searchParams.get('prompt');
+    };
+    expect(prompt('1')).toBe('select_account');
+    expect(prompt()).toBeNull();
+    vi.unstubAllEnvs();
   });
 
   it('forgets the page when the next sign-in did not ask for one', () => {

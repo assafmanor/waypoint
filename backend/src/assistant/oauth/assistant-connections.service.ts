@@ -146,7 +146,7 @@ export class AssistantConnectionsService implements OnApplicationBootstrap, OnMo
 
   /** Only what still works: a connection whose assistant never finished, signed itself out or
    *  went unused too long has no live token left. */
-  async list(userId: string): Promise<AssistantConnection[]> {
+  async list(userId: string): Promise<Omit<AssistantConnection, 'waiting'>[]> {
     const rows = await this.prisma.assistantConnection.findMany({
       where: { userId, revokedAt: null, oauthGrantId: { not: null } },
       orderBy: { createdAt: 'desc' },
@@ -247,7 +247,7 @@ function cleanName(name: string | undefined): string {
   return [...text].slice(0, MAX_NAME_LENGTH).join('');
 }
 
-const toConnectionDto = (row: ConnectionRow): AssistantConnection => ({
+const toConnectionDto = (row: ConnectionRow): Omit<AssistantConnection, 'waiting'> => ({
   id: row.id,
   name: row.name,
   domain: row.domain,
