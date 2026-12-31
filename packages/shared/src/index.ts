@@ -27,6 +27,8 @@ export * from './assistant';
 export * from './weather';
 export * from './zones';
 export * from './sharing';
+export * from './narrative-redaction';
+export * from './assistant-redaction';
 export * from './day-title';
 export * from './trip-recap';
 export * from './recap-figures';

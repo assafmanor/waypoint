@@ -239,6 +239,19 @@ export function formatDayDate(date: string): string {
   return dayDateShort.format(new Date(`${date}T00:00:00Z`));
 }
 
+const dayDateLong = new Intl.DateTimeFormat(APP_LOCALE, {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** {@link formatDayDate} with the month spelled out (`יום ג׳, 6 באפריל`), for text that
+ *  leaves the app, where an abbreviation has no row width to save. */
+export function formatDayDateLong(date: string): string {
+  return dayDateLong.format(new Date(`${date}T00:00:00Z`));
+}
+
 /** An instant as its named day plus its clock (`יום ו׳, 11 בספט׳ · 14:30`), in `timeZone`.
  *  Lived in `ui/BookingDetail` — a formatter, in a component, that a second component
  *  imported from the first.
