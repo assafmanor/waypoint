@@ -1,6 +1,6 @@
 # 0245 — People bring their own AI assistant
 
-**Status:** Accepted (2026-12-31); "Copy trip for AI" built; foundation and the connect screens built, switched off, and the assistant address refuses everyone
+**Status:** Accepted (2026-12-31); "Copy trip for AI" built; foundation, sign-in and the connect screens built, switched off
 **Relates:** [0004](0004-integrations-are-pipes.md) (integrations are pipes), [0011](0011-hard-soft-event-model.md) (hard/soft), [0012](0012-conflict-lww-undo.md) (undo), [0013](0013-google-only-auth-v1.md) and [0020](0020-auth-session-architecture.md) (sign-in, tokens), [0081](0081-group-change-feed.md) (the change feed)
 
 ## Context
@@ -49,6 +49,18 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **Which trip is meant** is decided once, in `assistant/trip-choice.ts`: the one named, else the one happening today where it is, else the only upcoming one, else the assistant asks. **A name that matches nothing asks too**, because falling back to the current trip would answer about, or change, the wrong one.
 - **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
 
+### Signing in (2026-12-31)
+
+`backend/src/assistant/oauth/`, on the `oidc-provider` library with our storage and our permission page.
+
+- **Only the browser that started a connection can answer it.** The permission calls need a cookie set at the start. Without that, someone could send their own permission link to another member and collect a token for that member's trips.
+- **Every connection asks again.** The library would remember the person in the browser and skip the question; its session is destroyed after each answer. The person is whoever is signed in to the app at that moment.
+- **The domain shown is the redirect address's host**, because that is who receives the token. A name or website the assistant states for itself is only its claim. A program on the person's own computer has no domain.
+- **Tokens are opaque, looked up on every call, and stored as hashes.** That is what makes disconnecting immediate, and keeps a database backup from being a set of working tokens. `/mcp` accepts nothing else, and the app's API does not accept them.
+- **A connection ends after 90 days unused, or a year in any case.** Shorter would disconnect people between trips. The list shows only connections that still have a live token.
+- **Both registration methods stay on.** Published client documents are the standard's direction; the older registration call is deprecated there, and many assistants still need it. All clients follow the library's `native` rules, which refuse plain http except on the person's own computer.
+- **A second Google answer returns to the same page.** The page to return to lives in its own cookie, which outlives the sign-in transaction, because on Android the installed app often gets the second answer.
+
 ## Consequences
 
 - **Elicitation trusts the assistant** to show the question and return the person's real answer. The owner accepted this for convenience; the change is still visible and undoable. Support varies, so test each assistant before building booking changes.
@@ -67,4 +79,4 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **Approving only on a Travelive page.** Travelive could be sure the person saw the change, but it takes people out of their assistant every time. Kept as the fallback.
 - **A personal access key to paste.** Several assistants expect OAuth, and a pasted key leaks easily.
 - **Google's free ID-only search plus a details call.** Without names and addresses the server cannot tell a clear match from several, and fetching them means one paid call per candidate.
-- **An outside sign-in provider** instead of our own OAuth server. Still open; compare one before building the connection.
+- **An outside sign-in provider** instead of our own OAuth server. Refused: free at our size, but its custom domain costs about $99 a month (WorkOS, 2026-12), and identity would live in two places.
