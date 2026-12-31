@@ -52,7 +52,7 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 `/assistant/approve/:approvalId` reads one `ApprovalView`, built by the server from its own rows.
 
 - **A booking and its linked event are one item to the reader**, though the lock counts them as two. Fields sent as enums (`kind`, `type`) go raw and the app translates them.
-- **`cancelled` is derived, never stored**: a pending request whose connection was removed, or whose trip no longer allows assistants. Its page says so instead of offering a button that would be refused.
+- **`cancelled` is derived, never stored**: a pending request whose connection was removed, or whose trip no longer allows assistants. Its page says so instead of offering a button that would be refused. Disconnecting is final, so its question counts what it cancels. The trip admin's switch only pauses requests, which can be approved again if access returns before they expire, so its note says paused.
 - **Answering returns the request as it now stands.** Expired, changed meanwhile and already answered are pages, not errors, so a second tap or a slow phone lands on the truth. Only the wrong person and an unknown id get a `404`.
 - **Offline shows the question and disables both answers.** An approval is never queued: by the time it was sent, the booking could be different.
 - **One notification, `approval.waiting`**, sent only if the request is still open after five minutes, because most are answered in the assistant's own box ([0198](0198-we-notify-what-you-can-still-miss.md)). It names the trip and the deadline, and never the values or the assistant, whose name is untrusted.

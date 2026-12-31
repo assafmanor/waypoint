@@ -68,7 +68,7 @@ export function Login() {
       </div>
 
       <div className="land-cta">
-        <button className="join-cta-btn" onClick={login} disabled={offline}>
+        <button className="join-cta-btn" onClick={() => login()} disabled={offline}>
           <span className="gd" /> {t.shell.login.continueWithGoogle}
         </button>
         <p className="join-note">

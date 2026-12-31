@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { ApprovalField, ApprovalItem, ApprovalView } from '@waypoint/shared';
 import { assistantCopy } from '../../i18n/he-assistant';
 import {
@@ -16,6 +16,7 @@ import {
   type ShownValue,
 } from '../../lib/approval-view';
 import { agoLabel } from '../../lib/duration';
+import { saveIntent } from '../../lib/intent';
 import { useIsOffline } from '../../lib/outbox';
 import { getNow } from '../../lib/useClock';
 import { observeVisibility } from '../../lib/visibility';
@@ -395,7 +396,14 @@ function StaleItem({ item, now }: { item: ApprovalItem; now: number }) {
 
 /** Someone else's request and one that never existed look the same, naming no one. */
 function Gone() {
-  const { me, logout } = useAuth();
+  const { me, login, logout } = useAuth();
+  const { pathname } = useLocation();
+  const switchAccount = async () => {
+    await logout();
+    // Saved here, because `AuthGate` may not have run yet when the browser leaves for Google.
+    saveIntent(pathname);
+    login({ chooseAccount: true });
+  };
   return (
     <EmptyState
       icon={<Icon name="lock" />}
@@ -411,8 +419,7 @@ function Gone() {
           )}
         </>
       }
-      // `AuthGate` remembers this path, so signing in again comes back here.
-      action={{ label: copy.switchAccount, onClick: logout }}
+      action={{ label: copy.switchAccount, onClick: () => void switchAccount() }}
     />
   );
 }

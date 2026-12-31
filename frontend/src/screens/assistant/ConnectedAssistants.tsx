@@ -109,6 +109,7 @@ function List() {
           tone="danger"
           title={copy.confirmTitle(leaving.name)}
           body={copy.confirmBody}
+          consequence={leaving.waiting > 0 && copy.confirmWaiting(leaving.waiting)}
           confirmLabel={copy.disconnect}
           onConfirm={() => void disconnect(leaving)}
           onCancel={() => setLeaving(null)}

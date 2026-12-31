@@ -91,8 +91,14 @@ export class AuthController {
 
   @Get('google')
   @Public()
-  beginGoogleAuth(@Res() res: CookieResponse, @Query('returnTo') returnTo?: string): void {
-    const { url, state, codeVerifier } = this.auth.beginGoogleAuth();
+  beginGoogleAuth(
+    @Res() res: CookieResponse,
+    @Query('returnTo') returnTo?: string,
+    @Query('chooseAccount') chooseAccount?: string,
+  ): void {
+    const { url, state, codeVerifier } = this.auth.beginGoogleAuth({
+      chooseAccount: chooseAccount === '1',
+    });
     this.setOAuthCookie(res, state, codeVerifier);
     if (typeof returnTo === 'string' && SIGN_IN_RETURN_PATTERN.test(returnTo)) {
       res.cookie(RETURN_COOKIE, returnTo, {
@@ -155,7 +161,7 @@ export class AuthController {
     if (!result) {
       // Google didn't hand back a refresh token and we don't have one stored yet
       // (auth-and-google.md) — retry immediately, forcing the consent screen.
-      const retry = this.auth.beginGoogleAuth(true);
+      const retry = this.auth.beginGoogleAuth({ forceConsent: true });
       this.setOAuthCookie(res, retry.state, retry.codeVerifier);
       res.redirect(retry.url);
       return;

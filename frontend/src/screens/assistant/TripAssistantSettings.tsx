@@ -1,6 +1,8 @@
 // The trip admin's two switches (ADR-0245). Everyone else reads the same two answers, because
 // it is the whole group's plan that a member's assistant would see.
 import { assistantCopy } from '../../i18n/he-assistant';
+import { assistantMay } from '../../lib/assistant-access';
+import { useAuth } from '../../state/auth-state';
 import { useTrip } from '../../state/trip-state';
 import { Icon } from '../../ui/Icon';
 import { Switch } from '../../ui/primitives/Switch';
@@ -9,6 +11,7 @@ import './assistant.css';
 const copy = assistantCopy.trip;
 
 export function TripAssistantSettings({ isAdmin }: { isAdmin: boolean }) {
+  const { me } = useAuth();
   const { trip, settings } = useTrip();
   // Absent reads as the column default: allowed, and secrets hidden.
   const allowed = trip.assistantsAllowed ?? true;
@@ -52,7 +55,10 @@ export function TripAssistantSettings({ isAdmin }: { isAdmin: boolean }) {
         {(!allowed || !isAdmin) && (
           <div className="set-note">
             <Icon name="lock" />
-            <span>{allowed ? copy.peer : copy.blocked}</span>
+            <span>
+              {allowed ? copy.peer : copy.blocked}
+              {!allowed && assistantMay(me, 'bookings') && ` ${copy.blockedWaiting}`}
+            </span>
           </div>
         )}
       </div>

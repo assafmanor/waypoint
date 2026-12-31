@@ -7,12 +7,13 @@ import { approvalViewSchema, type ApprovalItem, type ApprovalView } from '@waypo
 let offline = false;
 const fetchApproval = vi.fn();
 const answerApproval = vi.fn();
-const logout = vi.fn();
+const logout = vi.fn().mockResolvedValue(undefined);
+const login = vi.fn();
 const setTripId = vi.fn();
 const GONE = new Error('gone');
 
 vi.mock('../../state/auth-state', () => ({
-  useAuth: () => ({ me: { user: { email: 'noam@example.com' } }, logout }),
+  useAuth: () => ({ me: { user: { email: 'noam@example.com' } }, login, logout }),
 }));
 vi.mock('../../state/active-trip-id', () => ({ useActiveTripId: () => ({ setTripId }) }));
 vi.mock('../../lib/outbox', async (original) => ({
@@ -27,6 +28,7 @@ vi.mock('../../lib/approval-api', () => ({
 
 const { default: AssistantApproval } = await import('./AssistantApproval');
 const { assistantCopy } = await import('../../i18n/he-assistant');
+const { signInReturnPath } = await import('../../lib/intent');
 const { withoutBidiControls } = await import('../../lib/bidi');
 const { setSimulatedNow } = await import('../../lib/useClock');
 const { wrapNav } = await import('../../test/nav-harness');
@@ -211,7 +213,9 @@ describe('a request that cannot be approved', () => {
     expect(text()).toContain('noam@example.com');
     expect(text()).not.toContain('יפן');
     fireEvent.click(button(copy.switchAccount));
+    await waitFor(() => expect(login).toHaveBeenCalledWith({ chooseAccount: true }));
     expect(logout).toHaveBeenCalled();
+    expect(signInReturnPath()).toBe('/assistant/approve/a1');
   });
 });
 
