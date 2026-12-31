@@ -21,7 +21,7 @@ The backend runs `pg_dump` at boot and then daily, encrypts the archive with `DO
 - **The backups live in the same Railway account as the database.** This covers a bad migration, a bug, a mistaken delete or a lost volume, not the loss of the account. Copying them to another provider is the next step if that matters.
 - **Uploaded documents are not covered.** They are in the bucket already and have no second copy.
 - Without `DOC_ENCRYPTION_KEY` a backup is unreadable, so the key must also exist outside Railway. After rotating it, slots written before the rotation need the old key until they are overwritten.
-- A backup that keeps failing is visible only in the logs. There is no alerting in this project yet.
+- A backup that fails logs an error, and [ADR-0246](0246-github-watches-production.md) alerts on it.
 
 ## Alternatives considered
 

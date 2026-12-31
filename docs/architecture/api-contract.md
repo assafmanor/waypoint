@@ -16,9 +16,10 @@
 
 ## Health
 
-| Method | Path      | Auth | Purpose                |
-| ------ | --------- | ---- | ---------------------- |
-| GET    | `/health` | none | Liveness (implemented) |
+| Method | Path             | Auth | Purpose                                                                      |
+| ------ | ---------------- | ---- | ---------------------------------------------------------------------------- |
+| GET    | `/health`        | none | Liveness (implemented)                                                       |
+| GET    | `/health/errors` | none | → `{ count, windowMinutes }`: errors logged lately, a number only (ADR-0246) |
 
 ## Auth (detail in auth-and-google.md)
 

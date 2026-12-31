@@ -1,0 +1,28 @@
+name: Watch production
+
+# The app cannot report its own outage, so this runs outside it (ADR-0246). GitHub may start a
+# scheduled run late, and stops scheduling after 60 days without a commit.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watch-production
+
+jobs:
+  watch:
+    if: github.repository == 'assafmanor/waypoint'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: .github/watch-production.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
