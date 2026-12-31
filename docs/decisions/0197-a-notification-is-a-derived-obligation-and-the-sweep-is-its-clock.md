@@ -97,6 +97,8 @@ Each tick: find candidate obligations in a bounded window, resolve each to the i
 
 **A missed tick is dropped, not delivered late.** Each kind declares a `staleAfter` (0198's table). A "leave for the airport" is worthless twenty minutes late; "a task is overdue" is still true tomorrow but is the morning digest's job by then, not a stale point send. Downtime therefore loses sends rather than replaying a burst — the same posture as ADR-0180's "surplus work is dropped, never queued", and the opposite of what a durable queue would give us, which is a redeploy that fires eleven notifications at once.
 
+**A failure drops the smallest thing it can** (2026-12-31): a kind that throws is skipped for the tick and named in the log, and a candidate that throws is skipped alone. The second matters more than it looks. Claims are written before the dispatch, so a throw between the two used to leave every earlier claim in that tick recorded as sent and never delivered.
+
 **What is genuinely lost by not having a queue**, recorded so it is not rediscovered as a surprise: retry-with-backoff on a transient push-service failure (we drop, and the next tick or the morning digest carries it), and fan-out throughput. Both are volume properties, and §3.1 is where they get thresholds instead of adjectives.
 
 ### 3.1 What a queue would replace, and when it becomes the right call

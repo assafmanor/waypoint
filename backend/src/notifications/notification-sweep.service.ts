@@ -57,6 +57,8 @@ export interface SweepReport {
   /** Claimed, then reached no device, so the claim was handed back for the next tick to
    *  re-derive (ADR-0197 §10). Non-zero means somebody's notification is late, not lost. */
   released: number;
+  /** Threw while being weighed, so nothing was recorded and the next tick tries again. */
+  failed: number;
 }
 
 /**
@@ -98,6 +100,7 @@ const EMPTY_REPORT: SweepReport = {
   droppedPref: 0,
   alreadySent: 0,
   released: 0,
+  failed: 0,
 };
 
 @Injectable()
@@ -130,8 +133,13 @@ export class NotificationSweepService {
     // counted in one grouped query for the whole tick instead of one per candidate.
     const found: { candidate: DueSend; kind: NotificationKind }[] = [];
     for (const kind of NOTIFICATION_KINDS) {
-      const due = await kind.due({ prisma: this.prisma, nowMs, zonesFor, recapFor });
-      for (const candidate of due) found.push({ candidate, kind });
+      // One kind's unreadable row must not silence the other kinds, for everyone, every tick.
+      try {
+        const due = await kind.due({ prisma: this.prisma, nowMs, zonesFor, recapFor });
+        for (const candidate of due) found.push({ candidate, kind });
+      } catch (error) {
+        this.log.error(`${kind.id} skipped this tick: ${String(error)}`);
+      }
     }
     report.candidates = found.length;
     if (found.length === 0) return report;
@@ -158,9 +166,16 @@ export class NotificationSweepService {
     // and never the same one. Releases would quietly stop happening, with no failing test.
     const keys = new Map<string, LedgerKey>();
     for (const { candidate, kind } of found) {
-      if (await this.consider(candidate, kind, nowMs, zonesFor, spent, prefs, sent, report)) {
-        claimed.push(candidate);
-        keys.set(sendIdentity(candidate), this.keyFor(candidate, kind));
+      // Caught per candidate: escaping here would skip the dispatch below, and every claim
+      // already written would stand as "sent" for a send that never happened.
+      try {
+        if (await this.consider(candidate, kind, nowMs, zonesFor, spent, prefs, sent, report)) {
+          claimed.push(candidate);
+          keys.set(sendIdentity(candidate), this.keyFor(candidate, kind));
+        }
+      } catch (error) {
+        report.failed += 1;
+        this.log.error(`${candidate.kind} for trip ${candidate.tripId} failed: ${String(error)}`);
       }
     }
 
@@ -182,7 +197,8 @@ export class NotificationSweepService {
         `sweep: ${report.candidates} candidates, ${report.claimed} claimed, ` +
           `${report.droppedStale} stale, ${report.deferredQuiet} quiet, ` +
           `${report.droppedCapped} capped, ${report.droppedPref} opted out, ` +
-          `${report.alreadySent} already sent, ${report.released} released for retry`,
+          `${report.alreadySent} already sent, ${report.released} released for retry, ` +
+          `${report.failed} failed`,
       );
     }
     return report;
@@ -291,7 +307,12 @@ export class NotificationSweepService {
     // Keyed by `userId|source` rather than by user, because the caps are per SOURCE
     // (ADR-0198 §5) — a person's six task reminders must not exhaust their one nudge.
     const spent = new Map<string, number>();
+    // What the cap exempts, the count skips too: a flight warning is not the app's one nudge.
+    const uncapped = new Set<string>(
+      NOTIFICATION_KINDS.filter((kind) => kind.timeCritical).map((kind) => kind.id),
+    );
     for (const row of rows) {
+      if (uncapped.has(row.kind)) continue;
       const key = `${row.userId}|${dailySource(row.kind)}`;
       spent.set(key, (spent.get(key) ?? 0) + row._count._all);
     }
@@ -473,7 +494,7 @@ export class NotificationSweepService {
       report.claimed += 1;
       // Counted against the budget in-memory too, so one tick cannot spend the same allowance
       // twice — the grouped query above is a snapshot from before any of these claims.
-      spent.set(key, (spent.get(key) ?? 0) + 1);
+      if (!kind.timeCritical) spent.set(key, (spent.get(key) ?? 0) + 1);
       return true;
     } catch {
       report.alreadySent += 1;
