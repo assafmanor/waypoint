@@ -190,6 +190,8 @@ describe('the updates page (ADR-0245)', () => {
       tripId: 't1',
       tripName: 'יפן',
       status: 'pending' as const,
+      requestedAt: new Date(getNow()).toISOString(),
+      answeredAt: null,
       expiresAt: new Date(getNow() + 60 * 60_000).toISOString(),
       items,
     });
