@@ -38,6 +38,7 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **An assistant's identity travels with the request** (`runAsAssistant`), so existing services keep their signatures and every change they write names the request that caused it.
 - **The booking lock is in `ChangeService`** (`sync/assistant-lock.ts`), under the trip's lock. It compares the protected rows before and after a write instead of trusting the operation the caller declared, so the unguarded paths below are covered. Protected: bookings, hard events, events linked to a booking, anything attached to a booking, and the places those stand on. Any deletion is refused too. Of the trip itself, an admin's assistant may change the name and dates and never anything else, approval or not. Trip deletion bypasses `ChangeService` and refuses assistants itself.
 - **An approval names its items and the version of each.** Only those items pass, and none if one changed since the person was asked. A booking's linked event is a separate item.
+- **Which trip is meant** is decided once, in `assistant/trip-choice.ts`: the one named, else the one happening today where it is, else the only upcoming one, else the assistant asks. **A name that matches nothing asks too**, because falling back to the current trip would answer about, or change, the wrong one.
 - **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
 
 ## Consequences
