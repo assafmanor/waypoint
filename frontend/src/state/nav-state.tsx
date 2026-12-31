@@ -51,6 +51,8 @@ export type SettingsFrom = (typeof SETTINGS_FROM)[keyof typeof SETTINGS_FROM];
 
 export const SETTINGS_PATH = '/settings';
 export const SETTINGS_PICTURE_PATH = '/settings/picture';
+/** The updates page (ADR-0245). Opened by the bell in a trip, so back is that trip. */
+export const UPDATES_PATH = '/updates';
 
 /** The link to open your own settings, carrying its return target. */
 export function settingsPath(from: SettingsFrom): string {
@@ -265,7 +267,7 @@ function parentRoute(pathname: string, search = ''): string {
     // navigated to.
     return from === SETTINGS_FROM.HOME ? '/' : EXIT_TRIP_TO;
   }
-  if (pathname.startsWith('/trip/')) return '/';
+  if (pathname.startsWith('/trip/') || pathname === UPDATES_PATH) return '/';
   return EXIT_TRIP_TO;
 }
 

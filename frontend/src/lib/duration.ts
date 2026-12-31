@@ -39,7 +39,7 @@ import { t } from '../i18n/he';
 export function agoLabel(iso: string, nowMs: number): string {
   const minutes = Math.floor((nowMs - Date.parse(iso)) / MS_PER_MINUTE);
   const elapsed = formatDuration(minutes);
-  return elapsed ? t.changeFeed.relTime.agoPrefix(elapsed) : t.changeFeed.relTime.now;
+  return elapsed ? t.relTime.agoPrefix(elapsed) : t.relTime.now;
 }
 
 /** Hours+minutes as a phrase ("5:45 שע׳" / "שעתיים" / "45 דק׳"), reusing the

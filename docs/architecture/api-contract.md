@@ -313,6 +313,7 @@ never waits on generation.
 - `GET /auth/google?returnTo=` — takes only `/assistant/permission/:id` and `/assistant/approve/:id`.
 - `GET /me` carries `assistantAccess`, and `PATCH /trips/:tripId` (admin) takes `assistantsAllowed` and `assistantSecretsAllowed`.
 - `POST /trips/:tripId/assistant-requests/:requestId/undo` takes back everything that request changed: `204`, also when it was undone already. `409 HARD_EVENT_REQUIRES_CONFIRM` (without `details`) when it touches a booking or a hard event, until sent with `?confirm=true`. `409 ASSISTANT_UNDO_UNAVAILABLE` when something was edited since, and nothing is undone. `403` when it renamed or re-dated the trip and the caller is no admin.
+- `GET /me/updates` is the updates page: `waiting` (requests that need this person's approval; empty until booking approvals are built) and `lines`, a week of changes across all their live trips, newest first, already joined into bursts. Built from named fields, never from a `Change`'s `before`/`after`, which hold confirmation codes. A line carries `undo` only for an assistant's request.
 - Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED`, `ASSISTANT_APPROVAL_STALE` and `ASSISTANT_UNDO_UNAVAILABLE` (409). None carries trip data.
 
 ## Realtime

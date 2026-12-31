@@ -8,9 +8,10 @@ import { AssistantConnectionsService } from './oauth/assistant-connections.servi
 import { OAuthProviderService } from './oauth/oauth-provider.service';
 import { OAuthController } from './oauth/oauth.controller';
 import { UndoModule } from './undo/undo.module';
+import { UpdatesModule } from './updates/updates.module';
 
 @Module({
-  imports: [UndoModule],
+  imports: [UndoModule, UpdatesModule],
   controllers: [
     McpController,
     OAuthController,

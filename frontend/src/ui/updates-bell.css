@@ -1,0 +1,49 @@
+.upd-btn {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--chrome-ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+.upd-btn.is-quiet {
+  color: var(--chrome-ink-dim);
+}
+.upd-btn:focus-visible {
+  outline: 2.5px solid var(--chrome-ink);
+  outline-offset: -2px;
+  border-radius: 9px;
+}
+.upd-count,
+.upd-dot {
+  position: absolute;
+  background: var(--chrome-ink);
+  box-shadow: 0 0 0 2px var(--chrome-ring);
+  border-radius: var(--radius-999);
+}
+.upd-count {
+  inset-block-start: 4px;
+  inset-inline-end: -1px;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 4px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  /* Amber, unlike the dot: what waits for a yes is a booking, a commitment with a deadline. */
+  background: var(--amber);
+  color: var(--on-amber);
+  font: 700 12px/1 var(--font-body);
+}
+.upd-dot {
+  inset-block-start: 9px;
+  inset-inline-end: 5px;
+  width: 8px;
+  height: 8px;
+}

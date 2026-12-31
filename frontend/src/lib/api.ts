@@ -28,6 +28,7 @@ import {
   tripEventSchema,
   tripSchema,
   tripSnapshotSchema,
+  updatesSchema,
   ERROR_CODE,
   type Booking,
   type Change,
@@ -76,6 +77,7 @@ import {
   type TripEvent,
   type TripSnapshot,
   type UpdateBookingInput,
+  type Updates,
   type UpdateEventInput,
   type UpdatePlaceInput,
   type UpdateMeInput,
@@ -1240,6 +1242,27 @@ export async function fetchSharedTripBook(code: string): Promise<Blob> {
   const res = await fetch(sharedTripBookUrl(code));
   if (!res.ok) return throwApiError(res);
   return res.blob();
+}
+
+/** What waits for you and what the group changed this week, across every trip (ADR-0245). */
+export async function fetchUpdates(): Promise<Updates> {
+  const res = await apiFetch(`${API_BASE_URL}/me/updates`);
+  if (!res.ok) return throwApiError(res);
+  return updatesSchema.parse(await readJson(res));
+}
+
+/** Take back everything one assistant request changed. `confirm` is the person's yes to undoing
+ *  a booking or a hard event. */
+export async function undoAssistantRequest(
+  tripId: string,
+  requestId: string,
+  confirm: boolean,
+): Promise<void> {
+  const res = await apiFetch(
+    `${API_BASE_URL}/trips/${tripId}/assistant-requests/${requestId}/undo?confirm=${confirm}`,
+    { method: HTTP_METHOD.POST },
+  );
+  if (!res.ok) return throwApiError(res);
 }
 
 /** The trip and its roster. A small read beside `fetchSnapshot`, used where a surface needs
