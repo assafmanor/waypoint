@@ -14,6 +14,7 @@ import {
 } from '../lib/api';
 import { isNetworkError, isOffline } from '../lib/outbox';
 import { wipeLocalData } from '../lib/cache';
+import { signInReturnPath } from '../lib/intent';
 import { reconcileThisDevice, unsubscribeThisDevice } from '../lib/push';
 import { standInAfter, withDeadline } from '../lib/deadline';
 import {
@@ -137,11 +138,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // FIRST await of the whole app, and with the radios on but no upstream it never
       // settled — so the boot screen stayed up before the trip snapshot was even asked for.
       //
-      // What is bounded here is only this WAIT. `refreshAccessToken` itself, its in-flight
-      // coalescing and its cross-tab lock are untouched, deliberately: bounding the refresh
-      // would turn a slow-but-alive one into a forced sign-out, which is a product call and
-      // not this fix's to make. Giving up on the wait costs nothing — it is what a *failed*
-      // refresh already does here, and a late one still installs its token for the next call.
+      // The refresh bounds its own request and body; this bounds the two together. Giving up
+      // costs nothing: it is what a *failed* refresh already does here.
       //
       // **And a bound is only half of it** (owner report, low reception abroad): the wait it
       // ends is twenty seconds long, and on a link that is alive but crawling the whole boot
@@ -207,7 +205,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Full navigation, not a client route — this is server-driven OAuth (ADR-0020).
   const login = () => {
-    window.location.href = `${API_BASE_URL}/auth/google`;
+    const returnTo = signInReturnPath();
+    const query = returnTo ? `?${new URLSearchParams({ returnTo })}` : '';
+    window.location.href = `${API_BASE_URL}/auth/google${query}`;
   };
 
   const logout = async () => {

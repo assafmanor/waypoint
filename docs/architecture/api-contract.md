@@ -306,7 +306,11 @@ never waits on generation.
 
 ## Assistant access (ADR-0245)
 
-- `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, otherwise `401` until assistant sign-in is built. App tokens and `DEV_AUTH` never work here.
+- `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, `401` with a pointer to sign-in without a live assistant token. App tokens and `DEV_AUTH` never work here.
+- `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/oauth/*` — sign-in for assistants, by the OAuth standards rather than our envelope. `404` while access is `off`.
+- `GET /me/assistants` → `AssistantConnection[]`, only those that still work. `DELETE /me/assistants/:id` → `204`, effective at once. Both work while access is `off`.
+- `GET /me/assistant-requests/:requestId` → `AssistantPermissionRequest`. `POST …/grant` (`GrantAssistantInput`) and `POST …/decline` → `{ redirectUrl }`, to open as a full navigation. One `404` for expired, answered, unknown and started in another browser.
+- `GET /auth/google?returnTo=` — takes only `/assistant/permission/:id` and `/assistant/approve/:id`.
 - `GET /me` carries `assistantAccess`, and `PATCH /trips/:tripId` (admin) takes `assistantsAllowed` and `assistantSecretsAllowed`.
 - `POST /trips/:tripId/assistant-requests/:requestId/undo` takes back everything that request changed: `204`, also when it was undone already. `409 HARD_EVENT_REQUIRES_CONFIRM` (without `details`) when it touches a booking or a hard event, until sent with `?confirm=true`. `409 ASSISTANT_UNDO_UNAVAILABLE` when something was edited since, and nothing is undone. `403` when it renamed or re-dated the trip and the caller is no admin.
 - Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED`, `ASSISTANT_APPROVAL_STALE` and `ASSISTANT_UNDO_UNAVAILABLE` (409). None carries trip data.

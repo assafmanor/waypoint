@@ -50,6 +50,14 @@ export const grantAssistantSchema = z.object({
 });
 export type GrantAssistantInput = z.infer<typeof grantAssistantSchema>;
 
+/** Where the browser goes after an answer, to hand it to the assistant. */
+export const assistantRedirectSchema = z.object({ redirectUrl: z.string() });
+export type AssistantRedirect = z.infer<typeof assistantRedirectSchema>;
+
+/** The only pages Google sign-in may return to. They are opened from outside the app, where the
+ *  installed app can catch Google's answer in a window that never saw the page. */
+export const SIGN_IN_RETURN_PATTERN = /^\/assistant\/(permission|approve)\/[\w-]{1,64}$/;
+
 export const approvalStatusSchema = z.enum(['pending', 'approved', 'declined', 'expired', 'stale']);
 export type ApprovalStatus = z.infer<typeof approvalStatusSchema>;
 
