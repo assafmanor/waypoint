@@ -35,6 +35,7 @@ import {
 import { BOOKINGS, EVENTS, TRIP } from '../fixtures';
 import { API_TIMEOUT_MS, LOCAL_READ_TIMEOUT_MS } from '../constants';
 import { PhaseTimeoutError } from './deadline';
+import { isNetworkError } from './outbox';
 
 const snapshotBody = {
   trip: TRIP,
@@ -86,6 +87,32 @@ describe('apiFetch 401 → silent refresh (ADR-0020: 15-min access JWT)', () => 
     const res = await apiFetch('/x');
     expect(res.status).toBe(401);
     expect(onExpired).toHaveBeenCalledOnce();
+  });
+});
+
+// Only the server saying "no such session" ends one. Anything else is the refresh not having
+// been answered, and expiring on it wipes the device's offline trip (ADR-0066 amendment).
+describe('a refresh that was not answered is not an expired session', () => {
+  const unanswered: [string, () => Response][] = [
+    ['a 502 mid-deploy', () => new Response('bad gateway', { status: 502 })],
+    ['a 429 from the rate limit', () => new Response(null, { status: 429 })],
+    ['a 200 that is not ours', () => new Response('<html>hotel wifi</html>', { status: 200 })],
+  ];
+  it.each(unanswered)('%s fails as a network error and expires nothing', async (_name, refresh) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url.endsWith('/auth/refresh') ? refresh() : new Response(null, { status: 401 }),
+        ),
+      ),
+    );
+    const onExpired = vi.fn();
+    setOnSessionExpired(onExpired);
+
+    const err: unknown = await apiFetch('/x').catch((e: unknown) => e);
+    expect(isNetworkError(err)).toBe(true);
+    expect(onExpired).not.toHaveBeenCalled();
   });
 });
 

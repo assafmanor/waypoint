@@ -202,13 +202,29 @@ function withRefreshLock(run: () => Promise<boolean>): Promise<boolean> {
   return locks.request('wp-refresh', () => run()) as unknown as Promise<boolean>;
 }
 
+/** The refresh was not answered: a gateway mid-deploy, a rate limit, somebody else's login
+ *  page. It says nothing about the session, so it must never reach `onSessionExpired`, which
+ *  wipes the device. A `TypeError` because that is what `fetch` throws when the network did
+ *  not work, and so what `isNetworkError` already routes to queueing and cached reads. */
+class RefreshUnavailableError extends TypeError {
+  constructor(status: number) {
+    super(`token refresh unavailable: ${status}`);
+    this.name = 'RefreshUnavailableError';
+  }
+}
+
+/** `false` means exactly one thing: the server refused this session. Every other failure
+ *  throws. */
 async function doRefresh(): Promise<boolean> {
   const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
     method: HTTP_METHOD.POST,
     credentials: 'include',
   });
-  if (!res.ok) return false;
-  accessToken = accessTokenResponseSchema.parse(await res.json()).accessToken;
+  if (res.status === 401) return false;
+  if (!res.ok) throw new RefreshUnavailableError(res.status);
+  const body = accessTokenResponseSchema.safeParse(await res.json().catch(() => null));
+  if (!body.success) throw new RefreshUnavailableError(res.status);
+  accessToken = body.data.accessToken;
   return true;
 }
 

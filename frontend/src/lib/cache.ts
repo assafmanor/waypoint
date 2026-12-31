@@ -424,7 +424,7 @@ export const coerceTripPatch = (after: unknown): Partial<Trip> | undefined =>
  *  loss, F-01): all Dexie tables, the per-device active-trip pointer, and the
  *  decrypted document blobs, then re-primes the (now empty) outbox badge. Each
  *  subsystem is isolated so one failure can't leave another's data behind. */
-export async function wipeLocalData(): Promise<void> {
+export async function wipeLocalData({ keepOutbox = false } = {}): Promise<void> {
   try {
     await db.transaction(
       'rw',
@@ -436,7 +436,7 @@ export async function wipeLocalData(): Promise<void> {
           db.documents.clear(),
           db.snapshotMeta.clear(),
           db.tripList.clear(),
-          db.outbox.clear(),
+          keepOutbox ? undefined : db.outbox.clear(),
           // Route legs carry no `tripId` and nothing anyone authored (ADR-0205 §4), so
           // `clearTripCache` has nothing to delete for one trip — but a leg IS a pair of
           // coordinates this session travelled between, so sign-out clears the table.
