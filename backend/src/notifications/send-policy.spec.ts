@@ -169,6 +169,7 @@ describe('the daily caps (ADR-0198 §5)', () => {
     ['group.imminent', 'nudge'],
     ['event.hard.soon', 'nudge'],
     ['memory.anniversary', 'memory'],
+    ['approval.waiting', 'approval'],
   ])('classifies %s as %s', (kind, source) => {
     expect(dailySource(kind)).toBe(source);
   });
