@@ -81,6 +81,8 @@ vi.mock('./state/trip-state', () => ({
     usingCachedSnapshot: false,
   }),
 }));
+let updates = { waiting: 0, hasNew: (_tripId?: string) => false };
+vi.mock('./state/updates', () => ({ useUpdates: () => updates, updatesChangedSoon: vi.fn() }));
 vi.mock('./state/auth-state', () => ({ useAuth: () => ({ me: { user: ME } }) }));
 vi.mock('./state/mode-state', () => ({
   useMode: () => ({ mode, chromeMode: mode, phase, isFinished: phase === 'past', setOverride }),
@@ -112,6 +114,7 @@ const renderHeader = (props: Partial<Parameters<typeof Header>[0]> & { at?: stri
         onOpenPeople={props.onOpenPeople ?? noop}
         onOpenSettings={props.onOpenSettings ?? noop}
         onOpenAssistant={props.onOpenAssistant ?? noop}
+        onOpenUpdates={props.onOpenUpdates ?? noop}
         otherTripCount={props.otherTripCount}
         allDays={props.allDays}
       />,
@@ -291,6 +294,12 @@ describe('the empty-day marker', () => {
     expect(container.querySelectorAll('.wp-daypill')).toHaveLength(10);
     expect(container.querySelectorAll('.wp-daypill.empty')).toHaveLength(0);
   });
+
+  it('has no bell on a finished trip, and one on every other (ADR-0245)', () => {
+    expect(renderHeader().container.querySelector('.upd-btn')).not.toBeNull();
+    phase = 'past';
+    expect(renderHeader().container.querySelector('.upd-btn')).toBeNull();
+  });
 });
 
 // **One remembered day, shown only where a day is what you are looking at** (field
@@ -397,5 +406,14 @@ describe('the mode control', () => {
     renderHeader({ onOpenAssistant });
     fireEvent.click(screen.getByRole('button', { name: assistantCopy.sheet.open }));
     expect(onOpenAssistant).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the updates page from a bell that says what waits (ADR-0245)', () => {
+    updates = { waiting: 2, hasNew: () => true };
+    const onOpenUpdates = vi.fn();
+    renderHeader({ onOpenUpdates });
+    fireEvent.click(screen.getByRole('button', { name: assistantCopy.updates.bell(2, true) }));
+    expect(onOpenUpdates).toHaveBeenCalledTimes(1);
+    updates = { waiting: 0, hasNew: () => false };
   });
 });

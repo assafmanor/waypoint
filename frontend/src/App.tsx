@@ -20,6 +20,8 @@ import {
   settingsPath,
   shouldResetToHomeOnResume,
   tabShowsSelectedDay,
+  UPDATES_FROM_TRIPS,
+  UPDATES_PATH,
   useCloseAllOverlays,
   navDirectionFrom,
   type NavDir,
@@ -110,6 +112,7 @@ import { formatDuration } from './lib/duration';
 import { monthLabelFor, tripDates, tripDayNumber, weekdayLetter } from './lib/time';
 import { t } from './i18n/he';
 import { AssistantButton, AssistantSheet } from './ui/AssistantSheet';
+import { UpdatesBell } from './ui/UpdatesBell';
 import './App.css';
 import './screens.css';
 // Global rather than owned by `useFormErrors` (ADR-0150): `data-invalid` is an
@@ -132,6 +135,7 @@ const UserPicture = lazyRoute(() => import('./screens/UserPicture'));
 const ConnectedAssistants = lazyRoute(() => import('./screens/assistant/ConnectedAssistants'));
 const ConnectAssistant = lazyRoute(() => import('./screens/assistant/ConnectAssistant'));
 const AssistantPermission = lazyRoute(() => import('./screens/assistant/AssistantPermission'));
+const Updates = lazyRoute(() => import('./screens/updates/Updates'));
 const AssistantApproval = lazyRoute(() => import('./screens/assistant/AssistantApproval'));
 
 // Small tail added past the transition's own duration before disarming the
@@ -219,6 +223,7 @@ export function Header({
   onOpenPeople,
   onOpenSettings,
   onOpenAssistant,
+  onOpenUpdates,
   allDays,
   otherTripCount = 0,
 }: {
@@ -228,6 +233,7 @@ export function Header({
   onOpenSettings: () => void;
   /** Opens the trip's one door to AI assistants (ADR-0245). */
   onOpenAssistant: () => void;
+  onOpenUpdates: () => void;
   /** The Map's all-days scope is on (ADR-0110 §4) — screen-local state the shell
    *  hands down, since the app tracks exactly one active date. Whether the strip
    *  then singles out a day is this header's own call (see `unscoped` below). */
@@ -332,6 +338,8 @@ export function Header({
   return (
     <header className="header mode-chrome" data-mode={mode} data-phase={phase}>
       <div className="hdr-top">
+        {/* A finished trip has nothing left to follow; My trips' bell still covers it. */}
+        {!isFinished && <UpdatesBell tripId={trip.id} onOpen={onOpenUpdates} />}
         <button
           ref={tripChipRef}
           className="hdr-trip"
@@ -646,8 +654,8 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
       bodyClassName={fullBleed ? BODY_FULLBLEED : undefined}
       chrome={chromeReclaimed ? CHROME_RECLAIMED : chromeCondensed ? CHROME_CONDENSED : undefined}
       // A drag auto-scrolls the body at the edge bands (ADR-0116), and a header
-      // collapsing mid-gesture would move every row, day pill and drop target 52px
-      // out from under the finger. So the chrome holds where the drag found it.
+      // sliding away mid-gesture would move the day pills, which are drop targets,
+      // 52px from the finger. So the chrome holds where the drag found it.
       holdChrome={dragging}
       header={
         <Header
@@ -656,6 +664,7 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
           onOpenPeople={() => setRosterOpen(true)}
           onOpenSettings={() => navigate(`/trip/${trip.id}/settings`)}
           onOpenAssistant={() => setAssistantOpen(true)}
+          onOpenUpdates={() => navigate(UPDATES_PATH)}
           allDays={allDays}
           otherTripCount={otherTripCount}
         />
@@ -737,6 +746,7 @@ function AllTripsRoute() {
     <>
       <AllTrips
         onOpenAccount={() => navigate(settingsPath(SETTINGS_FROM.TRIPS))}
+        onOpenUpdates={() => navigate(UPDATES_FROM_TRIPS)}
         onShare={share.open}
       />
       {share.sheet}
@@ -931,6 +941,7 @@ function AppRoutes() {
             <Route path="settings/picture" element={<UserPicture />} />
             <Route path="settings/assistants" element={<ConnectedAssistants />} />
             <Route path="settings/assistants/connect" element={<ConnectAssistant />} />
+            <Route path="updates" element={<Updates />} />
             {/* Opened from outside the app, so a signed-out person comes through `AuthGate`,
               which remembers the PATH and drops the query (ADR-0245). The id stays in the path. */}
             <Route path="assistant/permission/:requestId" element={<AssistantPermission />} />

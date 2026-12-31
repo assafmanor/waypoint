@@ -8,5 +8,6 @@ import { NotesService } from './notes.service';
   imports: [SyncModule],
   controllers: [NotesController],
   providers: [NotesService, MembershipGuard],
+  exports: [NotesService],
 })
 export class NotesModule {}

@@ -10,6 +10,7 @@
 
 export type IconName =
   | 'caret'
+  | 'bell'
   | 'undo'
   | 'reset'
   | 'download'
@@ -384,6 +385,7 @@ const PATHS: Record<IconName, string> = {
   // the value came from a rule, not from a model.
   sparkle:
     'M11 3.4l1.5 4.1 4.1 1.5-4.1 1.5L11 14.6 9.5 10.5 5.4 9l4.1-1.5Z M17.8 14.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8Z',
+  bell: 'M18 9a6 6 0 0 0-12 0c0 5-2 6.6-2 6.6h16S18 14 18 9Z M10.2 19.4a2 2 0 0 0 3.6 0',
   // Your own assistant, OUTSIDE the app (ADR-0245): a sparkle with an arrow leaving it. A bare
   // sparkle is what products put on a chat of their own, and this app has none. The arrow
   // leaves to the left, which is outward in RTL.

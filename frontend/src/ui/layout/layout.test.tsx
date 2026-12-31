@@ -83,10 +83,8 @@ describe('AppShell', () => {
     expect(second).not.toBe(first);
   });
 
-  // The third surface-driven modifier (ADR-0149 §7). jsdom reports every scroll
-  // dimension as 0, so the shell's own scroll path can't fire here — which is
-  // precisely why the surface DECLARATION is the thing worth asserting: it is the
-  // only route to a condensed chrome on a body that never scrolls.
+  // The third surface-driven modifier (ADR-0149 §7). A surface declares
+  // it, or the body's own scroll reaches it; the geometry is `e2e/chrome-condense.spec.ts`.
   describe('the condensed chrome', () => {
     it('applies a surface-declared condense as data-chrome', () => {
       const { container } = render(<AppShell chrome={CHROME_CONDENSED}>body</AppShell>);
@@ -107,38 +105,52 @@ describe('AppShell', () => {
       expect(app.getAttribute('data-chrome-row')).toBe('open');
     });
 
-    // The regression this exists to catch, and it shipped once: the scroll path
-    // writes `--chrome-open` inline, an inline value outranks the selector carrying
-    // a surface's declaration, and the Map simply stopped collapsing. Nothing of the
-    // scroll path may touch a frame whose chrome was declared.
-    it('writes nothing of its own under a declared chrome', () => {
+    it('leaves a declared chrome to the surface that declared it', () => {
       const { container } = render(<AppShell chrome={CHROME_CONDENSED}>body</AppShell>);
-      const app = container.querySelector('.app') as HTMLElement;
-      expect(app.style.getPropertyValue('--chrome-open')).toBe('');
-      expect(app.hasAttribute('data-chrome-row')).toBe(false);
+      scrollTo(container, 600);
+      expect(container.querySelector('.app')!.hasAttribute('data-chrome-row')).toBe(false);
     });
 
-    // A drag auto-scrolls the body at the edge bands, and a header collapsing
-    // mid-gesture moves every drop target 52px out from under the finger. jsdom
-    // can't scroll, so what is pinned here is the one thing that would have
-    // undone the hold on its own: `holdChrome` must not re-run the effect, whose
-    // first act is to reset the state — entering a drag would then EXPAND the
-    // chrome, doing exactly what the hold exists to prevent.
-    it('holding the chrome does not itself reset it', () => {
-      const { container, rerender } = render(<AppShell chrome={CHROME_CONDENSED}>body</AppShell>);
-      const frame = () => container.querySelector('.app')!.getAttribute('data-chrome');
-      expect(frame()).toBe('condensed');
-      rerender(
-        <AppShell chrome={CHROME_CONDENSED} holdChrome>
-          body
-        </AppShell>,
-      );
-      expect(frame()).toBe('condensed');
-      rerender(<AppShell chrome={CHROME_CONDENSED}>body</AppShell>);
-      expect(frame()).toBe('condensed');
+    it('condenses on a scroll down and opens again on a scroll up', () => {
+      const { container } = render(<AppShell>body</AppShell>);
+      scrollTo(container, 600);
+      expect(row(container)).toBe('closed');
+      scrollTo(container, 400);
+      expect(row(container)).toBe('open');
+    });
+
+    it('is not opened by a list that shrank under it', () => {
+      const { container } = render(<AppShell>body</AppShell>);
+      scrollTo(container, 2300);
+      scrollTo(container, 1300, 2000);
+      expect(row(container)).toBe('closed');
+    });
+
+    // A drag auto-scrolls the body at the edge bands, and the day pills are drop targets.
+    it('holds still for a drag, then catches up when it ends at the top', () => {
+      const { container, rerender } = render(<AppShell>body</AppShell>);
+      scrollTo(container, 600);
+      rerender(<AppShell holdChrome>body</AppShell>);
+      expect(row(container)).toBe('closed');
+      scrollTo(container, 0);
+      expect(row(container)).toBe('closed');
+      rerender(<AppShell>body</AppShell>);
+      expect(row(container)).toBe('open');
     });
   });
 });
+
+const row = (container: HTMLElement) =>
+  container.querySelector('.app')!.getAttribute('data-chrome-row');
+
+/** jsdom has no layout, so the extent the hook clamps against is stated here. */
+function scrollTo(container: HTMLElement, top: number, scrollHeight = 3000) {
+  const body = container.querySelector('.body') as HTMLElement;
+  Object.defineProperty(body, 'scrollHeight', { value: scrollHeight, configurable: true });
+  Object.defineProperty(body, 'clientHeight', { value: 700, configurable: true });
+  body.scrollTop = top;
+  fireEvent.scroll(body);
+}
 
 describe('Screen', () => {
   it('applies the centered container class and size hook', () => {
