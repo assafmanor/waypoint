@@ -228,6 +228,16 @@ describe('a request that cannot be approved', () => {
     expect(text()).toContain('נועם');
   });
 
+  it('leaves out what was asked for when an outdated request was to delete', async () => {
+    const changedSince = { by: 'נועם', at: '2026-12-31T11:40:00.000Z', deleted: false };
+    const fields = [{ ...HOTEL.fields[0], after: null, now: '2027-04-06T07:30:00.000Z' }];
+    const items = [{ ...HOTEL, action: 'delete' as const, fields, changedSince }];
+    fetchApproval.mockResolvedValue(view({ status: 'stale', items }));
+    render(page());
+    await screen.findByText('16:30');
+    expect(text()).not.toContain(copy.staleAfter);
+  });
+
   it('tells the wrong person nothing about the trip or whose request it is', async () => {
     fetchApproval.mockRejectedValue(GONE);
     render(page());

@@ -384,7 +384,9 @@ function StaleItem({ item, now }: { item: ApprovalItem; now: number }) {
               {field.now !== undefined && (
                 <Fact label={copy.staleNow} value={showValue(item, field, field.now)} />
               )}
-              <Fact label={copy.staleAfter} value={showValue(item, field, field.after)} />
+              {item.action !== 'delete' && (
+                <Fact label={copy.staleAfter} value={showValue(item, field, field.after)} />
+              )}
             </dl>
           ))}
           <p className="appr-outside">{copy.staleBy(who)}</p>
