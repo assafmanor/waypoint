@@ -50,6 +50,10 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **A place is pinned only when it is clear**: the only result within 100 km of the destination or of a place the trip already has (a flight's two ends do not count), with a name that fits what was asked. A lone result that fails either test is asked about like several are. Only an option the server offered can be picked.
 - **Text with something hidden cannot be rewritten.** An assistant reads a note with its door code removed, so saving its version back would delete the code for everyone.
 - **A task can be given only to the person asking.** Giving one to someone else sends them a notification in the assistant's words, and assistants get no way to send messages.
+- **Reads are built field by field** in `assistant/read/trip-view.ts`, never by passing a row on, so a new column stays private until someone adds it. Hidden with codes and WiFi: the room number. Left out whole: notes and tasks on a document, because a note on a passport says what is in it. The answer lists the NAMES of what it hid, so the assistant can send the person to Travelive.
+- **Search matches the filtered answer, not the stored row.** Otherwise searching for a guessed code would confirm it.
+- **"What changed recently" gives field names, not old values**, and also filters by the codes still held in the log, since a deleted booking's code is nowhere else.
+- **An error reaches the assistant only if its text was written for one** (`AssistantToolError`, and the lock's own refusals). Anything else could carry a booking.
 - **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
 
 ### How a request is undone

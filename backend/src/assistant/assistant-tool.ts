@@ -37,3 +37,7 @@ export const defineTool = <Input extends z.ZodObject>(tool: AssistantTool<Input>
 export interface AssistantToolSource {
   tools(): AssistantTool[];
 }
+
+/** A refusal the assistant should read, such as "that day is outside the trip". Its message is
+ *  passed on as it is, so it must not quote the trip. */
+export class AssistantToolError extends Error {}

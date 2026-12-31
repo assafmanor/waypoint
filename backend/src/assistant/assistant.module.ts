@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import type { AssistantToolSource } from './assistant-tool';
 import { McpController } from './mcp.controller';
+import { ASSISTANT_TOOL_SOURCES, McpService } from './mcp.service';
 import {
   AssistantConnectionsController,
   AssistantRequestsController,
@@ -7,8 +9,12 @@ import {
 import { AssistantConnectionsService } from './oauth/assistant-connections.service';
 import { OAuthProviderService } from './oauth/oauth-provider.service';
 import { OAuthController } from './oauth/oauth.controller';
+import { AssistantReadTools } from './read/read-tools';
 import { UndoModule } from './undo/undo.module';
 import { AssistantWriteModule } from './write/assistant-write.module';
+import { ListToolsService } from './write/list-tools.service';
+import { PlanToolsService } from './write/plan-tools.service';
+import { TripToolsService } from './write/trip-tools.service';
 
 @Module({
   imports: [UndoModule, AssistantWriteModule],
@@ -18,6 +24,16 @@ import { AssistantWriteModule } from './write/assistant-write.module';
     AssistantConnectionsController,
     AssistantRequestsController,
   ],
-  providers: [OAuthProviderService, AssistantConnectionsService],
+  providers: [
+    OAuthProviderService,
+    AssistantConnectionsService,
+    McpService,
+    AssistantReadTools,
+    {
+      provide: ASSISTANT_TOOL_SOURCES,
+      useFactory: (...sources: AssistantToolSource[]) => sources,
+      inject: [AssistantReadTools, PlanToolsService, ListToolsService, TripToolsService],
+    },
+  ],
 })
 export class AssistantModule {}

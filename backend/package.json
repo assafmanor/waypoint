@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1086.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@nestjs/common": "^11.2.16",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.2.16",
