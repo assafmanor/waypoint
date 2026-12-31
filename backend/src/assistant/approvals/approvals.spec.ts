@@ -337,6 +337,20 @@ describe('changes that wait for approval (ADR-0245)', () => {
     });
   });
 
+  it('changes the place of a stay that has a day but no hour', async () => {
+    const { id } = await bookings.create(tripId, USER, {
+      type: 'hotel',
+      title: 'Sakura',
+      event: { date: '2027-04-03', kind: 'hard' },
+    });
+    const view = await ask('change_bookings', {
+      changes: [{ bookingId: id, place: { name: 'Sakura Hotel' } }],
+    });
+    expect(Object.keys(fieldsOf(view))).toEqual(['placeId']);
+    await approvals.approve(USER, view.id, 'page');
+    expect(await eventOf(id)).toMatchObject({ date: new Date('2027-04-03'), startsAt: null });
+  });
+
   it('changes a fixed plan that has no booking, and sends others to their own tool', async () => {
     const fixed = await events.create(tripId, USER, {
       date: '2027-04-05',
