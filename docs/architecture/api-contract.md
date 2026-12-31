@@ -308,6 +308,7 @@ never waits on generation.
 
 - `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, otherwise `401` until assistant sign-in is built. App tokens and `DEV_AUTH` never work here.
 - `GET /me` carries `assistantAccess`, and `PATCH /trips/:tripId` (admin) takes `assistantsAllowed` and `assistantSecretsAllowed`.
+- Tools that change flexible plans (`assistant/write/`, permission `plans`, not reachable until the `/mcp` handler is built): `add_plans`, `change_plans`, `add_ideas`, `change_idea_day`, `add_tasks`, `change_tasks`, `add_notes`, `change_note`, `pin_place`, `change_trip`. An answer names its trip and lists `saved` and `notSaved` items, with `placeOptions` when the person has to pick a place, and carries the `requestId` that undoes the whole call.
 - Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED` and `ASSISTANT_APPROVAL_STALE` (409). None carries trip data.
 
 ## Realtime
