@@ -103,6 +103,7 @@ const SNAPSHOT: TripSnapshot = {
   enrichments: {},
   fxRates: null,
   forecast: null,
+  assistantMarks: [],
   latestSeq: '10',
 };
 

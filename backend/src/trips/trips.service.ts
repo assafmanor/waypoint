@@ -29,6 +29,8 @@ import { forecastCells, WeatherService } from '../weather/weather.service';
 import { EnrichmentService } from '../enrichment/enrichment.service';
 import { assertTripAdmin } from '../common/trip-scope.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { refuseAssistant } from '../assistant/assistant-context';
+import { assistantMarksQuery, toAssistantMarkDto } from '../assistant/assistant-marks';
 import { ChangeService, type ChangeOp } from '../sync/change.service';
 import { generateInviteCode } from './invite.util';
 import {
@@ -160,6 +162,12 @@ export class TripsService {
             ...(input.endDate !== undefined && { endDate: new Date(input.endDate) }),
             ...(input.timezone !== undefined && { timezone: input.timezone }),
             ...(input.currency !== undefined && { currency: input.currency }),
+            ...(input.assistantsAllowed !== undefined && {
+              assistantsAllowed: input.assistantsAllowed,
+            }),
+            ...(input.assistantSecretsAllowed !== undefined && {
+              assistantSecretsAllowed: input.assistantSecretsAllowed,
+            }),
             updatedBy: actorUserId,
           },
         }),
@@ -172,6 +180,7 @@ export class TripsService {
    *  we fan out an ephemeral `trip`/`delete` change so connected members leave
    *  the trip live. Not toast-undoable (a double-confirm guards it client-side). */
   async deleteTrip(tripId: string, actorUserId: string): Promise<void> {
+    refuseAssistant(); // this delete never reaches `ChangeService`, where the lock is
     await this.assertAdmin(tripId, actorUserId);
     await this.prisma.trip.delete({ where: { id: tripId } });
     this.changes.broadcastEphemeral(tripId, this.syntheticChange(tripId, actorUserId));
@@ -469,6 +478,7 @@ export class TripsService {
       tasks,
       documentAttachments,
       travelModeOverrides,
+      assistantMarks,
     ] = await this.prisma.$transaction(
       [
         this.prisma.change.findFirst({
@@ -522,6 +532,7 @@ export class TripsService {
           where: { tripId },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         }),
+        assistantMarksQuery(this.prisma, tripId),
       ],
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
@@ -564,6 +575,7 @@ export class TripsService {
       tasks: tasks.map(toTaskDto),
       documentAttachments: documentAttachments.map(toDocumentAttachmentDto),
       travelModeOverrides: travelModeOverrides.map(toTravelModeOverrideDto),
+      assistantMarks: assistantMarks.map(toAssistantMarkDto),
       enrichments,
       fxRates,
       forecast,

@@ -60,6 +60,7 @@ function snapshot(overrides: Partial<TripSnapshot> = {}): TripSnapshot {
     enrichments: {},
     fxRates: null,
     forecast: null,
+    assistantMarks: [],
     latestSeq: '10',
     ...overrides,
   };

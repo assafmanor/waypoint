@@ -32,7 +32,8 @@ export class SyncController {
       where: { tripId, seq: { gt: BigInt(sinceSeqParam) } },
       orderBy: { seq: 'asc' },
       take: CHANGES_PAGE_LIMIT,
+      include: { assistantRequest: { select: { connection: { select: { name: true } } } } },
     });
-    return rows.map(toChangeDto);
+    return rows.map((row) => toChangeDto(row, row.assistantRequest?.connection.name));
   }
 }

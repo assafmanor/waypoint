@@ -1,6 +1,6 @@
 # 0245 — People bring their own AI assistant
 
-**Status:** Accepted (2026-12-31); "Copy trip for AI" built, the rest not
+**Status:** Accepted (2026-12-31); "Copy trip for AI" built; foundation built, switched off, and the assistant address refuses everyone
 **Relates:** [0004](0004-integrations-are-pipes.md) (integrations are pipes), [0011](0011-hard-soft-event-model.md) (hard/soft), [0012](0012-conflict-lww-undo.md) (undo), [0013](0013-google-only-auth-v1.md) and [0020](0020-auth-session-architecture.md) (sign-in, tokens), [0081](0081-group-change-feed.md) (the change feed)
 
 ## Context
@@ -32,6 +32,14 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **The label** describes the **last** change, so an edit by hand removes it. A symbol on the row and the sentence in the open card, because rows carry glyphs only ([0174](0174-an-attachment-is-marked-and-opened-and-an-event-has-a-read.md) §8). The first drawing had the words on the row; both are drawn, and the owner has been asked.
 - **Recent changes** is `ChangeFeed` ([0081](0081-group-change-feed.md)) for assistant changes only, on both Homes, one row per request, for 24 hours. It includes your own and is served, not buffered in memory. Undo is not offered once someone edited since. **Undoing a booking change goes through the hard-edit confirm**, because it is one.
 - **An approval link opened by the wrong person and one that never existed show the same page**, naming no trip and no person ([0143](0143-the-invite-pass-arrives-and-gets-stamped.md) §5's rule).
+
+### How the server holds an assistant to this
+
+- **`ASSISTANT_ACCESS`** (`off`, `read`, `plans`, `bookings`) caps every connection in a deployment. Missing is `off`.
+- **An assistant's identity travels with the request** (`runAsAssistant`), so existing services keep their signatures and every change they write names the request that caused it.
+- **The booking lock is in `ChangeService`** (`sync/assistant-lock.ts`), under the trip's lock. It compares the protected rows before and after a write instead of trusting the operation the caller declared, so the unguarded paths below are covered. Protected: bookings, hard events, events linked to a booking, anything attached to a booking, and the places those stand on. Any deletion is refused too. Of the trip itself, an admin's assistant may change the name and dates and never anything else, approval or not. Trip deletion bypasses `ChangeService` and refuses assistants itself.
+- **An approval names its items and the version of each.** Only those items pass, and none if one changed since the person was asked. A booking's linked event is a separate item.
+- **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
 
 ## Consequences
 

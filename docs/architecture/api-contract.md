@@ -302,6 +302,14 @@ never waits on generation.
 - **Only what we know is sent.** The store's `absent` state (the negative cache's "we looked and there is nothing", §6.4) stays server-side: a surface renders "we know nothing" identically whether we never asked or asked and came back empty (ADR-0167 §6), and a missing key is that state.
 - **An image arrives as a URL, never a `blobKey`** — the same move `documentSummarySchema` makes by omitting `fileRef`, so no client knows the content route's shape.
 
+**And `assistantMarks`** (ADR-0245): the items whose latest change an assistant made, so the label survives a reload. A `Change` carries the same thing live as `assistant: { requestId, name }`. The name is the assistant's own and is untrusted text.
+
+## Assistant access (ADR-0245)
+
+- `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, otherwise `401` until assistant sign-in is built. App tokens and `DEV_AUTH` never work here.
+- `GET /me` carries `assistantAccess`, and `PATCH /trips/:tripId` (admin) takes `assistantsAllowed` and `assistantSecretsAllowed`.
+- Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED` and `ASSISTANT_APPROVAL_STALE` (409). None carries trip data.
+
 ## Realtime
 
 - `WS /trips/:tripId/stream` — server pushes `change` events (each carrying its `seq`) to connected members; `hello` carries `latestSeq` for gap-detection. Authenticated via the session cookie. Message protocol in [sync-and-offline.md](sync-and-offline.md).
