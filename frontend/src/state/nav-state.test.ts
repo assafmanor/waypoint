@@ -113,6 +113,18 @@ describe('resolveBack — the one layer-peeling decision (ADR-0090, behavior of 
     });
   });
 
+  it('backs out of connecting an assistant to wherever it was opened from', () => {
+    const pathname = '/settings/assistants/connect';
+    expect(resolveBack({ ...base, pathname, search: '?from=trip' })).toEqual({
+      kind: 'to',
+      path: '/',
+    });
+    expect(resolveBack({ ...base, pathname, search: '?from=home' })).toEqual({
+      kind: 'to',
+      path: '/settings?from=home',
+    });
+  });
+
   it('is a no-op at the roots (all-trips / zero-state / sign-in) — never falls off-app', () => {
     for (const pathname of ['/trips', '/', '/login']) {
       expect(resolveBack({ ...base, pathname })).toEqual({ kind: 'none' });

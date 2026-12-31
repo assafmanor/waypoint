@@ -1,0 +1,281 @@
+/* The assistant screens (ADR-0245). Everything not here is the settings screens' own. */
+.asst-lead {
+  margin: var(--space-4) 4px;
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+.asst-sub {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* ── Connect ── */
+.asst-address {
+  padding: var(--space-4);
+}
+
+.asst-address h2 {
+  margin: 0;
+  color: var(--muted);
+  font: 600 var(--text-secondary) var(--font-body);
+}
+
+.asst-url {
+  display: block;
+  margin-block: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-12);
+  background: var(--screen);
+  font:
+    600 13.5px/1.5 'JetBrains Mono',
+    monospace;
+  overflow-wrap: anywhere;
+  /* The way out when the clipboard refuses. */
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.asst-primary {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-12);
+  background: var(--cta);
+  color: var(--cta-text);
+  font: 700 var(--text-body) var(--font-body);
+  cursor: pointer;
+}
+
+.asst-steps {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  counter-reset: step;
+}
+
+.asst-steps li {
+  display: flex;
+  gap: var(--space-3);
+  line-height: 1.5;
+  counter-increment: step;
+}
+
+.asst-steps li::before {
+  content: counter(step);
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--screen);
+  font-size: var(--text-secondary);
+  font-weight: 700;
+}
+
+.asst-examples h2 {
+  margin: var(--space-4) 4px 0;
+  font: 400 var(--text-h3) / 1.3 var(--font-head);
+}
+
+.asst-examples > p:not(.field-error) {
+  margin: var(--space-1) 4px var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.asst-example {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 var(--text-body) / 1.4 var(--font-body);
+  text-align: start;
+  cursor: pointer;
+  --press-scale: var(--press-scale-lg);
+}
+
+.asst-example + .asst-example {
+  border-block-start: 1px solid var(--line);
+}
+
+.asst-example .icon {
+  flex: none;
+  color: var(--muted);
+}
+
+/* ── The connected list ── */
+.set-dev-name.asst-name {
+  text-align: start;
+}
+
+.asst-domain {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.set-dev-sub:has(.asst-domain) {
+  flex-wrap: wrap;
+}
+
+.asst-perm {
+  display: block;
+  margin-block-start: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.asst-perm.is-secret {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.asst-perm .icon {
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+}
+
+.set-dev-row + .asst-more {
+  border-block-start: 1px solid var(--line);
+}
+
+.set-dev-row .set-edit:disabled,
+.id-row .set-edit:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ── The trip's switches ── */
+.id-row .val.asst-fixed {
+  flex: none;
+}
+
+.id-row .lab.asst-off {
+  opacity: 0.55;
+}
+
+/* ── The permission page ── */
+.asst-form fieldset {
+  min-width: 0;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A legend's own top margin is swallowed by its fieldset. */
+.asst-form legend {
+  margin-block-start: 0;
+}
+
+.asst-asker {
+  padding: var(--space-4) 4px 0;
+}
+
+.asst-asker h2 {
+  margin: 0 0 var(--space-1);
+  font: 400 var(--text-h2) / 1.25 var(--font-head);
+  overflow-wrap: anywhere;
+}
+
+.asst-asker .asst-domain {
+  display: inline-block;
+}
+
+.asst-asker p {
+  margin: var(--space-2) 0 0;
+  line-height: 1.45;
+}
+
+.asst-asker p.asst-sub {
+  overflow-wrap: anywhere;
+}
+
+.asst-check {
+  min-height: 48px;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.asst-check + .asst-check {
+  border-block-start: 1px solid var(--line);
+}
+
+.asst-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--cta);
+}
+
+[data-theme='dark'] .asst-check input {
+  color-scheme: dark;
+}
+
+.asst-secrets {
+  margin-block-start: var(--space-3);
+}
+
+.asst-check b {
+  display: block;
+  font-size: var(--text-body);
+  line-height: 1.4;
+}
+
+.asst-check:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.asst-trips {
+  margin-block-start: var(--space-3);
+}
+
+.asst-never {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-4) 4px;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.asst-never .icon {
+  flex: none;
+  margin-block-start: 3px;
+}
+
+/* Not pinned, unlike in a sheet: the way to the button runs past everything it agrees to. */
+.asst-form .form-actions {
+  position: static;
+  padding-block: var(--space-3);
+  background: var(--screen);
+}
+
+.asst-form .form-actions button {
+  min-height: 48px;
+}

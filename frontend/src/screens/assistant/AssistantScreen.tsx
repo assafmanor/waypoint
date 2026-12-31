@@ -21,7 +21,7 @@ export function AssistantScreen({ title, children }: { title: string; children?:
         </div>
       </header>
       <main className="set-body">
-        {children ?? (
+        {children || (
           <EmptyState title={assistantCopy.comingSoon.title} body={assistantCopy.comingSoon.body} />
         )}
       </main>
