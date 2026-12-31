@@ -221,6 +221,7 @@ import { SlotFillSheet } from '../ui/domain/SlotFillSheet';
 import { HostNotes } from '../ui/HostNotes';
 import { HostTasks } from '../ui/HostTasks';
 import { HostDocuments } from '../ui/HostDocuments';
+import { AssistantVia, AssistantViaLine } from '../ui/AssistantVia';
 import { EntitySyncBadge, useUnsynced } from '../ui/EntitySyncBadge';
 import { Icon } from '../ui/Icon';
 
@@ -2513,20 +2514,28 @@ function ItemNode({ item, depth, ctx }: { item: TimeItem; depth: number; ctx: Da
        *  The address comes from `eventMapPlace`, so the band and the map hand-off read one row
        *  rather than two lookups that could disagree. */
       readSlot={
-        <ReadBand
-          image={readEnrichment?.image}
-          address={readPlace?.address ?? readPlace?.name}
-          title={readPlace?.name ?? e.title}
-          booked={!!booking}
-          onOpen={() => ctx.onOpenRead(e)}
-        />
+        <>
+          <ReadBand
+            image={readEnrichment?.image}
+            address={readPlace?.address ?? readPlace?.name}
+            title={readPlace?.name ?? e.title}
+            booked={!!booking}
+            onOpen={() => ctx.onOpenRead(e)}
+          />
+          <AssistantViaLine item={{ kind: 'event', id: e.id }} />
+        </>
       }
       documentsSlot={<HostDocuments host={{ kind: 'event', id: e.id }} />}
       tasksSlot={<HostTasks host={{ kind: 'event', id: e.id, name: e.title }} />}
       notesSlot={<HostNotes host={{ kind: 'event', id: e.id, name: e.title }} />}
       kind={e.kind === EVENT_KIND.HARD ? 'hard' : 'soft'}
       phase={phase}
-      sync={<EntitySyncBadge id={e.id} />}
+      sync={
+        <>
+          <EntitySyncBadge id={e.id} />
+          <AssistantVia item={{ kind: 'event', id: e.id }} />
+        </>
+      }
       unsynced={unsynced}
       readOnly={ctx.readOnly}
       today={ctx.onToday}

@@ -1,0 +1,314 @@
+// The updates page (ADR-0245): what waits for your yes, then the group's week, one line per
+// burst of edits. One page for every trip, so it reads nothing from the open one.
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ERROR_CODE, type ApprovalView, type UpdateLine } from '@waypoint/shared';
+import { CONTROL_ICON } from '../../constants';
+import { assistantCopy } from '../../i18n/he-assistant';
+import { ApiError, isHardEventConfirmError, undoAssistantRequest } from '../../lib/api';
+import { agoLabel } from '../../lib/duration';
+import { useIsOffline } from '../../lib/outbox';
+import {
+  calendarDaysBetween,
+  formatDayDate,
+  formatDayTime,
+  formatTime,
+  relativeDay,
+  todayInTz,
+} from '../../lib/time';
+import { lineText, movedFromTo } from '../../lib/update-text';
+import { updateTarget } from '../../lib/update-target';
+import { shortTitleText } from '../../lib/route-title';
+import { useClock } from '../../lib/useClock';
+import { useActiveTripId } from '../../state/active-trip-id';
+import { useUpdates } from '../../state/updates';
+import { EmptyState, ErrorState, LoadingState, StatusBanner } from '../../ui/feedback';
+import { Icon } from '../../ui/Icon';
+import { NavArrow } from '../../ui/NavArrow';
+import { Avatar } from '../../ui/primitives/Avatar';
+import { ConfirmDialog } from '../../ui/primitives/ConfirmDialog';
+import { useToast } from '../../ui/Toast';
+import { AssistantScreen } from '../assistant/AssistantScreen';
+import './updates.css';
+
+const copy = assistantCopy.updates;
+/** The reader's own clock: these say when a person did something, not when a plan is. */
+const DEVICE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export default function Updates() {
+  const { updates, failed, refresh, markSeen } = useUpdates();
+  const offline = useIsOffline();
+  const now = useClock();
+  const today = todayInTz(DEVICE_ZONE, now);
+  const [asking, setAsking] = useState<UpdateLine | null>(null);
+  const [undoing, setUndoing] = useState<string | null>(null);
+  const toast = useToast();
+  const navigate = useNavigate();
+  const { tripId: openTripId, setTripId } = useActiveTripId();
+  useEffect(markSeen, [markSeen]);
+
+  const undo = async (line: UpdateLine, confirm: boolean) => {
+    const { requestId } = line.assistant!;
+    setUndoing(requestId);
+    try {
+      await undoAssistantRequest(line.trip.id, requestId, confirm);
+      toast(CONTROL_ICON.done, copy.undoneToast);
+    } catch (err) {
+      // The list was read a while ago, and what it covers may be a commitment by now.
+      if (isHardEventConfirmError(err)) setAsking(line);
+      else {
+        const changed =
+          err instanceof ApiError && err.code === ERROR_CODE.ASSISTANT_UNDO_UNAVAILABLE;
+        toast(CONTROL_ICON.warn, changed ? copy.undoChangedToast : copy.undoFailedToast);
+      }
+    }
+    await refresh();
+    setUndoing(null);
+  };
+
+  const open = (line: UpdateLine, to: string) => {
+    if (line.trip.id !== openTripId) setTripId(line.trip.id);
+    navigate(to, { replace: true });
+  };
+
+  if (!updates) {
+    return (
+      <AssistantScreen title={copy.title}>
+        {failed ? (
+          <ErrorState
+            title={copy.failedTitle}
+            body={copy.failedBody}
+            onRetry={() => void refresh()}
+            retryLabel={copy.retry}
+          />
+        ) : (
+          <LoadingState />
+        )}
+      </AssistantScreen>
+    );
+  }
+
+  const { waiting, lines } = updates;
+  const cannotAct = offline || failed;
+  const manyTrips = new Set(lines.map((line) => line.trip.id)).size > 1;
+  const days = new Map<string, UpdateLine[]>();
+  for (const line of lines) {
+    const day = todayInTz(DEVICE_ZONE, new Date(line.at));
+    days.set(day, [...(days.get(day) ?? []), line]);
+  }
+
+  return (
+    <AssistantScreen title={copy.title}>
+      {cannotAct && (
+        <div className="upd-offline">
+          <StatusBanner>{copy.offline}</StatusBanner>
+        </div>
+      )}
+      {waiting.length > 0 && (
+        <section className="upd-waiting">
+          <h2 className="set-sec-title">{copy.waiting}</h2>
+          <ul className="set-card upd-list">
+            {waiting.map((approval) => (
+              <WaitingRow
+                key={approval.id}
+                approval={approval}
+                disabled={cannotAct}
+                onCheck={() => navigate(`/assistant/approve/${approval.id}`)}
+              />
+            ))}
+          </ul>
+          <p className="set-hint-block">{copy.waitingHint}</p>
+        </section>
+      )}
+      {[...days].map(([day, dayLines]) => (
+        <section key={day}>
+          <h2 className="set-sec-title">{dayTitle(day, today)}</h2>
+          <ul className="set-card upd-list">
+            {dayLines.map((line) => (
+              <LineRow
+                key={line.id}
+                line={line}
+                today={today}
+                when={day === today ? agoLabel(line.at, now.getTime()) : clock(line.at)}
+                tripName={manyTrips ? line.trip.name : undefined}
+                undoDisabled={cannotAct || undoing !== null}
+                onUndo={() =>
+                  line.assistant?.undo === 'needs_confirm'
+                    ? setAsking(line)
+                    : void undo(line, false)
+                }
+                onOpen={(to) => open(line, to)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {lines.length > 0 ? (
+        <p className="set-hint-block">{copy.week}</p>
+      ) : (
+        waiting.length === 0 && (
+          <EmptyState icon={<Icon name="bell" />} title={copy.emptyTitle} body={copy.emptyBody} />
+        )
+      )}
+      {asking && (
+        <ConfirmDialog
+          tone="hard"
+          title={copy.confirm.title}
+          icon={<Icon name={CONTROL_ICON.lock} />}
+          body={`${undoBody(asking, today)} ${copy.confirm.outside}`}
+          confirmLabel={copy.confirm.ok}
+          cancelLabel={copy.confirm.cancel}
+          onConfirm={() => {
+            setAsking(null);
+            void undo(asking, true);
+          }}
+          onCancel={() => setAsking(null)}
+        />
+      )}
+    </AssistantScreen>
+  );
+}
+
+const clock = (at: string) => formatTime(at, DEVICE_ZONE);
+
+function dayTitle(day: string, today: string): string {
+  const delta = calendarDaysBetween(today, day);
+  return delta >= -1 ? relativeDay(delta) : formatDayDate(day);
+}
+
+function undoBody({ items }: UpdateLine, today: string): string {
+  const move = items.length === 1 ? movedFromTo(items[0], today) : null;
+  return move
+    ? copy.confirm.back(shortTitleText(items[0].title), move.to, move.from)
+    : copy.confirm.whole;
+}
+
+function WaitingRow({
+  approval,
+  disabled,
+  onCheck,
+}: {
+  approval: ApprovalView;
+  disabled: boolean;
+  onCheck: () => void;
+}) {
+  const what = approval.items.map((item) => item.title).join(', ');
+  return (
+    <li className="upd-item">
+      <span className="upd-line">
+        <span className="upd-what">{what}</span>
+        <span className="upd-meta">
+          {copy.waitingBy} <bdi>{approval.assistantName}</bdi> · {approval.tripName}
+        </span>
+        <span className="upd-meta">
+          {copy.waitingUntil(formatDayTime(approval.expiresAt, DEVICE_ZONE))}
+        </span>
+      </span>
+      <button
+        type="button"
+        className="upd-go"
+        disabled={disabled}
+        onClick={onCheck}
+        aria-label={copy.checkLabel(what)}
+      >
+        {copy.check}
+      </button>
+    </li>
+  );
+}
+
+function LineRow({
+  line,
+  today,
+  when,
+  tripName,
+  undoDisabled,
+  onUndo,
+  onOpen,
+}: {
+  line: UpdateLine;
+  today: string;
+  when: string;
+  tripName?: string;
+  undoDisabled: boolean;
+  onUndo: () => void;
+  onOpen: (to: string) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const { actor, assistant, items } = line;
+  const { text, detail } = lineText(line, today);
+  const undone = assistant?.undo === 'undone';
+  // By hand there is no request to take back, so its row leads to the item itself.
+  const target = !assistant && items.length === 1 ? updateTarget(items[0]) : null;
+
+  const body = (
+    <>
+      <Avatar person={actor} size="inherit" className="upd-av" />
+      <span className="upd-line">
+        <span className={'upd-what' + (undone ? ' is-undone' : '')}>{text}</span>
+        <span className="upd-meta">
+          {assistant && <Icon name="assistant" />}
+          <bdi>{actor.displayName}</bdi>
+          {assistant && (
+            <>
+              , {copy.through} <bdi>{assistant.name}</bdi>
+            </>
+          )}{' '}
+          · {when}
+          {tripName && (
+            <>
+              {' '}
+              · <bdi>{tripName}</bdi>
+            </>
+          )}
+          {undone && ` · ${copy.undone}`}
+          {assistant?.undo === 'changed' && ` · ${copy.changedSince}`}
+        </span>
+      </span>
+    </>
+  );
+  const canUndo = assistant?.undo === 'ready' || assistant?.undo === 'needs_confirm';
+
+  return (
+    <li className={'upd-item' + (expanded ? ' is-open' : '')}>
+      {detail.length > 0 ? (
+        <button
+          type="button"
+          className="upd-row"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {body}
+          <span className="upd-caret">
+            <Icon name="caret" />
+          </span>
+        </button>
+      ) : target ? (
+        <button type="button" className="upd-row" onClick={() => onOpen(target)}>
+          {body}
+          <NavArrow />
+        </button>
+      ) : (
+        <div className="upd-row">{body}</div>
+      )}
+      {canUndo && (
+        <button
+          type="button"
+          className="set-edit"
+          disabled={undoDisabled}
+          onClick={onUndo}
+          aria-label={copy.undoLabel(text)}
+        >
+          {copy.undo}
+        </button>
+      )}
+      {expanded && (
+        <ul className="upd-sub">
+          {detail.map((row, i) => (
+            <li key={i}>{row}</li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}

@@ -35,6 +35,7 @@ const passport = {
 
 vi.mock('../state/trip-state', () => ({
   useTrip: () => ({
+    assistantMarks: [],
     // The attachment link list every documents surface reads (ADR-0173/0174).
     documentAttachments: [],
     // The one context index every note surface resolves through (ADR-0172 §1);

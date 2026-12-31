@@ -60,6 +60,7 @@ vi.mock('../state/trip-state', () => ({
   // it mounts `usePlaceSearch`, which derives `referencedPlaceIds` over all four
   // collections to answer "already in trip".
   useTrip: () => ({
+    assistantMarks: [],
     zoneCrossings: [],
     // The read renders each end in its OWN resolved zone (ADR-0107), so the sheet needs
     // the same evidence every other zone-aware surface reads.

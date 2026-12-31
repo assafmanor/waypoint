@@ -279,10 +279,7 @@ export function noteTitleText(note: Note): string {
  *
  *  The sentence itself is `duration.ts`'s `agoLabel`, built on `formatDuration`, the app's
  *  ONE elapsed ladder (ADR-0114: minutes → hours → days → weeks → months → years, largest
- *  rung, rounded to nearest) — never a second relative-time helper. `ChangeFeed`'s private
- *  `relTime` deliberately stops at hours because a 20-entry ring only ever holds recent
- *  things; a notes list holds the whole trip, so a note from last week must not read as
- *  `לפני 216 ש׳`.
+ *  rung, rounded to nearest) — never a second relative-time helper.
  *
  *  This wrapper is what remains once the public shared reader wanted the same sentence for
  *  its freshness line (ADR-0213's eleventh amendment §4): a note's "when" is `agoLabel` of

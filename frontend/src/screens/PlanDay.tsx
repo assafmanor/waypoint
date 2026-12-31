@@ -14,6 +14,7 @@
 // on the day strip moves it to that day. The list stays time-ordered and hard events are
 // pinned anchors (ADR-0011) — never a drag source, never a swap target, but the seams on
 // either side of one are both.
+import { AssistantGlyph, useAssistantMark } from '../ui/AssistantVia';
 import {
   Fragment,
   useMemo,
@@ -29,6 +30,7 @@ import {
   EVENT_STATUS,
   isRoutableMode,
   TRAVEL_FIT,
+  type AssistantMark,
   type Booking,
   type EventCategory,
   type MaybeItem,
@@ -2586,6 +2588,7 @@ function BuilderNode({
   overlapNote?: string;
 }) {
   const e = item.event;
+  const viaAssistant = useAssistantMark({ kind: 'event', id: e.id });
   const si = ctx.softIndex.get(e.id);
   const soft = si !== undefined;
   const hasKids = item.children.length > 0;
@@ -2635,6 +2638,7 @@ function BuilderNode({
             ctx.taskCounts,
             resolveHostContext(ctx.hostContexts, { kind: 'event', id: e.id }),
           )}
+          viaAssistant={viaAssistant}
           onOpen={() => ctx.onOpen(e)}
           onEdit={() => ctx.onEdit(e)}
           onDelete={() => ctx.verbs.remove(e)}
@@ -2693,6 +2697,7 @@ export function BuilderRow({
   notes,
   documents,
   tasks,
+  viaAssistant,
   onOpen,
   onEdit,
   onDelete,
@@ -2735,6 +2740,7 @@ export function BuilderRow({
   documents?: number;
   /** OPEN tasks on this row's context — the third mark (ADR-0191). */
   tasks?: number;
+  viaAssistant?: AssistantMark;
   /** **Open the row's READ** (ADR-0174 §4) — a booked event routes to `BookingDetail`,
    *  which is already its read because a linked pair is one context (ADR-0172 §1); an
    *  unbooked one gets `EventDetail`. Present on a read-only archive too. */
@@ -2793,7 +2799,7 @@ export function BuilderRow({
   // overflowed the row on a device and stranded the separator beside a place name
   // squeezed to zero width. Both texts come off; the place is the badge beside it and
   // the code is one tap away in the read this row now opens.
-  const hasMeta = !!notes || !!documents;
+  const hasMeta = !!notes || !!documents || !!viaAssistant;
 
   const isSkipped = settle?.status === EVENT_STATUS.SKIPPED;
   const cls = [
@@ -2910,6 +2916,7 @@ export function BuilderRow({
           <NoteMark count={notes} />
           <DocumentMark count={documents} />
           <TaskMark count={tasks} />
+          <AssistantGlyph mark={viaAssistant} />
         </span>
       )}
     </>

@@ -37,7 +37,7 @@ one.
 - **`ui/domain/`** — presentational, trip-domain-shaped components that take
   **all** data via props (no `state`/screen imports): `Board`, `EventCard`,
   `GlanceCard`, `DayStrip`, `MaybeCard`, `StatTile`, `ListRow`/
-  `RowManageSheet`, `ChangeFeed`. Before adding "a row that shows an X with a
+  `RowManageSheet`. Before adding "a row that shows an X with a
   ⋯ menu," check `ListRow`/`RowManageSheet` — it's the generic managed-list
   row + kebab-menu shape already reused across bookings, documents, and
   members; a fourth managed list extends it rather than growing a new

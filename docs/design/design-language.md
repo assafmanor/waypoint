@@ -269,9 +269,9 @@ group is `החבר'ה`; the people in it are `נוסעים` — `משתתפים`
 an **invitation is a `לינק`, never a bare `הזמנה`**: that word is a _booking_ everywhere in the
 Index, so the join screen's `טוען הזמנה…` read as "loading booking".
 
-**The one gendered verb left is the change feed**, and the narration forces it: it reports what a
-_named_ person did, so Hebrew demands a grammatical subject. A verbal noun drops the actor and so
-does the passive. Masculine by convention, documented at `changeFeed` in `he.ts`.
+**No verb agrees with a person, the updates page included.** Its lines keep the actor out of the
+sentence: the verb agrees with our own noun (`נוספה משימה`), and the name stands alone beneath. The
+old change feed was the exception and is gone; the wording lives in `he-updates.ts`.
 
 The full rule, with the counts that motivated it, is at the top of `frontend/src/i18n/he.ts` —
 which is where a copy change is actually read. Also non-negotiable there, from the root
