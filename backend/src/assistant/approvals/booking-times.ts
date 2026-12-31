@@ -75,7 +75,8 @@ export function bookingSeed(
     return undefined;
   }
   const start: Wall = { date: startDate, time: times.startTime ?? was?.start.time };
-  if (span && !start.time) {
+  // A booking saved long ago may have a day alone. A new place must not be refused for it.
+  if (span && !start.time && mentionsTime(times)) {
     throw new ToolProblem(
       'This kind of booking needs a start hour as well as a day. Ask the person, or leave the day out too.',
     );
