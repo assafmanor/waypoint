@@ -772,7 +772,10 @@ body.wp-dragging
    opaque --screen base so scrolling rows don't bleed through once it's pinned. */
 .ripple {
   position: sticky;
-  top: 0;
+  /* Under whatever the header covers right now. Sticky offsets start INSIDE the scroller's
+     padding, which already includes the header's strip, so that is taken back off. */
+  top: calc(var(--chrome-over, 0px) - var(--chrome-lift, 0px));
+  transition: top var(--t-base) var(--ease-standard);
   z-index: 5;
   background: linear-gradient(rgba(233, 166, 60, 0.1), rgba(233, 166, 60, 0.1)), var(--screen);
   border: 1px solid rgba(233, 166, 60, 0.3);

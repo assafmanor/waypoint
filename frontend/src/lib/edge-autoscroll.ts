@@ -146,6 +146,15 @@ export function nearestScroller(from: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
+/** The part of the scroller a person can see: its box less the strip it declares covered
+ *  through `scroll-padding-top` (the header overhangs `.body`, ADR-0149 §7). Without it most
+ *  of the top band would sit underneath the header. */
+function visibleBand(el: HTMLElement): { top: number; height: number } {
+  const box = el.getBoundingClientRect();
+  const covered = parseFloat(getComputedStyle(el).scrollPaddingTop) || 0;
+  return { top: box.top + covered, height: box.height - covered };
+}
+
 export interface DragPoint {
   clientX: number;
   clientY: number;
@@ -190,7 +199,7 @@ export function useEdgeAutoScroll(): EdgeAutoScroll {
     // scroller's height offsets both bands by the header's height — a finger resting
     // in the middle of the list reads as "past the bottom edge" and the list runs
     // away under it (e2e/shelf-drag.spec.ts pins this).
-    const box = el.getBoundingClientRect();
+    const box = visibleBand(el);
     // Gated, so the band the drag was lifted in stays quiet until the drag asks for it
     // — by leaving it, or by pushing further toward that edge than it was lifted at.
     const y = point.current.clientY - box.top;
@@ -218,7 +227,7 @@ export function useEdgeAutoScroll(): EdgeAutoScroll {
       // top edge, so every drag began by yanking the list upward).
       point.current = at;
       if (!el) return;
-      const box = el.getBoundingClientRect();
+      const box = visibleBand(el);
       const y = at.clientY - box.top;
       latch.current = edgeLatchAt(edgeScrollStep(y, box.height), y);
       frame.current = requestAnimationFrame(tick);

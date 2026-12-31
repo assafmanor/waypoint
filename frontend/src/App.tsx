@@ -652,8 +652,8 @@ function Shell({ otherTripCount }: { otherTripCount: number }) {
       bodyClassName={fullBleed ? BODY_FULLBLEED : undefined}
       chrome={chromeReclaimed ? CHROME_RECLAIMED : chromeCondensed ? CHROME_CONDENSED : undefined}
       // A drag auto-scrolls the body at the edge bands (ADR-0116), and a header
-      // collapsing mid-gesture would move every row, day pill and drop target 52px
-      // out from under the finger. So the chrome holds where the drag found it.
+      // sliding away mid-gesture would move the day pills, which are drop targets,
+      // 52px from the finger. So the chrome holds where the drag found it.
       holdChrome={dragging}
       header={
         <Header

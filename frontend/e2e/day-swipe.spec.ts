@@ -549,14 +549,14 @@ test.describe('a day surface steps day to day with a swipe', () => {
       return {
         host: top(`${pageSel} > .day-page .wp-photoband img`),
         peek: top('.day-peek[data-day="next"] .wp-photoband img'),
-        win: top('.day-peeks'),
+        strip: Math.round(document.querySelector('.header')!.getBoundingClientRect().bottom),
       };
     }, PAGE);
     await touch(cdp, 'touchEnd');
     expect(shots.host).not.toBeNull();
     expect(shots.peek).toBe(shots.host);
-    // And flush means flush: the body's top edge, where the day strip ends.
-    expect(shots.peek).toBe(shots.win);
+    // And flush means flush: where the day strip ends.
+    expect(shots.peek).toBe(shots.strip);
   });
 
   test('the Plan builder previews its neighbours too — one hook, two surfaces', async ({
