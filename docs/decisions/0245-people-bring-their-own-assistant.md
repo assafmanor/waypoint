@@ -96,6 +96,14 @@ In `assistant/approvals/`. The tools plan a change and store it; only an approva
 - **From the assistant**, only requests its own person made, and never a booking or a hard event.
 - **An undo cannot be undone.** An assistant told "undo that" twice would otherwise bring the change back. A deleted document cannot be restored either, because its file is gone.
 
+### How the rules are attacked
+
+`assistant/testing/` signs in as a real assistant would and aims every tool the server lists at everything in a trip and in trips it may not reach. After each call it compares what must not change and searches the answer for planted secrets.
+
+- **The calls are built from each tool's own input schema**, so a new tool is attacked without new code. A field that names an existing thing must end in `Id` or `choice`, or be `trip`; a test fails for one the attack cannot aim.
+- **A task's step names only its task**, never the document or booking that task hangs on. Reading, changing and deleting each missed this once, so anything that hides or guards tasks must look at the parent as well.
+- **What it cannot test**: whether an assistant shows the approval box honestly (accepted, see Consequences), and what each real assistant does with an answer. Try those on staging.
+
 ### How the updates page is served
 
 `GET /me/updates` reads the change log on request; nothing is stored per person except "seen", which stays on the device. Rules a reader would not guess:
