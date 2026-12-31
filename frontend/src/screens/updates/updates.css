@@ -98,14 +98,136 @@ button.upd-row {
 .upd-item.is-open .upd-caret .icon {
   rotate: 180deg;
 }
+.upd-trip {
+  margin: var(--space-5, 20px) var(--space-1, 4px) var(--space-2);
+  color: var(--ink);
+  font: 700 var(--text-body) var(--font-head);
+}
 .upd-sub {
   flex-basis: 100%;
-  margin: 0;
+  min-width: 0;
   /* Under the words, past the circle and its gap. */
-  padding: 0 calc(28px + var(--space-2)) 12px 0;
-  list-style: none;
+  padding-inline-start: calc(28px + var(--space-2));
+  padding-block-end: 10px;
+}
+.upd-group {
+  margin: 8px 0 0;
   color: var(--muted);
-  line-height: 1.7;
+  font: 600 var(--text-micro) var(--font-body);
+}
+.upd-subs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.upd-subrow {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+button.upd-subrow {
+  cursor: pointer;
+}
+.upd-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upd-note {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: var(--text-micro);
+}
+.upd-subrow .nav-arrow {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.upd-more {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 var(--text-secondary) var(--font-body);
+  cursor: pointer;
+}
+.upd-preview {
+  padding: 2px 4px 8px;
+  color: var(--ink);
+}
+.upd-pv-title {
+  margin: 0;
+  font: 700 var(--text-title, 18px) / 1.3 var(--font-head);
+  overflow-wrap: anywhere;
+}
+.upd-pv-sub,
+.upd-pv-also {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+.upd-pv-by {
+  margin-block-start: var(--space-3, 12px);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.upd-pv-by .upd-meta {
+  margin: 0;
+  font-size: var(--text-secondary);
+}
+.upd-facts {
+  margin: var(--space-3, 12px) 0 0;
+}
+.upd-facts > div {
+  padding-block: 10px;
+  display: flex;
+  gap: var(--space-3, 12px);
+  border-block-start: 1px solid var(--line);
+  font-size: var(--text-secondary);
+}
+.upd-facts dt {
+  flex: none;
+  width: 88px;
+  color: var(--muted);
+}
+.upd-facts dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.upd-facts del {
+  color: var(--muted);
+  font-weight: 400;
+}
+.upd-pv-go {
+  width: 100%;
+  min-height: 48px;
+  margin-block-start: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-12);
+  background: var(--cta);
+  color: var(--cta-text);
+  font: 700 var(--text-body) var(--font-body);
+  cursor: pointer;
 }
 .upd-item .set-edit:disabled,
 .upd-go:disabled {

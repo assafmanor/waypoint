@@ -118,6 +118,7 @@ vi.mock('../state/auth-state', () => ({
   }),
 }));
 vi.mock('../lib/outbox', () => ({ useIsOffline: () => false }));
+vi.mock('../state/updates', () => ({ useUpdates: () => ({ waiting: 0, hasNew: () => true }) }));
 vi.mock('../lib/trip-handoff', () => ({ beginTripHandoff: () => false }));
 
 const { AllTrips } = await import('./AllTrips');
@@ -138,7 +139,7 @@ describe('AllTrips sharing entry', () => {
     const view = render(
       wrapNav(
         <ActiveTripIdProvider>
-          <AllTrips onOpenAccount={() => {}} onShare={onShare} />
+          <AllTrips onOpenAccount={() => {}} onOpenUpdates={() => {}} onShare={onShare} />
         </ActiveTripIdProvider>,
       ),
     );
