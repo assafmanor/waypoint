@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { Change, ChangeAction } from '@waypoint/shared';
@@ -62,6 +63,14 @@ export interface MutateManyResult<T> {
   entity: T;
   changes: Change[];
 }
+
+/** The open transaction of a `together` call, and the ops its writes have declared so far. */
+interface Batch {
+  tripId: string;
+  tx: Prisma.TransactionClient;
+  ops: ChangeOp[];
+}
+const batches = new AsyncLocalStorage<Batch>();
 
 /**
  * Serializes all writes for a trip on a per-trip Postgres transaction advisory
@@ -139,6 +148,13 @@ export class ChangeService {
    * entities — e.g. auto-creating an Event alongside its Booking (ADR-0047 §1).
    */
   async mutateMany<T>(input: MutateManyInput<T>): Promise<MutateManyResult<T>> {
+    const batch = batches.getStore();
+    if (batch) {
+      if (batch.tripId !== input.tripId) throw new Error('A batch stays inside one trip');
+      const { entity, ops } = await input.apply(batch.tx);
+      batch.ops.push(...ops);
+      return { entity, changes: [] }; // logged when the batch commits
+    }
     const [entity, changeRows, firstPrevSeq, lock] = await this.prisma.$transaction(async (tx) => {
       await lockTrip(tx, input.tripId);
       const lock = await AssistantLock.open(tx, input.tripId, input.actorUserId);
@@ -180,6 +196,28 @@ export class ChangeService {
       prevSeq = change.seq;
     }
     return { entity, changes };
+  }
+
+  /**
+   * Runs several service calls as one write: all of them happen or none does (ADR-0245, an
+   * approval of three bookings). Each `mutate` inside joins this transaction.
+   *
+   * What a service READS inside still comes from outside the transaction, so a call cannot
+   * build on a row that an earlier call in the same batch wrote.
+   */
+  async together(
+    { tripId, actorUserId }: { tripId: string; actorUserId: string },
+    work: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<void> {
+    await this.mutateMany<null>({
+      tripId,
+      actorUserId,
+      apply: async (tx) => {
+        const batch: Batch = { tripId, tx, ops: [] };
+        await batches.run(batch, () => work(tx));
+        return { entity: null, ops: batch.ops };
+      },
+    });
   }
 
   /**

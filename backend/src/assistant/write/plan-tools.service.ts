@@ -305,7 +305,7 @@ export function describePlace(
   };
 }
 
-function assertInTrip(trip: WriteTrip, date: string): void {
+export function assertInTrip(trip: WriteTrip, date: string): void {
   if (date >= trip.startDate && date <= trip.endDate) return;
   throw new ToolProblem(
     `That day is outside the trip, which is ${trip.startDate} to ${trip.endDate}.`,

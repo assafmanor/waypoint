@@ -8,5 +8,6 @@ import { BookingsService } from './bookings.service';
   imports: [SyncModule],
   controllers: [BookingsController],
   providers: [BookingsService, MembershipGuard],
+  exports: [BookingsService],
 })
 export class BookingsModule {}

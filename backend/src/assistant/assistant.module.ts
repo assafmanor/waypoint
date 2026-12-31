@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ApprovalsModule } from './approvals/approvals.module';
+import { BookingToolsService } from './approvals/booking-tools.service';
 import type { AssistantToolSource } from './assistant-tool';
 import { McpController } from './mcp.controller';
 import { ASSISTANT_TOOL_SOURCES, McpService } from './mcp.service';
@@ -17,7 +19,7 @@ import { PlanToolsService } from './write/plan-tools.service';
 import { TripToolsService } from './write/trip-tools.service';
 
 @Module({
-  imports: [UndoModule, AssistantWriteModule],
+  imports: [UndoModule, AssistantWriteModule, ApprovalsModule],
   controllers: [
     McpController,
     OAuthController,
@@ -32,7 +34,13 @@ import { TripToolsService } from './write/trip-tools.service';
     {
       provide: ASSISTANT_TOOL_SOURCES,
       useFactory: (...sources: AssistantToolSource[]) => sources,
-      inject: [AssistantReadTools, PlanToolsService, ListToolsService, TripToolsService],
+      inject: [
+        AssistantReadTools,
+        PlanToolsService,
+        ListToolsService,
+        TripToolsService,
+        BookingToolsService,
+      ],
     },
   ],
 })

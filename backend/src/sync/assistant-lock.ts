@@ -257,7 +257,7 @@ function byUpdatedAt(rows: { id: string; updatedAt: Date }[]): VersionRow[] {
 }
 
 /** Each item's version now, in the order given; `null` for a row this trip does not have. */
-async function readVersions(
+export async function readVersions(
   tx: Tx,
   tripId: string,
   items: GrantItem[],
