@@ -250,6 +250,14 @@ test.describe('a two-date range stays operable and ordered', () => {
       };
     });
     const tokens = page.locator('.wf-line .vt-date');
+    // The page slides in on arrival, so a box measured before it rests misses by up to ~28px.
+    // The tokens first: until the route has mounted there is no animation to wait for.
+    await expect(tokens).toHaveCount(2);
+    await page
+      .locator('.route-shell')
+      .evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))),
+      );
     let expected = 0;
     for (const k of [0, 1]) {
       const box = (await tokens.nth(k).boundingBox())!;
