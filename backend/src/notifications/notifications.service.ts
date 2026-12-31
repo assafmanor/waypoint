@@ -50,17 +50,23 @@ export class NotificationsService {
    * endpoint, which is ADR-0197 §2.3's handed-over-phone case arriving through the front
    * door instead.
    *
-   * `lastFailedAt` is cleared: a re-subscribe is the cure for whatever the failure was.
+   * `lastFailedAt` is cleared only by **new keys**. The app re-posts an unchanged subscription
+   * on every signed-in start (`reconcileThisDevice`), and that cures nothing.
    */
   async subscribe(userId: string, input: CreatePushSubscriptionInput): Promise<{ id: string }> {
     const { endpoint, p256dh, auth, userAgent } = input;
     // **The id comes back**, and that is what lets the device list mark "this device"
     // without the endpoint ever appearing in a list response: the client stores this and
     // compares ids. An endpoint is a bearer capability; an id is not.
+    const known = await this.prisma.pushSubscription.findUnique({
+      where: { endpoint },
+      select: { p256dh: true, auth: true },
+    });
+    const unchanged = known?.p256dh === p256dh && known.auth === auth;
     const row = await this.prisma.pushSubscription.upsert({
       where: { endpoint },
       create: { userId, endpoint, p256dh, auth, userAgent },
-      update: { userId, p256dh, auth, userAgent, lastFailedAt: null },
+      update: { userId, p256dh, auth, userAgent, ...(unchanged ? {} : { lastFailedAt: null }) },
       select: { id: true },
     });
     return row;
@@ -100,12 +106,13 @@ export class NotificationsService {
     const rows = await this.prisma.pushSubscription.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, userAgent: true, lastSentAt: true, createdAt: true },
+      select: { id: true, userAgent: true, lastSentAt: true, lastFailedAt: true, createdAt: true },
     });
     return rows.map((row) => ({
       id: row.id,
       label: deviceLabel(row.userAgent),
       lastSentAt: row.lastSentAt?.toISOString() ?? null,
+      failing: !!row.lastFailedAt && (!row.lastSentAt || row.lastFailedAt > row.lastSentAt),
       createdAt: row.createdAt.toISOString(),
     }));
   }
