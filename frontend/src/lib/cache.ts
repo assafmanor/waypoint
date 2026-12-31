@@ -7,6 +7,7 @@ import {
   EVENT_STATUS,
   NOTE_SOURCE,
   TASK_STATUS,
+  type AssistantMark,
   type Change,
   type DeliveredEnrichmentFields,
   type DocumentAttachment,
@@ -89,6 +90,8 @@ export interface SnapshotMeta {
    *
    *  `null` is the cold state — never fetched, or the fetcher is switched off. */
   forecast: Forecast | null;
+  /** Which items an assistant changed last (ADR-0245), so the label shows offline. */
+  assistantMarks: AssistantMark[];
   latestSeq: string;
 }
 
@@ -118,6 +121,7 @@ export async function cacheSnapshot(tripId: string, snapshot: TripSnapshot): Pro
       enrichments: snapshot.enrichments,
       fxRates: snapshot.fxRates,
       forecast: snapshot.forecast,
+      assistantMarks: snapshot.assistantMarks,
       latestSeq: snapshot.latestSeq,
     });
   });
@@ -197,6 +201,7 @@ async function reconstructSnapshot(tripId: string): Promise<TripSnapshot | null>
     // `null` is already this field's designed cold state rather than a special case.
     fxRates: meta.fxRates ?? null,
     forecast: meta.forecast ?? null,
+    assistantMarks: meta.assistantMarks ?? [],
     latestSeq: meta.latestSeq,
   };
 }

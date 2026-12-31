@@ -72,6 +72,8 @@ export const toTripDto = (t: Trip, memberCount?: number): SharedTrip => ({
   updatedAt: t.updatedAt.toISOString(),
   updatedBy: t.updatedBy,
   memberCount,
+  assistantsAllowed: t.assistantsAllowed,
+  assistantSecretsAllowed: t.assistantSecretsAllowed,
 });
 
 export const toMembershipDto = (m: Membership): SharedMembership => ({

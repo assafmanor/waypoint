@@ -48,6 +48,10 @@ export const S3_ACCESS_KEY_ID = 'S3_ACCESS_KEY_ID';
 export const S3_SECRET_ACCESS_KEY = 'S3_SECRET_ACCESS_KEY';
 export const S3_REGION = 'S3_REGION';
 
+/** How far assistant access is switched on (ADR-0245): `off`, `read`, `plans` or `bookings`.
+ *  Missing is `off`. Read it through `assistantAccess()`, never directly. */
+export const ASSISTANT_ACCESS = 'ASSISTANT_ACCESS';
+
 /** Stops the daily database backup (ADR-0244); any truthy value, read per tick. */
 export const DB_BACKUP_DISABLED = 'DB_BACKUP_DISABLED';
 /** Set by Railway. Part of every backup's key, so staging pointed at production's bucket by

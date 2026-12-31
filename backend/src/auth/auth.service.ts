@@ -12,6 +12,7 @@ import { sniffImageMimeType } from '../common/image-sniff';
 import { EnrichmentImagePipeline } from '../enrichment/image-pipeline';
 import { archiveVintage, livePlanetBuild } from '../map/planet';
 import { deleteObject, getObject, putObject } from '../common/storage';
+import { assistantAccess } from '../assistant/assistant-access';
 import { vapidPublicKeyOrNull } from '../notifications/vapid';
 import { PrismaService } from '../prisma/prisma.service';
 import { toMembershipDto, toUserDto } from '../trips/trips.mapper';
@@ -284,6 +285,7 @@ export class AuthService {
       // actually read, and the client needs the answer before its first tile. Synchronous and
       // cached — `/me` never waits on somebody else's bucket.
       map: { liveBuild: livePlanetBuild(), archiveVintage: archiveVintage() },
+      assistantAccess: assistantAccess(),
     };
   }
 

@@ -95,6 +95,7 @@ const snapshotOf = (tasks: Task[]): TripSnapshot => ({
   enrichments: {},
   fxRates: null,
   forecast: null,
+  assistantMarks: [],
   latestSeq: '10',
 });
 
