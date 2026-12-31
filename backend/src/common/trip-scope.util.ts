@@ -152,7 +152,7 @@ export async function assertMemberInTrip(
  * non-admin and gets the same 403, which discloses nothing extra either way.
  */
 export async function assertTripAdmin(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'membership'>,
   tripId: string,
   userId: string,
 ): Promise<void> {

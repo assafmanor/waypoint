@@ -308,7 +308,8 @@ never waits on generation.
 
 - `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, otherwise `401` until assistant sign-in is built. App tokens and `DEV_AUTH` never work here.
 - `GET /me` carries `assistantAccess`, and `PATCH /trips/:tripId` (admin) takes `assistantsAllowed` and `assistantSecretsAllowed`.
-- Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED` and `ASSISTANT_APPROVAL_STALE` (409). None carries trip data.
+- `POST /trips/:tripId/assistant-requests/:requestId/undo` takes back everything that request changed: `204`, also when it was undone already. `409 HARD_EVENT_REQUIRES_CONFIRM` (without `details`) when it touches a booking or a hard event, until sent with `?confirm=true`. `409 ASSISTANT_UNDO_UNAVAILABLE` when something was edited since, and nothing is undone. `403` when it renamed or re-dated the trip and the caller is no admin.
+- Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED`, `ASSISTANT_APPROVAL_STALE` and `ASSISTANT_UNDO_UNAVAILABLE` (409). None carries trip data.
 
 ## Realtime
 
