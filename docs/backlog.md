@@ -417,7 +417,7 @@ Full write-up + evidence in [reviews/frontend-architecture-review.md](reviews/fr
 
 ## The change feed is unmounted from the trip Home, pending its own spec (owner, 2026-09-10)
 
-- **`ChangeFeed` no longer renders on the trip-mode Home** — the owner saw the "last activities" strip and asked for it to go until the surface is discussed and specced; ADR-0081's buffer, component, CSS and copy stay in place so mounting it back is one line in `screens/Home.tsx`. **The updates page drawn 2026-12-31 replaces it** ([ADR-0245](decisions/0245-people-bring-their-own-assistant.md)): everyone's changes, by hand too, with bursts joined into one line; waiting on the owner's approval. When that page is built, retire the strip and close this line and ADR-0081's status note together.
+- **`ChangeFeed` no longer renders on the trip-mode Home** — the owner saw the "last activities" strip and asked for it to go until the surface is discussed and specced; ADR-0081's buffer, component, CSS and copy stay in place so mounting it back is one line in `screens/Home.tsx`. **The updates page drawn 2026-12-31 replaces it** ([ADR-0245](decisions/0245-people-bring-their-own-assistant.md)): everyone's changes, by hand too, with bursts joined into one line; approved to build. When that page is built, retire the strip and close this line and ADR-0081's status note together.
 
 ## The change feed still narrates in the trip's primary zone (found 2026-08-21, session 258)
 
