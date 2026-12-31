@@ -247,6 +247,80 @@ describe('undoing an assistant request (ADR-0245)', () => {
     expect(await state()).toEqual(before);
   });
 
+  describe('several requests on one item, newest first', () => {
+    const byApp = (id: string) => undo(id);
+    const byAssistant = (id: string) => undos.undoAsAssistant(context(), tripId, id);
+    let plan: string;
+    const add = () => request(async () => (plan = (await event()).id));
+    const rename = (title: string) =>
+      request(() => events.update(tripId, plan, USER, { title }, false));
+
+    it.each([
+      ['in the app', byApp, byApp],
+      ['by the assistant', byAssistant, byAssistant],
+      ['by both', byApp, byAssistant],
+    ])('undoes them all %s', async (_name, first, then) => {
+      const [added, second, third] = [await add(), await rename('B'), await rename('C')];
+      await expectUntouched(() => then(added), unavailable);
+      await first(third);
+      await expectUntouched(() => then(added), unavailable); // the second still stands
+      await then(second);
+      expect(await undos.status(tripId, added)).toBe('ready');
+      await then(added);
+      expect(await prisma.event.count({ where: { tripId } })).toBe(0);
+    });
+
+    it('goes on after an approved deletion was undone', async () => {
+      const added = await add();
+      const items = [await versionOf('event', plan)];
+      await undo(await request(() => events.remove(tripId, plan, USER, true), items));
+      await undo(added);
+      expect(await prisma.event.count({ where: { tripId } })).toBe(0);
+    });
+
+    it('undoes an edit after a later one was undone, and a new one in between', async () => {
+      plan = (await event()).id;
+      const before = await state();
+      const first = await rename('A');
+      await undo(await rename('B'));
+      await undo(await rename('C'));
+      await undo(first);
+      expect(await state()).toEqual(before);
+    });
+
+    const edit = (title: string) => events.update(tripId, plan, peer, { title }, false);
+    it.each<[string, () => Promise<unknown>]>([
+      [
+        'before the later request',
+        async () => {
+          await edit('Museum');
+          await undo(await rename('B'));
+        },
+      ],
+      [
+        'after its undo',
+        async () => {
+          await undo(await rename('B'));
+          await edit('Museum');
+        },
+      ],
+      [
+        'to another value and back',
+        async () => {
+          await undo(await rename('B'));
+          await edit('Ours');
+          await edit('Museum');
+        },
+      ],
+    ])('still refuses after a person edited it %s', async (_name, meanwhile) => {
+      const added = await add();
+      await meanwhile();
+      expect((await prisma.event.findUniqueOrThrow({ where: { id: plan } })).title).toBe('Museum');
+      expect(await undos.status(tripId, added)).toBe('changed');
+      await expectUntouched(() => undo(added), unavailable);
+    });
+  });
+
   describe('once something changed since', () => {
     it.each<[string, (ids: { event: string; idea: string }) => Promise<unknown>]>([
       ['edited', (ids) => events.update(tripId, ids.event, peer, { title: 'Ours' }, false)],

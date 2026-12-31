@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type Change } from '@prisma/client';
 import {
   CHANGE_ACTION,
   ERROR_CODE,
@@ -182,10 +182,10 @@ async function planUndo(
   if (request.tool === UNDO_TOOL) return { status: 'changed' };
 
   const byItem = new Map<string, Step>();
-  for (const { entityType: type, entityId: id, action, ...change } of request.changes) {
+  for (const change of request.changes) {
+    const { entityType: type, entityId: id } = change;
     if (!isRowType(type)) return { status: 'changed' };
-    const before = action === CHANGE_ACTION.CREATE ? null : (change.before as Row | null);
-    const after = action === CHANGE_ACTION.DELETE ? null : (change.after as Row | null);
+    const { before, after } = rowsOf(change);
     const step = byItem.get(`${type}:${id}`);
     if (!step) byItem.set(`${type}:${id}`, { type, id, from: after, to: before });
     else if (sameRow(step.from, before)) step.from = after;
@@ -201,15 +201,70 @@ async function planUndo(
 
   const kept: Step[] = [];
   for (const step of steps) {
-    const intact = sameRow(step.from, current.get(step.type, step.id));
+    const now = current.get(step.type, step.id);
+    const intact =
+      sameRow(step.from, now) || (await onlyUndoneSince(tx, tripId, requestId, step, now));
     const added = !step.to;
-    if (intact && !(added && usedByOthers.has(step.id))) kept.push(step);
+    if (intact && !(added && usedByOthers.has(step.id))) kept.push({ ...step, from: now });
     // A place shows nowhere on its own, so one that others now use just stays.
     else if (!(added && step.type === 'place')) return { status: 'changed' };
   }
   if (steps.length > 0 && kept.length === 0) return { status: 'changed' };
   return { status: kept.some(needsConfirm) ? 'needs_confirm' : 'ready', steps: kept };
 }
+
+/** The item before and after one logged change. */
+function rowsOf({ action, before, after }: Pick<Change, 'action' | 'before' | 'after'>) {
+  return {
+    before: action === CHANGE_ACTION.CREATE ? null : (before as Row | null),
+    after: action === CHANGE_ACTION.DELETE ? null : (after as Row | null),
+  };
+}
+
+/**
+ * Is the item back to what this request left, because every later change to it was another
+ * request that has been undone? That is how people undo several requests, newest first. The row
+ * alone cannot tell: undoing renews its stamps, and a person may have typed the old value back.
+ *
+ * An undo made in the app is logged like any edit by a person. It is recognised by its place:
+ * an undo is refused once anyone else wrote the item, so the first change after an undone
+ * request can only be its undo.
+ */
+async function onlyUndoneSince(
+  tx: Tx,
+  tripId: string,
+  requestId: string,
+  step: Step,
+  now: Row | null,
+): Promise<boolean> {
+  const item = { tripId, entityType: step.type, entityId: step.id };
+  const last = await tx.change.findFirstOrThrow({
+    where: { ...item, assistantRequestId: requestId },
+    orderBy: { seq: 'desc' },
+  });
+  const later = await tx.change.findMany({
+    where: { ...item, seq: { gt: last.seq } },
+    orderBy: { seq: 'asc' },
+    include: { assistantRequest: true },
+  });
+
+  const undone: string[] = []; // undone requests whose undo has not come up yet, newest last
+  let row = step.from;
+  for (const change of later) {
+    const { before, after } = rowsOf(change);
+    if (!sameRow(row, before)) return false;
+    row = after;
+    const request = change.assistantRequest;
+    if (!request || request.tool === UNDO_TOOL) {
+      if (!undone.pop()) return false; // a person's own edit
+    } else if (!request.undoneAt) return false;
+    else if (undone.at(-1) !== request.id) undone.push(request.id);
+  }
+  return undone.length === 0 && sameRow(row, now) && sameRow(unstamped(step.from), unstamped(now));
+}
+
+const unstamped = (row: Row | null): Row | null =>
+  row && { ...row, updatedAt: null, updatedBy: null };
 
 /** The app's hard-event guard (ADR-0011), and every booking. */
 const needsConfirm = ({ type, from, to }: Step): boolean =>
