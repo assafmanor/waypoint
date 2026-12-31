@@ -308,6 +308,7 @@ never waits on generation.
 
 - `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, otherwise `401` until assistant sign-in is built. App tokens and `DEV_AUTH` never work here.
 - `GET /me` carries `assistantAccess`, and `PATCH /trips/:tripId` (admin) takes `assistantsAllowed` and `assistantSecretsAllowed`.
+- `GET /me/assistant-approvals/:id` returns an `ApprovalView`; `POST …/:id/approve` and `POST …/:id/decline` answer it and return the view as it now stands, with `200` even when it had expired, changed meanwhile or been answered already. `404` for someone else's request and for one that never existed, indistinguishably. **The app calls these; the server side comes with booking changes.**
 - Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED` and `ASSISTANT_APPROVAL_STALE` (409). None carries trip data.
 
 ## Realtime

@@ -156,7 +156,7 @@ function boundedFetch(url: string, init: RequestInit): Promise<Response> {
 /** **A response body is a read like any other, and takes the same bound.** Headers can land
  *  while the bytes behind them never do — a 200 whose body never arrives hangs exactly as a
  *  request nobody answered, and an error body hangs `throwApiError` the same way. */
-function readJson(res: Response): Promise<unknown> {
+export function readJson(res: Response): Promise<unknown> {
   return withDeadline(API_PHASE.BODY, API_TIMEOUT_MS.BODY, () => res.json());
 }
 
@@ -508,7 +508,7 @@ export const isInviteExpiredError = (err: unknown): boolean =>
 
 // The error body takes the same bound as a success body: a 500 whose body never arrives
 // would hang here exactly as a 200's would hang at its own read.
-async function throwApiError(res: Response): Promise<never> {
+export async function throwApiError(res: Response): Promise<never> {
   const body = (await readJson(res).catch(() => undefined)) as
     { error?: { code?: string; details?: unknown } } | undefined;
   throw new ApiError(res.status, body?.error?.code, body?.error?.details);

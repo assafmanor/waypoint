@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import {
   assistantPermissionSchema,
+  bookingTypeSchema,
   changeActionSchema,
   entityTypeSchema,
   idSchema,
@@ -53,28 +54,58 @@ export type GrantAssistantInput = z.infer<typeof grantAssistantSchema>;
 export const approvalStatusSchema = z.enum(['pending', 'approved', 'declined', 'expired', 'stale']);
 export type ApprovalStatus = z.infer<typeof approvalStatusSchema>;
 
+/** What the page can be told. `cancelled` is worked out and never stored: the assistant was
+ *  disconnected, or a trip admin turned assistants off, while the request waited. */
+export const approvalViewStatusSchema = z.enum([...approvalStatusSchema.options, 'cancelled']);
+export type ApprovalViewStatus = z.infer<typeof approvalViewStatusSchema>;
+
+/** How to read a value: `instant` is an ISO time shown in the item's zone, `date` is
+ *  `YYYY-MM-DD`, `text` is already words (a place by its name, never an id). */
+export const approvalValueFormatSchema = z.enum(['text', 'instant', 'date']);
+
+export const approvalFieldSchema = z.object({
+  /** The entity's own field name. An open string, so an app older than the server still shows
+   *  a field it has no word for instead of hiding part of what is being approved. */
+  field: z.string(),
+  format: approvalValueFormatSchema.default('text'),
+  before: z.string().nullable(),
+  after: z.string().nullable(),
+  /** The value in the trip today. Sent only when the request is `stale`. */
+  now: z.string().nullable().optional(),
+});
+export type ApprovalField = z.infer<typeof approvalFieldSchema>;
+
+/** One thing the person knows by name. A booking and the event it owns are one item. */
+export const approvalItemSchema = z.object({
+  entityType: entityTypeSchema,
+  entityId: idSchema,
+  action: changeActionSchema,
+  title: z.string(),
+  /** Set for a booking: it decides the words for its two times (check-in, take-off). */
+  bookingType: bookingTypeSchema.optional(),
+  hard: z.boolean().default(false),
+  /** The zones its start and end are read in, which differ on a flight. */
+  startZone: z.string(),
+  endZone: z.string(),
+  /** Every field the request changes, none left out. */
+  fields: z.array(approvalFieldSchema),
+  /** Sent only when the request is `stale` and this is an item that moved on. */
+  changedSince: z
+    .object({ by: z.string().nullable(), at: z.string(), deleted: z.boolean() })
+    .optional(),
+});
+export type ApprovalItem = z.infer<typeof approvalItemSchema>;
+
 /** The approval page: old and new values from our own data, never the assistant's words. */
 export const approvalViewSchema = z.object({
   id: idSchema,
   assistantName: z.string(),
   tripId: idSchema,
   tripName: z.string(),
-  status: approvalStatusSchema,
+  status: approvalViewStatusSchema,
+  requestedAt: z.string(),
   expiresAt: z.string(),
-  items: z.array(
-    z.object({
-      entityType: entityTypeSchema,
-      entityId: idSchema,
-      action: changeActionSchema,
-      title: z.string(),
-      fields: z.array(
-        z.object({
-          field: z.string(),
-          before: z.string().nullable(),
-          after: z.string().nullable(),
-        }),
-      ),
-    }),
-  ),
+  answeredAt: z.string().nullable(),
+  items: z.array(approvalItemSchema).min(1),
 });
 export type ApprovalView = z.infer<typeof approvalViewSchema>;

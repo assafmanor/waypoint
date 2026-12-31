@@ -51,6 +51,8 @@ export const NOTIFICATION_KIND = {
    *  morning hour on the anniversary of day 1, naming a place that happened. The one send for
    *  joy rather than duty, so it has its own switch and its own budget. */
   MEMORY_ANNIVERSARY: 'memory.anniversary',
+  /** A change the person asked their assistant for, still waiting for their yes (ADR-0245). */
+  APPROVAL_WAITING: 'approval.waiting',
 } as const;
 export type NotificationKind = (typeof NOTIFICATION_KIND)[keyof typeof NOTIFICATION_KIND];
 

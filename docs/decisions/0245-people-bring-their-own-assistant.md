@@ -1,6 +1,6 @@
 # 0245 — People bring their own AI assistant
 
-**Status:** Accepted (2026-12-31); "Copy trip for AI" built; foundation built, switched off, and the assistant address refuses everyone
+**Status:** Accepted (2026-12-31); "Copy trip for AI" built; foundation and the approval page built, switched off, and the assistant address refuses everyone
 **Relates:** [0004](0004-integrations-are-pipes.md) (integrations are pipes), [0011](0011-hard-soft-event-model.md) (hard/soft), [0012](0012-conflict-lww-undo.md) (undo), [0013](0013-google-only-auth-v1.md) and [0020](0020-auth-session-architecture.md) (sign-in, tokens), [0081](0081-group-change-feed.md) (the change feed)
 
 ## Context
@@ -38,6 +38,16 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **The label** describes the **last** change, so an edit by hand removes it. A symbol on the row and the sentence in the open card, because rows carry glyphs only ([0174](0174-an-attachment-is-marked-and-opened-and-an-event-has-a-read.md) §8). The first drawing had the words on the row; both are drawn, and the owner has been asked.
 - **Recent changes** is `ChangeFeed` ([0081](0081-group-change-feed.md)) for assistant changes only, on both Homes, one row per request, for 24 hours. It includes your own and is served, not buffered in memory. Undo is not offered once someone edited since. **Undoing a booking change goes through the hard-edit confirm**, because it is one.
 - **An approval link opened by the wrong person and one that never existed show the same page**, naming no trip and no person ([0143](0143-the-invite-pass-arrives-and-gets-stamped.md) §5's rule).
+
+### The approval page (2026-12-31)
+
+`/assistant/approve/:approvalId` reads one `ApprovalView`, built by the server from its own rows.
+
+- **A booking and its linked event are one item to the reader**, though the lock counts them as two. Fields sent as enums (`kind`, `type`) go raw and the app translates them.
+- **`cancelled` is derived, never stored**: a pending request whose connection was removed, or whose trip no longer allows assistants. Its page says so instead of offering a button that would be refused.
+- **Answering returns the request as it now stands.** Expired, changed meanwhile and already answered are pages, not errors, so a second tap or a slow phone lands on the truth. Only the wrong person and an unknown id get a `404`.
+- **Offline shows the question and disables both answers.** An approval is never queued: by the time it was sent, the booking could be different.
+- **One notification, `approval.waiting`**, sent only if the request is still open after five minutes, because most are answered in the assistant's own box ([0198](0198-we-notify-what-you-can-still-miss.md)). It names the trip and the deadline, and never the values or the assistant, whose name is untrusted.
 
 ### How the server holds an assistant to this
 
