@@ -27,6 +27,7 @@ import { EnrichmentScheduler } from '../enrichment/enrichment.scheduler';
 import { FxService } from '../fx/fx.service';
 import { forecastCells, WeatherService } from '../weather/weather.service';
 import { EnrichmentService } from '../enrichment/enrichment.service';
+import { tripToday } from '../common/trip-day.util';
 import { assertTripAdmin } from '../common/trip-scope.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { refuseAssistant } from '../assistant/assistant-context';
@@ -52,22 +53,9 @@ import {
 const toDateOnly = (d: Date): string => d.toISOString().slice(0, 10);
 
 /** A trip is "over" once its end date has passed in the trip's own timezone
- *  (ADR-0067) — that's when an invite code stops working. Falls back to UTC if
- *  the stored timezone is unusable. */
+ *  (ADR-0067) — that's when an invite code stops working. */
 function tripHasEnded(endDate: Date, timezone: string): boolean {
-  const endKey = toDateOnly(endDate);
-  let todayKey: string;
-  try {
-    todayKey = new Intl.DateTimeFormat('en-CA', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    todayKey = toDateOnly(new Date());
-  }
-  return todayKey > endKey;
+  return tripToday(timezone, new Date()) > toDateOnly(endDate);
 }
 
 const inviteExpired = () =>
