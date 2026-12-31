@@ -4,6 +4,7 @@
 // amber/teal/pulse, ADR-0028) until a trip exists to turn it on.
 import { useAuth } from '../state/auth-state';
 import { useIsOffline } from '../lib/outbox';
+import { AssistantWayIn } from '../ui/AssistantWayIn';
 import { CreateJoinActions } from '../ui/CreateJoinActions';
 import { t } from '../i18n/he';
 import { Avatar } from '../ui/primitives/Avatar';
@@ -81,6 +82,7 @@ export function ZeroState({ onOpenAccount }: { onOpenAccount: () => void }) {
         </div>
 
         <CreateJoinActions offline={offline} />
+        <AssistantWayIn hasTrips={false} offline={offline} />
 
         <p className="zero-teach">{t.shell.zeroState.teach}</p>
       </main>

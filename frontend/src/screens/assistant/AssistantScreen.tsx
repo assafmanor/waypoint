@@ -30,7 +30,7 @@ export function AssistantScreen({
         {sub && <div className="set-sub">{sub}</div>}
       </header>
       <main className="set-body">
-        {children ?? (
+        {children || (
           <EmptyState title={assistantCopy.comingSoon.title} body={assistantCopy.comingSoon.body} />
         )}
       </main>
