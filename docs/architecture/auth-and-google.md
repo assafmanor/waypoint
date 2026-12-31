@@ -24,7 +24,7 @@ Google → GET /auth/google/callback?code=...
 
 - **Session model (ADR-0020):**
   - **Access token** — 15-min stateless JWT (`sub`, `email`, `iat`, `exp`; **no authz claims**), held **in memory** on the client (never localStorage), sent as `Authorization: Bearer` on API routes.
-  - **Refresh token** — opaque random string stored **hashed** in the `Session` table, rotated on every use, revocable. Lives in an **httpOnly, Secure, SameSite=Lax cookie**; `POST /auth/refresh` and `/auth/logout` use it (logout deletes the row). A stateless JWT alone can't be revoked — hence the server-side `Session`.
+  - **Refresh token** — opaque random string stored **hashed** in the `Session` table, rotated on every use, revocable. The previous token keeps working until the new one is presented, so a lost reply signs nobody out (ADR-0020 amendment). Lives in an **httpOnly, Secure, SameSite=Lax cookie**; `POST /auth/refresh` and `/auth/logout` use it (logout deletes the row). A stateless JWT alone can't be revoked — hence the server-side `Session`.
 - **Single-origin (ADR-0020):** in production the backend host serves the static PWA on the same origin as the API, so the refresh cookie is same-origin (no cross-origin/CSRF gymnastics) and the WS upgrade carries it automatically. **Not Vercel for the frontend** — its serverless layer can't proxy long-lived WebSockets. Ratified in T-021.
 - **Trip authorization is not in the token** — checked per request against `Membership` (revoking membership takes effect immediately).
 
@@ -65,6 +65,10 @@ Distinct from the session tokens above — this is how a non-member gets _into_ 
 **Validity.** A code is live from creation **until the trip's `endDate` passes in the trip's timezone** (checked live) or an admin rotates — no fixed timer, so the link is stable through planning and travel and dies on its own once the trip is over.
 
 **Removal is now durable (removal blocks, ADR-0067).** When an **admin removes another member** (not a self-leave), a `TripBlock (tripId, userId)` row is written in the same transaction as the membership delete; `join` rejects a blocked user. This makes membership removal hold against a still-live link (the earlier stateless invite let a removed member rejoin instantly). **Re-invite** = clear the block: Trip Settings shows a **Removed** section (admin-only `GET /trips/:tripId/blocks`) with an "allow back in" action (`DELETE /trips/:tripId/blocks/:userId`). A determined ex-member can still rejoin under a _new_ Google identity — accepted for an invite-only friends app.
+
+## Assistants signing in to us (ADR-0245)
+
+The reverse direction: here we are the OAuth server and a person's AI assistant is the client. Google still proves who the person is, through the ordinary app session. Assistant tokens work only at `/mcp` and app tokens never do. How it works and why is in [ADR-0245](../decisions/0245-people-bring-their-own-assistant.md); the addresses are in [api-contract.md](api-contract.md).
 
 ## Security notes
 

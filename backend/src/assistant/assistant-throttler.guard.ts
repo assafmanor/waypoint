@@ -8,7 +8,7 @@ import {
   envInt,
 } from '../common/env';
 import { DAY_TTL_MS, MINUTE_TTL_MS } from '../places/places-throttler.guard';
-import type { AssistantRequest } from './mcp.controller';
+import type { AssistantRequest } from './assistant-auth.guard';
 
 /**
  * Limits assistant requests per PERSON (ADR-0245): hosted assistants call from shared

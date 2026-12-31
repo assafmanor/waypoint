@@ -1,18 +1,14 @@
 import { All, BadRequestException, Controller, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { AssistantConnection } from '@prisma/client';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Public } from '../auth/public.decorator';
 import { MINUTE_TTL_MS } from '../places/places-throttler.guard';
-import { AssistantAuthGuard } from './assistant-auth.guard';
+import { AssistantAuthGuard, type AssistantRequest } from './assistant-auth.guard';
 import { AssistantThrottlerGuard } from './assistant-throttler.guard';
 import { McpService } from './mcp.service';
-
-/** A request that `AssistantAuthGuard` let through. */
-export type AssistantRequest = Request & { assistantConnection: AssistantConnection };
 
 /** Only a backstop against a flood of bad tokens. The app's own 300 a minute would be shared
  *  by everybody whose assistant calls from the same address. */

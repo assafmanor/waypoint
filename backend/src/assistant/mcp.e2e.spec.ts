@@ -40,7 +40,7 @@ describe('/mcp', () => {
       for (const headers of [{}, { authorization: `Bearer ${appToken()}` }]) {
         const res = await fetch(url, { method, headers });
         expect(res.status).toBe(401);
-        expect(res.headers.get('www-authenticate')).toBe('Bearer');
+        expect(res.headers.get('www-authenticate')).toMatch(/^Bearer .*resource_metadata=/);
       }
     },
   );
@@ -49,7 +49,7 @@ describe('/mcp', () => {
     const connect = (userId: string, permissions = ['read']) =>
       vi
         .spyOn(AssistantAuthGuard.prototype, 'canActivate')
-        .mockImplementation((context: ExecutionContext) => {
+        .mockImplementation(async (context: ExecutionContext) => {
           context.switchToHttp().getRequest().assistantConnection = {
             id: 'c',
             name: 'Testbot',

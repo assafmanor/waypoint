@@ -306,8 +306,12 @@ never waits on generation.
 
 ## Assistant access (ADR-0245)
 
-- `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, otherwise `401` until assistant sign-in is built. App tokens and `DEV_AUTH` never work here. It speaks MCP (`assistant/mcp.service.ts`), both the 2026-07-28 standard and older assistants, and keeps nothing between requests. `429` past the per-person limit (`ASSISTANT_LIMIT_PER_MIN`, `ASSISTANT_LIMIT_PER_DAY`).
+- `ALL /mcp` — the address an assistant connects to. `404` while `ASSISTANT_ACCESS` is `off`, `401` with a pointer to sign-in without a live assistant token. App tokens and `DEV_AUTH` never work here. It speaks MCP (`assistant/mcp.service.ts`), both the 2026-07-28 standard and older assistants, and keeps nothing between requests. `429` past the per-person limit (`ASSISTANT_LIMIT_PER_MIN`, `ASSISTANT_LIMIT_PER_DAY`).
   - Read tools (`assistant/read/`): `list_trips`, `get_trip`, `get_day`, `search_trip`, `list_bookings`, `recent_changes`. Every answer names its trip, or asks which one with `needsTrip`. A tool the connection may not use is not listed.
+- `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/oauth/*` — sign-in for assistants, by the OAuth standards rather than our envelope. `404` while access is `off`.
+- `GET /me/assistants` → `AssistantConnection[]`, only those that still work. `DELETE /me/assistants/:id` → `204`, effective at once. Both work while access is `off`.
+- `GET /me/assistant-requests/:requestId` → `AssistantPermissionRequest`. `POST …/grant` (`GrantAssistantInput`) and `POST …/decline` → `{ redirectUrl }`, to open as a full navigation. One `404` for expired, answered, unknown and started in another browser.
+- `GET /auth/google?returnTo=` — takes only `/assistant/permission/:id` and `/assistant/approve/:id`.
 - `GET /me` carries `assistantAccess`, and `PATCH /trips/:tripId` (admin) takes `assistantsAllowed` and `assistantSecretsAllowed`.
 - Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED` and `ASSISTANT_APPROVAL_STALE` (409). None carries trip data.
 
