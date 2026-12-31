@@ -8,5 +8,6 @@ import { TasksService } from './tasks.service';
   imports: [SyncModule],
   controllers: [TasksController],
   providers: [TasksService, MembershipGuard],
+  exports: [TasksService],
 })
 export class TasksModule {}

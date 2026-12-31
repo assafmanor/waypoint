@@ -714,30 +714,9 @@ export function formatZoneDelta(minutes: number): string {
     : ltrIsolate(`${sign}${h}:${String(m).padStart(2, '0')}`);
 }
 
-/** **Is this a real calendar day?** The precondition every helper here states in prose
- *  and none could check: `zonedIso('', …)` builds `new Date('T12:00:00Z')`, an Invalid
- *  Date whose offset probe throws `RangeError` — in a render path, which is how one
- *  empty date from a platform control blanked the app (field report #38). Callers that
- *  can be handed a date they did not author test it here rather than each inventing a
- *  regex. */
-export function isCalendarDay(date: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`));
-}
-
-/** Inverse of the date/time split zonedIso() combines — HH:MM in the trip timezone,
- *  for prefilling a form's time input from an existing event. */
-export function isoToTimeInput(iso: string, timeZone: string): string {
-  const { hour, minute } = tzParts(new Date(iso), timeZone);
-  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-}
-
-/** End instant for a form's start/end HH:MM on `date`: the next calendar day
- *  when the end reads earlier than the start — an overnight event that still
- *  belongs to its start day (ADR-0037). The TimePicker only emits an earlier
- *  end for a valid overnight span, so this needs no cutoff check of its own. */
-export function resolveEndIso(date: string, start: string, end: string, timeZone: string): string {
-  return zonedIso(end < start ? addDays(date, 1) : date, end, timeZone);
-}
+// `isCalendarDay`, `isoToTimeInput` and `resolveEndIso` moved to `@waypoint/shared`'s
+// `trip-dates.ts`: an assistant's typed times are resolved on the server (ADR-0245).
+export { isCalendarDay, isoToTimeInput, resolveEndIso } from '@waypoint/shared';
 
 /** True when the event's end lands on a later calendar day than its start, in
  *  the trip timezone — the signal for the "＋1 / next day" display marker. */

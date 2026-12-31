@@ -52,6 +52,11 @@ export const S3_REGION = 'S3_REGION';
  *  Missing is `off`. Read it through `assistantAccess()`, never directly. */
 export const ASSISTANT_ACCESS = 'ASSISTANT_ACCESS';
 
+/** Paid place lookups one person's assistants may cause in a day (ADR-0245). Per person and not
+ *  per trip, because it caps what one account can spend. */
+export const ASSISTANT_PLACE_LOOKUPS_PER_DAY = 'ASSISTANT_PLACE_LOOKUPS_PER_DAY';
+export const DEFAULT_ASSISTANT_PLACE_LOOKUPS_PER_DAY = 30;
+
 /** Stops the daily database backup (ADR-0244); any truthy value, read per tick. */
 export const DB_BACKUP_DISABLED = 'DB_BACKUP_DISABLED';
 /** Set by Railway. Part of every backup's key, so staging pointed at production's bucket by

@@ -8,5 +8,6 @@ import { EventsService } from './events.service';
   imports: [SyncModule],
   controllers: [EventsController],
   providers: [EventsService, MembershipGuard],
+  exports: [EventsService],
 })
 export class EventsModule {}

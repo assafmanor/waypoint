@@ -20,6 +20,7 @@ import {
 // Imported for this file's own use AND re-exported below: a bare `export … from` would not
 // bring them into scope here, and several derivations in this file read them.
 import {
+  authoringZone,
   bookingEndZones,
   bookingZoneOverrides,
   currentZone,
@@ -38,6 +39,7 @@ import {
 } from '@waypoint/shared';
 
 export {
+  authoringZone,
   bookingEndZones,
   bookingZoneOverrides,
   currentZone,
@@ -61,7 +63,6 @@ import {
   clusterAround,
   deriveNow,
   eventPhase,
-  isCalendarDay,
   todayInTz,
   zoneOffsetMinutes,
   zonedIso,
@@ -284,8 +285,9 @@ export function bookingRoute(
 // could say what an event's clock means and still not say which zone a DAY is lived in — so
 // the shared itinerary marked "now" on the card the destination's clock was on, and printed
 // its marker in that zone, on a page whose every other time is resolved per event. What is
-// left here is only what no server asks: `liveZone` (where you are standing this second) and
-// `authoringZone` (what a form's typed time means).
+// left here is only what no server asks: `liveZone` (where you are standing this second).
+// `authoringZone` (what a typed time means) followed when an assistant's times began to be
+// resolved on the server (ADR-0245).
 //
 // **Re-exported here, and this file is not a second definition.** Every consumer keeps
 // importing from `lib/places`, which is where they have always looked; `zones.ts` is the
@@ -563,48 +565,6 @@ export function liveZone(nowMs: number, evidence: ZoneEvidence): string {
 /* Re-exported in the block at the top of this file, beside the primitives it composes —
    this module is the frontend's zone door, and the point of the move is that there is one
    implementation, not that ~10 call sites learn a new import path. */
-
-/** The zone a **form** interprets a typed wall-clock in (ADR-0107 §2) — the same
- *  answer `eventDisplayZones` will give the day view once the draft is saved, so a
- *  time typed as 19:00 renders as 19:00. Any surface that turns a typed time into
- *  an instant resolves its zone here; a surface that builds its own loses that
- *  agreement (the session-102 lesson, now for authoring).
- *
- *  `base` is the draft's zone-bearing shape — an existing event being edited, or
- *  just `{ placeId }` for a new one. A pinned override is the caller's own state
- *  (it wins before this is consulted), so it is deliberately stripped here.
- *
- *  Two passes: a placeless time resolves through its itinerary segment, which needs
- *  an instant — and the instant needs a zone. Two passes reach the fixed point
- *  wherever the two agree, which is everywhere but a time within a few hours of a
- *  crossing. With no time typed yet the day's **noon** stands in, so a fresh draft
- *  on a post-crossing day starts in that day's segment rather than the primary.
- *
- *  **A day it cannot read is no evidence, not a crash.** Forms call this on every
- *  render with whatever their date field holds, so it is the one place a date that
- *  never should have existed still arrives — and `zonedIso` on one throws `RangeError`
- *  in that render (field report #38). Without a day there is no instant to place
- *  against a crossing, so the trip's primary zone is the honest answer, and the form
- *  stays on screen to be corrected. `DateField` makes this unreachable from the
- *  platform's Clear; the guard is what keeps the next caller from re-finding it. */
-export function authoringZone(
-  base: Partial<TripEvent>,
-  at: { date: string; time?: string },
-  evidence: ZoneEvidence,
-): string {
-  if (!isCalendarDay(at.date)) return evidence.primaryZone;
-  const wallClock = at.time || DAY_NOON;
-  const resolve = (interpretIn: string): string =>
-    eventDisplayZones(
-      {
-        ...base,
-        displayTimezone: undefined,
-        startsAt: zonedIso(at.date, wallClock, interpretIn),
-      } as TripEvent,
-      evidence,
-    ).start;
-  return resolve(resolve(evidence.primaryZone));
-}
 
 /** Context an event's display zones resolve against — the trip's crossings, the
  *  fallback trip-primary zone, and the day's **ambient** zone (the segment zone
