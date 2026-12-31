@@ -233,6 +233,20 @@ describe('undoing an assistant request (ADR-0245)', () => {
     expect(await state()).toEqual(before);
   });
 
+  it('gives an idea its notes back before removing the event they moved to', async () => {
+    const idea = await ideas.create(tripId, USER, { title: 'Onsen' });
+    const note = await notes.create(tripId, USER, { body: 'bring towels', maybeItemId: idea.id });
+    const before = await state();
+    const id = await request(async () => {
+      const added = await event('Onsen');
+      const move = { body: 'bring towels', maybeItemId: null, eventId: added.id };
+      await notes.update(tripId, note.id, move, USER);
+      await ideas.consume(tripId, idea.id, USER);
+    });
+    await undo(id);
+    expect(await state()).toEqual(before);
+  });
+
   describe('once something changed since', () => {
     it.each<[string, (ids: { event: string; idea: string }) => Promise<unknown>]>([
       ['edited', (ids) => events.update(tripId, ids.event, peer, { title: 'Ours' }, false)],
