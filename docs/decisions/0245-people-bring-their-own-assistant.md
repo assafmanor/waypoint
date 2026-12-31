@@ -46,6 +46,10 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **The booking lock is in `ChangeService`** (`sync/assistant-lock.ts`), under the trip's lock. It compares the protected rows before and after a write instead of trusting the operation the caller declared, so the unguarded paths below are covered. Protected: bookings, hard events, events linked to a booking, anything attached to a booking, and the places those stand on. Any deletion is refused too. Of the trip itself, an admin's assistant may change the name and dates and never anything else, approval or not. Trip deletion bypasses `ChangeService` and refuses assistants itself.
 - **An approval names its items and the version of each.** Only those items pass, and none if one changed since the person was asked. A booking's linked event is a separate item.
 - **Which trip is meant** is decided once, in `assistant/trip-choice.ts`: the one named, else the one happening today where it is, else the only upcoming one, else the assistant asks. **A name that matches nothing asks too**, because falling back to the current trip would answer about, or change, the wrong one.
+- **The tools for flexible plans** are in `assistant/write/`. They only make soft events, and refuse bookings in words before the lock does.
+- **A place is pinned only when it is clear**: the only result within 100 km of the destination or of a place the trip already has (a flight's two ends do not count), with a name that fits what was asked. A lone result that fails either test is asked about like several are. Only an option the server offered can be picked.
+- **Text with something hidden cannot be rewritten.** An assistant reads a note with its door code removed, so saving its version back would delete the code for everyone.
+- **A task can be given only to the person asking.** Giving one to someone else sends them a notification in the assistant's words, and assistants get no way to send messages.
 - **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
 
 ### How a request is undone
