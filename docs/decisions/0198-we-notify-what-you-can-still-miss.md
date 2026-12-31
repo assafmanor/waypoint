@@ -171,6 +171,8 @@ Each of these is a real idea, rejected with the condition that would reopen it �
 
 **An earlier draft of this ADR said "4 per day in trip, 1 per day before it", and that was wrong in the direction that matters** (owner, 2026-08-20). A pre-trip day with two real deadlines would have dropped one, and it would have dropped it by a rule about _where the traveller is standing_ rather than about _what they owe_ — which is the same conflation ADR-0040 §3 already warns against. Pre-trip is not a quieter phase, it is the phase where the tasks are.
 
+**Uncapped means uncounted too** (2026-12-31): a `timeCritical` send does not draw on the nudge budget. It did at first, so one flight warning dropped that day's `trip.tomorrow` or `readiness.nudge`.
+
 Enforced at send time off `NotificationSend`'s `(userId, sentAt)` index (ADR-0197 §10). When a cap binds, the survivors are chosen by the urgency the app already ranks with — `timeCritical` first, then ADR-0193/`sortTasks`' ladder (overdue, today, later). A dropped send is dropped, not deferred: it would arrive as a lie about the time.
 
 **The arithmetic below is computed from the rules, not measured** — and the measurement is not available, which is itself a finding: `backend/prisma/seed.mjs` has **no dated tasks at all** (`grep -c dueAt` → 0), so nothing in the repo can currently exercise a single row of this catalogue. **The build's first task is therefore to give the seed a dated, assigned, partly-overdue task set and a flight, then count what one simulated trip day actually produces.** ADR-0180 §7 made the same move for a currency provider, for the same reason: a number from a document is not evidence.

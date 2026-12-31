@@ -90,6 +90,8 @@ function fakePrisma(
     /** Make the pre-check answer nothing while the ledger still holds the row — how a row
      *  written by another instance after this tick's read looks from inside this tick. */
     blindPreCheck?: boolean;
+    /** A trip whose zone facts cannot be loaded. */
+    unreadableTrip?: string;
   } = {},
 ) {
   const trips = options.trips ?? [{ id: 'trip-1', timezone: 'Asia/Jerusalem' }];
@@ -106,6 +108,7 @@ function fakePrisma(
     trip: {
       findUniqueOrThrow: ({ where }: { where: { id: string } }) => {
         calls.push(`zones:${where.id}`);
+        if (where.id === options.unreadableTrip) return Promise.reject(new Error('no such trip'));
         const trip = trips.find((t) => t.id === where.id) ?? trips[0];
         return Promise.resolve({ timezone: trip.timezone });
       },
@@ -243,6 +246,7 @@ describe('the no-kinds short circuit — what phase 3 actually ships', () => {
       droppedPref: 0,
       alreadySent: 0,
       released: 0,
+      failed: 0,
     });
     // The assertion that makes phase 3 free rather than merely quiet: not one query.
     expect(calls).toEqual([]);
@@ -940,6 +944,92 @@ describe('the policies', () => {
 
     expect(report.droppedCapped).toBe(0);
     expect(report.claimed).toBe(1);
+  });
+});
+
+describe('a timeCritical send does not spend the nudge budget either', () => {
+  const flight = () =>
+    kind({
+      id: 'event.hard.soon' as never,
+      timeCritical: true,
+      due: () => Promise.resolve([send({ kind: 'event.hard.soon' as never, subjectId: 'flight' })]),
+    });
+  const tomorrow = () =>
+    kind({
+      id: 'trip.tomorrow' as never,
+      due: () => Promise.resolve([send({ kind: 'trip.tomorrow' as never, subjectId: 'trip-1' })]),
+    });
+
+  it('when the flight went out earlier today', async () => {
+    kinds.push({ ...flight(), due: () => Promise.resolve([]) }, tomorrow());
+    const { prisma } = fakePrisma({
+      ledger: [
+        {
+          userId: 'u1',
+          kind: 'event.hard.soon',
+          subjectId: 'flight',
+          fireKey: 'x',
+          sentAt: new Date(NOON - HOUR),
+        },
+      ],
+    });
+    const { sweep } = makeSweep(prisma);
+
+    expect(await sweep.sweep(NOON)).toMatchObject({ claimed: 1, droppedCapped: 0 });
+  });
+
+  it('when both are due in the same tick', async () => {
+    kinds.push(flight(), tomorrow());
+    const { sweep } = makeSweep(fakePrisma().prisma);
+
+    expect(await sweep.sweep(NOON)).toMatchObject({ claimed: 2, droppedCapped: 0 });
+  });
+});
+
+describe('one failure stays its own', () => {
+  it('lets the other kinds send when one throws, and names the one that did', async () => {
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    kinds.push(
+      kind({
+        id: 'readiness.nudge' as never,
+        due: () => Promise.reject(new Error('unreadable row')),
+      }),
+      kind({ due: () => Promise.resolve([send()]) }),
+    );
+    const { sweep, dispatcher } = makeSweep(fakePrisma().prisma);
+
+    const report = await sweep.sweep(NOON);
+
+    expect(report.claimed).toBe(1);
+    expect(dispatcher.batches[0]).toHaveLength(1);
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/readiness\.nudge.*unreadable row/));
+    error.mockRestore();
+  });
+
+  it('still dispatches what was already claimed when a later trip cannot be read', async () => {
+    // The claim is written before the send, so a throw between the two is not a late
+    // notification but a lost one: the ledger says it went out.
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    kinds.push(
+      kind({
+        due: () =>
+          Promise.resolve([
+            send({ subjectId: 'a' }),
+            send({ subjectId: 'b', tripId: 'gone' }),
+            send({ subjectId: 'c' }),
+          ]),
+      }),
+    );
+    const { prisma, ledger } = fakePrisma({ unreadableTrip: 'gone' });
+    const { sweep, dispatcher } = makeSweep(prisma);
+
+    const report = await sweep.sweep(NOON);
+
+    expect(report).toMatchObject({ candidates: 3, claimed: 2, failed: 1 });
+    expect(dispatcher.batches[0]?.map((d) => d.subjectId)).toEqual(['a', 'c']);
+    // Nothing recorded for the one that failed, so the next tick tries it again.
+    expect(ledger.map((row) => row.subjectId)).toEqual(['a', 'c']);
+    error.mockRestore();
   });
 });
 
