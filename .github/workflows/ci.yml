@@ -24,7 +24,9 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:16
+        # Production's major, and the runner's `pg_dump`: the backup spec restores what it dumps,
+        # and an older server rejects a newer client's archive (ADR-0244).
+        image: postgres:18
         env:
           POSTGRES_USER: waypoint
           POSTGRES_PASSWORD: waypoint
