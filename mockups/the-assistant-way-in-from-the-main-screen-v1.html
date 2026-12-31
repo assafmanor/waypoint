@@ -8,7 +8,7 @@
      trips) and all trips. Both frames are the BUILT app's own DOM, captured and embedded.
 
      WHAT READING THE CODE CHANGED.
-     · An assistant can open a trip only in the last switch phase (`bookings`). Before it, a person
+     · An assistant can open a trip from the `plans` switch phase (owner). Before it, a person
        with no trips has nothing to ask about, so the zero state offers nothing.
      · There is no onboarding flow to add a step to (login goes straight to the zero state), and
        starting one for this would be the intrusive answer.
@@ -12122,8 +12122,7 @@ button.wp-av:focus-visible {
         <span class="lbl">מה עוזר כבר יכול</span>
         <button type="button" data-p="off">כבוי</button>
         <button type="button" data-p="read">שאלות</button>
-        <button type="button" data-p="plans">עריכה</button>
-        <button type="button" data-p="bookings" aria-pressed="true">לפתוח טיול</button>
+        <button type="button" data-p="plans" aria-pressed="true">לתכנן ולפתוח טיול</button>
       </div>
 
       <section class="case">
@@ -12145,7 +12144,7 @@ button.wp-av:focus-visible {
       <section class="case">
         <h2>§3 · מתי היא אומרת פחות, או לא מופיעה</h2>
         <p class="note">
-          השורה מבטיחה רק מה שעוזר כבר יכול לעשות. <b>לפתוח טיול הוא יוכל רק בשלב האחרון</b>, ולכן עד אז מי שאין לו טיולים לא רואה אותה. אחרי שחיברתם עוזר היא נעלמת, וממשיכים מ״החשבון שלי״. בלי רשת היא נראית כבויה, כמו הכפתורים שמעליה. אפשר לעבור בין השלבים בבקרות למעלה.
+          השורה מבטיחה רק מה שעוזר כבר יכול לעשות. <b>לפתוח טיול הוא יוכל משלב העריכה</b>, וכשיש רק שאלות, מי שאין לו טיולים לא רואה אותה. אחרי שחיברתם עוזר היא נעלמת, וממשיכים מ״החשבון שלי״. בלי רשת היא נראית כבויה, כמו הכפתורים שמעליה. אפשר לעבור בין השלבים בבקרות למעלה.
         </p>
         <div class="pair" id="s3"></div>
       </section>
@@ -12204,11 +12203,10 @@ button.wp-av:focus-visible {
 
       // ── PROPOSED: one quiet line, and what it may promise in each phase ─────
       const WORDS = {
-        zero: { bookings: 'אפשר גם דרך עוזר ה-AI שלכם' },
+        zero: { plans: 'אפשר גם דרך עוזר ה-AI שלכם' },
         trips: {
           read: 'לשאול על הטיולים בעוזר ה-AI שלכם',
-          plans: 'לשאול ולעדכן בעוזר ה-AI שלכם',
-          bookings: 'לתכנן טיול בעוזר ה-AI שלכם',
+          plans: 'לתכנן טיול בעוזר ה-AI שלכם',
         },
       };
       const line = (where, phase) => {
@@ -12221,7 +12219,7 @@ button.wp-av:focus-visible {
           <p>מחברים פעם אחת, וממשיכים מתוך ChatGPT, Claude או כל עוזר אחר.</p>
           <button type="button" class="copy-trip-go">חיבור העוזר שלי</button></section>`;
 
-      const state = { phase: 'bookings' };
+      const state = { phase: 'plans' };
       const screen = (where, how, phase = state.phase) => {
         const el = clone(where);
         const add = (html, after) => el.querySelector(after).insertAdjacentHTML('afterend', html);
