@@ -1,0 +1,80 @@
+.copy-trip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.copy-trip p,
+.copy-trip-label {
+  margin: 0;
+}
+
+.copy-trip-label {
+  color: var(--muted);
+  font: 700 var(--text-caption) var(--font-body);
+}
+
+/* The one scroller, so the button below never leaves the sheet on a long trip. */
+.copy-trip-text {
+  max-height: 42vh;
+  max-height: 42dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-12);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  font-size: var(--text-secondary);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  /* The way out when the clipboard refuses. */
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.copy-trip-text p:empty {
+  height: var(--space-3);
+}
+
+.copy-trip-text .is-heading {
+  font-weight: 700;
+}
+
+.copy-trip-safe {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.copy-trip-safe .icon {
+  flex: none;
+  margin-block-start: 3px;
+}
+
+.copy-trip-check {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.copy-trip-open,
+.copy-trip-go {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-12);
+  background: var(--card);
+  color: var(--ink);
+  font: 700 var(--text-secondary) var(--font-body);
+  cursor: pointer;
+}
+
+.copy-trip-go {
+  border-color: var(--cta);
+  background: var(--cta);
+  color: var(--cta-text);
+}

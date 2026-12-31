@@ -4,6 +4,7 @@ import {
   NARRATIVE_SOURCE,
   NARRATIVE_TENSE,
   itineraryNarrativeOutputSchema,
+  redactedOrUndefined,
   summaryNarrativeInputSchema,
   type ItineraryNarrativeOutput,
   type NarrativeTense,
@@ -16,7 +17,6 @@ import {
   ITINERARY_NARRATIVE_GENERATOR,
   type ItineraryNarrativeGenerator,
 } from './itinerary-narrative.generator';
-import { redactedOrUndefined } from './narrative-redaction';
 
 /** The two fields of a day the builder reads, so a retrospective pass can hand it days that
  *  were projected from the rows that happened without building a whole `SharedDay`. */

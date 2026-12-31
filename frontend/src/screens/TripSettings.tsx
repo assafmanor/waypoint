@@ -28,6 +28,7 @@ import { useFormErrors, type FieldProblem } from '../ui/primitives/useFormErrors
 import { DestinationPicker, type PickedDestination } from '../ui/DestinationPicker';
 import { Icon } from '../ui/Icon';
 import { IconPicker } from '../ui/IconPicker';
+import { CopyTripSection } from '../ui/CopyTripSection';
 import { TripLinkRow } from '../ui/TripLinkRow';
 import { useToast } from '../ui/Toast';
 import { useIsOffline, useOutboxCount } from '../lib/outbox';
@@ -359,6 +360,8 @@ export function TripSettings() {
             <div className="set-hint-block">{t.settings.inviteHint}</div>
           </>
         )}
+
+        <CopyTripSection />
 
         {/* ===== Danger zone ===== */}
         <div className="set-sec-title set-danger-title">{t.settings.dangerZone}</div>
