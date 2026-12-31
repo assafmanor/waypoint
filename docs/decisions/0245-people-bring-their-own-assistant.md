@@ -1,6 +1,6 @@
 # 0245 — People bring their own AI assistant
 
-**Status:** Accepted (2026-12-31); amended the same day (map pins, recent changes, trip name and dates, skills); nothing built
+**Status:** Accepted (2026-12-31); nothing built
 **Relates:** [0004](0004-integrations-are-pipes.md) (integrations are pipes), [0011](0011-hard-soft-event-model.md) (hard/soft), [0012](0012-conflict-lww-undo.md) (undo), [0013](0013-google-only-auth-v1.md) and [0020](0020-auth-session-architecture.md) (sign-in, tokens), [0081](0081-group-change-feed.md) (the change feed)
 
 ## Context
@@ -21,10 +21,22 @@ Travelive serves one remote MCP endpoint from the existing backend, in front of 
 - **Places an assistant adds get a map pin, looked up by Travelive** (owner's call; this replaces "by name only"). The server reuses a place already in the trip, then runs the existing Text Search near the destination. One clear match is pinned. Several come back as two or three addresses for the assistant to ask about. With no good match the place is saved without a pin, to be pinned later in the app. It never pins a guess. Lookups have their own daily limit per person, because the existing Places limits sit on the controller routes and a service call skips them.
 - **An assistant can answer "what changed recently?"** from the change log, by named fields. `Change.before` and `after` hold whole rows, confirmation codes included, so they are never passed on.
 - **An assistant can edit a trip's name and dates, for trip admins only**, as in the app. It applies at once and can be undone. Plans left outside the new dates stay where they are and are listed in the answer. The booking lock refuses every other trip field, above all the assistant settings themselves.
+- **The server works out which trip is meant.** A named trip wins, then the one happening today in its own time zone, then the only upcoming one; if two fit, the assistant asks. Only trips the connection may read count, and every answer and change names the trip. No "current trip" setting, because someone would forget to change it.
+- **Example sentences to copy appear in the app after connecting**, rather than as MCP prompts, which few assistants show in a menu.
 - **Later, the server offers skills**: written instructions an assistant fetches when a job fits (plan a day, add a booking from an email, check the trip). They use the same tools and grant nothing, and nothing may depend on them, since support is new.
 - **"Copy trip for AI"** copies the plan as text, without codes, passwords or documents, for people who have not connected an assistant.
 
 Build order: connect, read-only questions and the copy button; then soft plans with undo and labels; then new trips and booking changes; then skills.
+
+### The screens (2026-12-31)
+
+Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assistant-is-seen-and-switched-off-v1.html). What the drawing settled:
+
+- **Connections** are the device list's row (`.set-dev-row`) in `UserSettings`. An assistant's name is whatever it registered, so its web domain always shows beside it. Permissions are not editable there: disconnect and reconnect.
+- **The admin's switches** sit in `TripSettings`; codes and WiFi depend on the first switch. Members who are not admins see both values read-only.
+- **The label** describes the **last** change, so an edit by hand removes it. A symbol on the row and the sentence in the open card, because rows carry glyphs only ([0174](0174-an-attachment-is-marked-and-opened-and-an-event-has-a-read.md) §8). The first drawing had the words on the row; both are drawn, and the owner has been asked.
+- **Recent changes** is `ChangeFeed` ([0081](0081-group-change-feed.md)) for assistant changes only, on both Homes, one row per request, for 24 hours. It includes your own and is served, not buffered in memory. Undo is not offered once someone edited since. **Undoing a booking change goes through the hard-edit confirm**, because it is one.
+- **An approval link opened by the wrong person and one that never existed show the same page**, naming no trip and no person ([0143](0143-the-invite-pass-arrives-and-gets-stamped.md) §5's rule).
 
 ## Consequences
 

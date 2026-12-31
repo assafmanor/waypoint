@@ -1,0 +1,5 @@
+# The remaining assistant screens
+
+**Date:** 2026-12-31. Mockup only, no app code. Decisions are in [ADR-0245](../decisions/0245-people-bring-their-own-assistant.md), "The screens"; the drawing is [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assistant-is-seen-and-switched-off-v1.html).
+
+**Asked of the owner, open:** the label on a row as a symbol or as words. The first drawing of ADR-0245 put "דנה, דרך Claude" on the row, and ADR-0174 §8 took names off rows. Measured at 360px, the symbol adds 13px to a row with no other marks and the words add 15px, so height does not decide it. Repetition does: a trip built with an assistant would show the same sentence on every row.
