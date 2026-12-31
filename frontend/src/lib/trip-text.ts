@@ -14,6 +14,7 @@ import {
   isMultiDay,
   placeDisplayLabel,
   redactForAssistant,
+  tripSecrets,
   tripDates,
   withoutBidiControls,
   type Booking,
@@ -45,16 +46,6 @@ export interface TripTextLine {
   heading?: boolean;
 }
 
-/** The secret values this device holds, so one repeated inside a title is removed too. */
-function knownSecrets(bookings: readonly Booking[]): string[] {
-  return bookings.flatMap((booking) => {
-    const wifi = booking.details?.wifi as { password?: unknown } | undefined;
-    return [booking.confirmationCode, wifi?.password].filter(
-      (value): value is string => typeof value === 'string',
-    );
-  });
-}
-
 export function tripTextLines({
   trip,
   maybeItems,
@@ -62,7 +53,7 @@ export function tripTextLines({
   zoneEvidence,
 }: TripTextSource): TripTextLine[] {
   const { events, bookings, places, crossings, primaryZone } = zoneEvidence;
-  const secrets = knownSecrets(bookings);
+  const secrets = tripSecrets(bookings);
   const clean = (text: string) =>
     redactForAssistant(withoutBidiControls(text).replace(/\s+/gu, ' '), secrets).trim();
 

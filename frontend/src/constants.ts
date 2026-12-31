@@ -134,11 +134,7 @@ export const MINUTES_PER_DAY = MINUTES_PER_HOUR * 24;
 
 export const DAYS_PER_WEEK = 7;
 
-/** **The wall-clock a date-only deadline resolves to** (tasks brief §5). "By Thursday" is
- *  discharged any time on Thursday, so the instant is the day's END — storing 00:00 would
- *  make a task due today read as overdue one minute past midnight. `Task.dueHasTime` is
- *  what records that this hour was never typed, so no surface prints it. */
-export const DAY_DEADLINE_HHMM = '23:59';
+export { DAY_DEADLINE_HHMM } from '@waypoint/shared';
 
 /** Average Gregorian month/year — good enough for rounding far-out countdowns
  *  and the upper rungs of the duration ladder (ADR-0114), where a ±1-day error

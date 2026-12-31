@@ -1,0 +1,129 @@
+import { Injectable } from '@nestjs/common';
+import {
+  redactForAssistant,
+  tripSecrets,
+  tripZoneCrossings,
+  type LatLng,
+  type ZoneEvidence,
+} from '@waypoint/shared';
+import { PrismaService } from '../../prisma/prisma.service';
+import { toBookingDto, toEventDto, toPlaceDto } from '../../trips/trips.mapper';
+import { currentAssistant } from '../assistant-context';
+import type { AssistantCaller } from '../assistant-tool';
+import { assistantTrips, chooseTrip, type AssistantTrip } from '../trip-choice';
+import { problemOf, ToolProblem } from './tool-problem';
+
+/** The trip a tool call works on, with what its times and places are read against. */
+export interface WriteTrip extends AssistantTrip {
+  destinationPoint?: LatLng;
+  evidence: ZoneEvidence;
+  /** For any words that came from the trip and go back to the assistant. */
+  redact(text: string): string;
+}
+
+@Injectable()
+export class WriteTripService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Finds the trip, runs `work` on it, and turns every failure into words. Every answer
+   *  names its trip, so the person can see that the right one changed. */
+  async withTrip(
+    caller: AssistantCaller,
+    named: string | undefined,
+    work: (trip: WriteTrip) => Promise<Record<string, unknown>>,
+  ): Promise<Record<string, unknown>> {
+    const choice = chooseTrip(await assistantTrips(this.prisma, caller), named, new Date());
+    if (choice.kind === 'no-trips') {
+      return { problem: 'This connection has no trips it can change.' };
+    }
+    if (choice.kind === 'ask') {
+      return {
+        problem: 'Ask the person which trip they mean, then call again with its id.',
+        trips: choice.trips.map(({ id, name, startDate, endDate }) => ({
+          id,
+          name: redactForAssistant(name),
+          startDate,
+          endDate,
+        })),
+      };
+    }
+    const trip = await this.load(choice.trip);
+    const identity = { trip: { id: trip.id, name: trip.redact(trip.name) } };
+    try {
+      return { ...identity, ...(await work(trip)) };
+    } catch (err) {
+      return { ...identity, ...problemOf(err) };
+    }
+  }
+
+  /** One call, one request to undo. An item that fails leaves the others in place and is
+   *  reported beside them. */
+  async forEach<T>(
+    items: T[],
+    label: (item: T) => Record<string, unknown>,
+    work: (item: T) => Promise<Record<string, unknown>>,
+  ): Promise<Record<string, unknown>> {
+    const saved: Record<string, unknown>[] = [];
+    const notSaved: Record<string, unknown>[] = [];
+    for (const item of items) {
+      try {
+        saved.push(await work(item));
+      } catch (err) {
+        notSaved.push({ ...label(item), ...problemOf(err) });
+      }
+    }
+    return { saved, notSaved, ...(saved.length > 0 && requestId()) };
+  }
+
+  private async load(trip: AssistantTrip): Promise<WriteTrip> {
+    const where = { tripId: trip.id };
+    const [row, eventRows, bookingRows, placeRows] = await Promise.all([
+      this.prisma.trip.findUniqueOrThrow({
+        where: { id: trip.id },
+        select: { destinationLat: true, destinationLng: true },
+      }),
+      this.prisma.event.findMany({ where }),
+      this.prisma.booking.findMany({ where }),
+      this.prisma.place.findMany({ where }),
+    ]);
+    const events = eventRows.map(toEventDto);
+    const bookings = bookingRows.map(toBookingDto);
+    const places = placeRows.map(toPlaceDto);
+    const secrets = tripSecrets(bookings);
+    return {
+      ...trip,
+      ...(row.destinationLat !== null &&
+        row.destinationLng !== null && {
+          destinationPoint: { lat: row.destinationLat, lng: row.destinationLng },
+        }),
+      evidence: {
+        events,
+        bookings,
+        places,
+        crossings: tripZoneCrossings(events, bookings, places),
+        primaryZone: trip.timezone,
+      },
+      redact: (text) => redactForAssistant(text, secrets),
+    };
+  }
+}
+
+/** What undoing this call takes. */
+export const requestId = (): { requestId?: string } => ({
+  requestId: currentAssistant()?.requestId,
+});
+
+/**
+ * Refuses to overwrite words the assistant could not see in full. It reads a note with the
+ * door code taken out, so writing the note back would delete the code for the whole group.
+ */
+export function assertNothingHidden(
+  trip: WriteTrip,
+  current: string | null | undefined,
+  next: string | null | undefined,
+): void {
+  if (next === undefined || !current || trip.redact(current) === current) return;
+  throw new ToolProblem(
+    'This text holds something hidden from assistants, such as a code, and replacing it would delete it. The person can edit it in Travelive.',
+  );
+}

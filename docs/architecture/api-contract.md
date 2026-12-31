@@ -312,6 +312,7 @@ never waits on generation.
 - `GET /me/assistant-requests/:requestId` → `AssistantPermissionRequest`. `POST …/grant` (`GrantAssistantInput`) and `POST …/decline` → `{ redirectUrl }`, to open as a full navigation. One `404` for expired, answered, unknown and started in another browser.
 - `GET /auth/google?returnTo=` — takes only `/assistant/permission/:id` and `/assistant/approve/:id`.
 - `GET /me` carries `assistantAccess`, and `PATCH /trips/:tripId` (admin) takes `assistantsAllowed` and `assistantSecretsAllowed`.
+- Tools that change flexible plans (`assistant/write/`, permission `plans`, not reachable until the `/mcp` handler is built): `add_plans`, `change_plans`, `add_ideas`, `change_idea_day`, `add_tasks`, `change_tasks`, `add_notes`, `change_note`, `pin_place`, `change_trip`. An answer names its trip and lists `saved` and `notSaved` items, with `placeOptions` when the person has to pick a place, and carries the `requestId` that undoes the whole call.
 - `POST /trips/:tripId/assistant-requests/:requestId/undo` takes back everything that request changed: `204`, also when it was undone already. `409 HARD_EVENT_REQUIRES_CONFIRM` (without `details`) when it touches a booking or a hard event, until sent with `?confirm=true`. `409 ASSISTANT_UNDO_UNAVAILABLE` when something was edited since, and nothing is undone. `403` when it renamed or re-dated the trip and the caller is no admin.
 - Errors: `ASSISTANT_NOT_ALLOWED` (403), `ASSISTANT_APPROVAL_REQUIRED`, `ASSISTANT_APPROVAL_STALE` and `ASSISTANT_UNDO_UNAVAILABLE` (409). None carries trip data.
 
