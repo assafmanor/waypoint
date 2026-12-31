@@ -1,5 +1,5 @@
 import { useState, type Key, type ReactNode } from 'react';
-import { useChromeOpenness } from '../../lib/chrome-condense';
+import { useChromeCondensed } from '../../lib/chrome-condense';
 import { cx } from './shared';
 
 /** The body modifier a surface passes as `bodyClassName` to own its own layout
@@ -58,8 +58,8 @@ export type AppShellProps = {
   chrome?: string;
   /** Hold the chrome exactly as it is, neither condensing nor expanding. Its one
    *  caller is a drag in flight: the drag auto-scrolls the body at an edge band
-   *  (ADR-0116), which would otherwise collapse the header mid-gesture and move
-   *  every drop target 52px under the finger. Phrased as what the layout should
+   *  (ADR-0116), which would otherwise slide the header mid-gesture and move the
+   *  day pills, which are drop targets, 52px from the finger. Phrased as what the layout should
    *  DO, not as what the app is doing — same rule as the modifiers above. */
   holdChrome?: boolean;
   className?: string;
@@ -96,27 +96,21 @@ export function AppShell({
   // the header, because the body is the thing being scrolled and this layer owns it —
   // the header would have to reach out of itself to find the element.
   const [bodyEl, setBodyEl] = useState<HTMLElement | null>(null);
-  const [frameEl, setFrameEl] = useState<HTMLElement | null>(null);
-  // `declared` is load-bearing, not a guard for tidiness: the hook writes
-  // `--chrome-open` INLINE, and an inline value outranks the selector that carries a
-  // surface's declaration — so leaving it on took the Map's condense away entirely.
-  const chromeRow = useChromeOpenness(frameEl, bodyEl, {
+  const condensed = useChromeCondensed(bodyEl, {
     declared: chrome !== undefined,
     hold: holdChrome,
   });
   return (
     <div
-      ref={setFrameEl}
       className={cx('app', className)}
       data-mode={mode}
       data-phase={phase}
       data-switching={switching}
       // `data-chrome` is the SURFACE'S statement; `data-chrome-row` is where the
       // body's scroll has got to. They are separate attributes because only the first
-      // is a layout the surface asked for — the second is the position of a gesture,
-      // and the header reads it for `visibility` alone (ADR-0149 §7's amendment).
+      // is a layout the surface asked for — the second is where a gesture left it.
       data-chrome={chrome}
-      data-chrome-row={chrome === undefined ? chromeRow : undefined}
+      data-chrome-row={chrome === undefined ? (condensed ? 'closed' : 'open') : undefined}
     >
       {header}
       <main className={cx('body', bodyClassName)} key={bodyKey} ref={setBodyEl}>
