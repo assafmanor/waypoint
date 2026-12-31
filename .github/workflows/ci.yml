@@ -96,6 +96,11 @@ jobs:
       - name: Build the production image
         run: docker build -t waypoint-sharing-pdf .
 
+      # The backup's other half is unit-tested; only the image knows whether the client is there
+      # and new enough for production's Postgres (ADR-0244).
+      - name: Check the image can dump production's Postgres
+        run: docker run --rm --entrypoint pg_dump waypoint-sharing-pdf --version | grep -F ' 18.'
+
       - name: Render the reference and dense itineraries inside it
         run: |
           mkdir -p tmp/pdf-smoke

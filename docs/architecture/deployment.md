@@ -161,6 +161,18 @@ The alternative, recorded only so nobody re-derives it: staying on GoDaddy DNS w
 - Sharing (ADR-0213): open a trip's share sheet, press **Live Link**, and open the resulting `/s/<code>` in a signed-out browser — it must render without redirecting to `/login`, and `curl -sI` on it must carry `cache-control: private, no-store` and `x-robots-tag: noindex...`. Then press **PDF**. **A PDF failure is the deploy-specific one here**: it is the only feature that needs a browser binary inside the image, so a `500` on `/shared-itineraries/<code>/pdf` almost always means `chromium` is missing from the runtime stage or `PDF_CHROMIUM_PATH` points somewhere else — check the logs for a launch error rather than the UI. CI's `pdf-smoke` job renders the reference trip inside the built image and verifies the artifact with pdfjs, so this should already be proven before a deploy.
 - Note: the API connects to Postgres at boot (`PrismaService.onModuleInit`) — the healthcheck failing right after a deploy usually means `DATABASE_URL` is wrong/missing, not app breakage.
 
+## Restoring the database
+
+The app backs itself up daily ([ADR-0244](../decisions/0244-the-app-backs-up-its-own-database.md)). The log line to look for is `database backed up and verified`; a failing one says `database backup FAILED`.
+
+1. Open a shell in the running service: `railway ssh --service waypoint --environment production`.
+2. List what exists: `node dist/db-backup/restore-backup.js`. Today is first.
+3. Decrypt one: `node dist/db-backup/restore-backup.js <slot> /tmp/db.dump`.
+4. **Restore into a new, empty Postgres, never over the live one:** `pg_restore --no-owner --dbname=<new database url> /tmp/db.dump`.
+5. Check it, then point `DATABASE_URL` at it and redeploy. Delete `/tmp/db.dump`.
+
+To pause backups while investigating, so a good slot is not overwritten, set `DB_BACKUP_DISABLED=1`, and **delete** the variable to resume. If the whole service is gone, the same script runs from a local build with the `S3_*`, `DOC_ENCRYPTION_KEY` and `RAILWAY_ENVIRONMENT_NAME=production` values set.
+
 ## Rotating secrets
 
 Done for real after Railway's 2026-10-21 security incident, where every environment variable had to be treated as leaked.

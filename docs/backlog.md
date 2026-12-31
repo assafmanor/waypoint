@@ -396,7 +396,7 @@ A finished trip becomes a memory with a palette of its own, not a read-only Plan
 
 ## Security & correctness
 
-- **The production database has no scheduled backups** (found 2026-12-31). Railway offers schedules only on the Pro plan, and the one existing backup (taken by its security patch) expires 2027-01-11. Either upgrade and set a daily schedule, or dump to our own bucket from a scheduled job; whichever it is, restore one once to prove it.
+- **Database backups share a Railway account with the database, uploaded documents have no second copy, and a backup that keeps failing only reaches the logs** ([ADR-0244](decisions/0244-the-app-backs-up-its-own-database.md)'s Consequences, 2026-12-31).
 - **Admin role permission matrix** — ADR-0005 is admin/peer only; if roles grow, decide the matrix in an ADR first.
 
 ## Known shortcuts (each names its own ceiling in a `ponytail:` comment)
