@@ -847,7 +847,7 @@ export const t = {
       other: [],
     },
     emptyTitle: 'עוד אין הזמנות שמורות',
-    emptyBody: 'טיסות, לינה ושאר ההזמנות שלכם יופיעו כאן · שתוסיפו או שייכנסו לבד מ-Gmail',
+    emptyBody: 'טיסות, לינה ושאר ההזמנות שתוסיפו יופיעו כאן',
     toast: {
       saved: 'ההזמנה נשמרה',
       savedQueued: 'יישמר כשנחזור לרשת',
@@ -1744,7 +1744,7 @@ export const t = {
       continueWithGoogle: 'המשך עם Google',
       offline: 'צריך חיבור לרשת כדי להתחבר',
       note: 'כל אחד מתחבר עם החשבון האישי שלו.',
-      noteExtra: 'המסלול מסתנכרן ליומן האישי · הזמנות נכנסות מ-Gmail רק באישור שלך.',
+      noteExtra: 'מ-Google אנחנו מקבלים רק את השם, התמונה והמייל שלכם.',
     },
     zeroState: {
       hello: (name: string) => `היי, ${name} 👋`,
