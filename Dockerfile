@@ -97,6 +97,12 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates openssl chromium fonts-liberation fonts-noto-color-emoji \
     && rm -rf /var/lib/apt/lists/*
+# `pg_dump` for the daily backup (ADR-0244). From PGDG because `pg_dump` refuses a server newer
+# than itself and Debian's is older than production's Postgres 18: bump this with the database.
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-common \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends postgresql-client-18 \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=pmtiles /usr/local/bin/pmtiles /usr/local/bin/pmtiles
 # /out carries the prisma CLI + migrations for Railway's pre-deploy migrate.
 COPY --from=build /out ./

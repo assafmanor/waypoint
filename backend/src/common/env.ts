@@ -48,6 +48,12 @@ export const S3_ACCESS_KEY_ID = 'S3_ACCESS_KEY_ID';
 export const S3_SECRET_ACCESS_KEY = 'S3_SECRET_ACCESS_KEY';
 export const S3_REGION = 'S3_REGION';
 
+/** Stops the daily database backup (ADR-0244); any truthy value, read per tick. */
+export const DB_BACKUP_DISABLED = 'DB_BACKUP_DISABLED';
+/** Set by Railway. Part of every backup's key, so staging pointed at production's bucket by
+ *  mistake cannot overwrite production's backups. */
+export const RAILWAY_ENVIRONMENT_NAME = 'RAILWAY_ENVIRONMENT_NAME';
+
 /** The upstream planet archive an offline extract is cut from (ADR-0186 §3). Env-named
  *  rather than hard-coded because Protomaps state their build URLs may change and ask
  *  that people mirror rather than hotlink — this is the seam that makes moving to our
