@@ -15,10 +15,14 @@
 //
 // Read-only by construction: it passes no admin verbs to `MemberSheet`, so promote and
 // remove stay in trip settings, which owns the confirm prompt and the "Removed" list a
-// kick has to refresh. Invites live there too.
+// kick has to refresh.
+//
+// It also carries the trip's Share (ADR-0245), which left the header for want of room. It
+// fits here because the share sheet's first question is who joins (ADR-0213).
 import { useState } from 'react';
 import type { Membership, User } from '@waypoint/shared';
 import { t } from '../i18n/he';
+import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { MemberRow } from './domain/MemberRow';
 import { MemberSheet } from './domain/MemberSheet';
@@ -28,6 +32,7 @@ export function RosterSheet({
   users,
   myUserId,
   onOpenAccount,
+  onShare,
   onClose,
 }: {
   members: Membership[];
@@ -36,6 +41,7 @@ export function RosterSheet({
   /** Where your own row goes. Present ⇒ this sheet is the header stack's people
    *  surface and carries the account entry point the merged avatar gave up. */
   onOpenAccount?: () => void;
+  onShare: () => void;
   onClose: () => void;
 }) {
   const [openFor, setOpenFor] = useState<Membership | null>(null);
@@ -73,7 +79,9 @@ export function RosterSheet({
             );
           })}
         </div>
-        <div className="roster-foot">{t.settings.rosterFoot}</div>
+        <button type="button" className="plan-btn roster-share" onClick={onShare}>
+          <Icon name="share" /> {t.settings.rosterShare}
+        </button>
       </Sheet>
 
       {openFor && openUser && (
