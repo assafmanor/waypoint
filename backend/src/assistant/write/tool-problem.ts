@@ -16,7 +16,7 @@ export class ToolProblem extends Error {
 }
 
 export const BOOKING_PROBLEM =
-  'This is a booking or a fixed event, so an assistant cannot change it. The person can change it in Travelive.';
+  'This is a booking or a fixed event, so this tool cannot change it. Use the booking tools if you have them. Otherwise the person can change it in Travelive.';
 
 const BY_CODE: Record<string, string> = {
   [ERROR_CODE.HARD_EVENT_REQUIRES_CONFIRM]: BOOKING_PROBLEM,

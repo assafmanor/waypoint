@@ -6,6 +6,7 @@ export * from './daylight';
 export * from './destinations';
 export * from './enrichment';
 export * from './place-label';
+export * from './route-title';
 export * from './fx';
 export * from './geo';
 export * from './icons';

@@ -1,10 +1,14 @@
 import 'reflect-metadata';
-import type { INestApplication } from '@nestjs/common';
+import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { approvalViewSchema } from '@waypoint/shared';
 import { AppModule } from '../app.module';
 import { signAccessToken } from '../auth/token.util';
-import { ASSISTANT_ACCESS, DEV_AUTH } from '../common/env';
+import { ASSISTANT_ACCESS, ASSISTANT_LIMIT_PER_MIN, DEV_AUTH } from '../common/env';
+import { PrismaService } from '../prisma/prisma.service';
+import { AssistantAuthGuard } from './assistant-auth.guard';
+import { ASSISTANT_SKILLS } from './skills/skills';
 
 // Boots the real app: the claim is about the global guards as much as about this route.
 describe('/mcp', () => {
@@ -17,7 +21,10 @@ describe('/mcp', () => {
     url = `${await app.getUrl()}/mcp`;
   });
   afterAll(() => app.close());
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
 
   const appToken = () => signAccessToken({ sub: 'u-assaf', email: 'assaf@example.com' });
 
@@ -40,4 +47,283 @@ describe('/mcp', () => {
       }
     },
   );
+
+  describe('once sign-in lets a connection through', () => {
+    const connect = (userId: string, permissions = ['read']) =>
+      vi
+        .spyOn(AssistantAuthGuard.prototype, 'canActivate')
+        .mockImplementation(async (context: ExecutionContext) => {
+          context.switchToHttp().getRequest().assistantConnection = {
+            id: 'c',
+            name: 'Testbot',
+            userId,
+            permissions,
+            allTrips: true,
+            tripIds: [],
+            secretsAllowed: false,
+          };
+          return true;
+        });
+    const post = (body: unknown) =>
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify(body),
+      });
+    const rpc = async (method: string, params: Record<string, unknown> = {}) => {
+      const text = await (await post({ jsonrpc: '2.0', id: 1, method, params })).text();
+      const data = /^data: (.*)$/m.exec(text)?.[1] ?? text; // older assistants get a stream
+      return JSON.parse(data).result;
+    };
+
+    it('lists the read tools, and only to a connection that may read', async () => {
+      vi.stubEnv(ASSISTANT_ACCESS, 'read');
+      connect('u-assaf');
+      const { tools } = await rpc('tools/list');
+      expect(tools.map((tool: { name: string }) => tool.name)).toEqual([
+        'list_trips',
+        'get_trip',
+        'get_day',
+        'search_trip',
+        'list_bookings',
+        'recent_changes',
+      ]);
+      for (const tool of tools) expect(tool.annotations.readOnlyHint).toBe(true);
+
+      connect('u-assaf', []);
+      expect((await rpc('tools/list')).tools).toEqual([]);
+      connect('u-assaf');
+      vi.stubEnv(ASSISTANT_ACCESS, 'off');
+      expect((await rpc('tools/list')).tools).toEqual([]);
+    });
+
+    it('answers a question about the seeded trip', async () => {
+      vi.stubEnv(ASSISTANT_ACCESS, 'read');
+      connect('u-assaf');
+      const params = { name: 'get_day', arguments: { trip: 'trip-japan-26' } };
+      const { content, isError } = await rpc('tools/call', params);
+      expect(isError).toBeFalsy();
+      expect(JSON.parse(content[0].text)).toMatchObject({ trip: { id: 'trip-japan-26' } });
+    });
+
+    describe('skills', () => {
+      /** As Claude asks: skills exist only in the 2026-07-28 standard. */
+      const modern = async (method: string, params: Record<string, unknown> = {}) => {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            'mcp-protocol-version': '2026-07-28',
+            'mcp-method': method,
+            ...(typeof params.uri === 'string' && { 'mcp-name': params.uri }),
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method,
+            params: {
+              ...params,
+              _meta: {
+                'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+                'io.modelcontextprotocol/clientInfo': { name: 'Testbot', version: '1' },
+                'io.modelcontextprotocol/clientCapabilities': {},
+              },
+            },
+          }),
+        });
+        const text = await res.text();
+        return JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text);
+      };
+      const listed = async () =>
+        (await modern('skills/list')).result.skills.map(
+          (skill: { frontmatter: { name: string } }) => skill.frontmatter.name,
+        );
+
+      it.each([
+        ['off', ['read', 'plans', 'bookings'], []],
+        ['read', ['read', 'plans', 'bookings'], ['check-trip']],
+        ['plans', ['read', 'plans', 'bookings'], ['check-trip', 'plan-a-day']],
+        ['bookings', ['read'], ['check-trip']],
+        ['bookings', ['plans', 'bookings'], []],
+        [
+          'bookings',
+          ['read', 'plans', 'bookings'],
+          ['add-booking-from-email', 'check-trip', 'plan-a-day'],
+        ],
+      ])('with access %s and permissions %j, offers %j', async (access, permissions, names) => {
+        vi.stubEnv(ASSISTANT_ACCESS, access);
+        connect('u-assaf', permissions);
+        expect(await listed()).toEqual(names);
+      });
+
+      it('serves a skill whole, and one that is not offered not at all', async () => {
+        vi.stubEnv(ASSISTANT_ACCESS, 'plans');
+        connect('u-assaf', ['read', 'plans', 'bookings']);
+        const { capabilities } = (await modern('server/discover')).result;
+        expect(capabilities.resources).toBeDefined();
+        expect(capabilities.extensions).toHaveProperty(['io.modelcontextprotocol/skills']);
+
+        const uri = 'skill://plan-a-day/SKILL.md';
+        expect((await modern('skills/get', { uri })).result.skill.uri).toBe(uri);
+        const { contents } = (await modern('resources/read', { uri })).result;
+        expect(contents[0].text).toBe(ASSISTANT_SKILLS['plan-a-day'].text);
+
+        const refused = { uri: 'skill://add-booking-from-email/SKILL.md' };
+        for (const method of ['skills/get', 'resources/read']) {
+          expect((await modern(method, refused)).error.code).toBe(-32602);
+        }
+      });
+    });
+
+    describe('a change to a booking', () => {
+      const prisma = new PrismaService();
+      const booking = { id: 'mcp-e2e-booking', tripId: 'trip-japan-26' };
+      const change = {
+        name: 'change_bookings',
+        arguments: {
+          trip: booking.tripId,
+          changes: [{ bookingId: booking.id, provider: 'Agoda' }],
+        },
+      };
+      const provider = async () =>
+        (await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } })).provider;
+      /** As an assistant on the 2026-07-28 standard sends it, with what it can do each time. */
+      const modern = async (params: Record<string, unknown>, capabilities: object) => {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            'mcp-protocol-version': '2026-07-28',
+            'mcp-method': 'tools/call',
+            'mcp-name': change.name,
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: {
+              ...params,
+              _meta: {
+                'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+                'io.modelcontextprotocol/clientInfo': { name: 'Testbot', version: '1' },
+                'io.modelcontextprotocol/clientCapabilities': capabilities,
+              },
+            },
+          }),
+        });
+        const text = await res.text();
+        const body = JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text);
+        expect(body.error, text).toBeUndefined();
+        return body.result;
+      };
+      const said = (result: { content: { text: string }[] }) => JSON.parse(result.content[0].text);
+
+      beforeEach(async () => {
+        vi.stubEnv(ASSISTANT_ACCESS, 'bookings');
+        await prisma.assistantConnection.create({
+          data: { id: 'c', userId: 'u-assaf', clientId: 't', name: 'Testbot', allTrips: true },
+        });
+        await prisma.booking.create({
+          data: { ...booking, type: 'hotel', title: 'E2E', provider: 'Old', updatedBy: 'u-assaf' },
+        });
+        connect('u-assaf', ['read', 'plans', 'bookings']);
+      });
+      afterEach(async () => {
+        await prisma.booking.deleteMany({ where: { id: booking.id } });
+        await prisma.pendingApproval.deleteMany({ where: { connectionId: 'c' } });
+        await prisma.assistantRequest.deleteMany({ where: { connectionId: 'c' } });
+        await prisma.assistantConnection.deleteMany({ where: { id: 'c' } });
+      });
+      afterAll(() => prisma.$disconnect());
+
+      it.each([
+        ['approve', 'approved', 'Agoda'],
+        ['decline', 'declined', 'Old'],
+      ])('asks in the chat, and an answer of %s is final', async (answer, status, saved) => {
+        const asked = await modern(change, { elicitation: { form: {} } });
+        expect(asked).toMatchObject({
+          resultType: 'input_required',
+          inputRequests: { approval: { method: 'elicitation/create' } },
+        });
+        expect(asked.inputRequests.approval.params.message).toContain('Agoda');
+        expect(await provider()).toBe('Old');
+
+        const { requestState } = asked;
+        const inputResponses = { approval: { action: 'accept', content: { answer } } };
+        const done = await modern(
+          { ...change, requestState, inputResponses },
+          { elicitation: { form: {} } },
+        );
+        expect(said(done)).toMatchObject({ status });
+        expect(await provider()).toBe(saved);
+      });
+
+      it('gives the link when the assistant cannot ask', async () => {
+        const link = expect.stringContaining('/assistant/approve/');
+        expect(said(await modern(change, {}))).toMatchObject({ status: 'pending', link });
+        // An older assistant, which says nothing about itself here.
+        expect(said(await rpc('tools/call', change))).toMatchObject({ status: 'pending', link });
+        expect(await provider()).toBe('Old');
+      });
+
+      it('offers the tools only with the bookings permission and switch', async () => {
+        const names = async () =>
+          (await rpc('tools/list')).tools.map((tool: { name: string }) => tool.name);
+        expect(await names()).toContain('delete_items');
+        vi.stubEnv(ASSISTANT_ACCESS, 'plans');
+        expect(await names()).not.toContain('delete_items');
+        vi.stubEnv(ASSISTANT_ACCESS, 'bookings');
+        connect('u-assaf', ['read', 'plans']);
+        expect(await names()).not.toContain('delete_items');
+      });
+
+      it('serves the page its request, to its own person only', async () => {
+        const { approvalId } = said(await rpc('tools/call', change));
+        const page = `${url.replace(/\/mcp$/, '')}/me/assistant-approvals/${approvalId}`;
+        const as = (sub: string, path = '', method = 'GET') =>
+          fetch(page + path, {
+            method,
+            headers: {
+              authorization: `Bearer ${signAccessToken({ sub, email: 'x@example.com' })}`,
+            },
+          });
+        expect((await fetch(page)).status).toBe(401);
+        expect((await as('u-noam')).status).toBe(404);
+        expect((await as('u-noam', '/approve', 'POST')).status).toBe(404);
+        const seen = await (await as('u-assaf')).json();
+        expect(approvalViewSchema.parse(seen)).toMatchObject({ status: 'pending' });
+        const updates = await fetch(`${url.replace(/\/mcp$/, '')}/me/updates`, {
+          headers: { authorization: `Bearer ${appToken()}` },
+        });
+        expect(((await updates.json()) as { waiting: unknown }).waiting).toEqual([seen]); // the same view on both pages
+        const res = await as('u-assaf', '/approve', 'POST');
+        expect([res.status, ((await res.json()) as { status: string }).status]).toEqual([
+          200,
+          'approved',
+        ]);
+        expect(await provider()).toBe('Agoda');
+      });
+    });
+
+    it('limits each person, not the address they share', async () => {
+      vi.stubEnv(ASSISTANT_ACCESS, 'read');
+      vi.stubEnv(ASSISTANT_LIMIT_PER_MIN, '2');
+      const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
+      const statuses = async () => {
+        const seen = [];
+        for (let i = 0; i < 3; i++) seen.push((await post(ping)).status);
+        return seen;
+      };
+      connect('limit-a');
+      expect(await statuses()).toEqual([200, 200, 429]);
+      connect('limit-b');
+      expect((await post([ping, ping])).status).toBe(400); // a batch would count once
+      expect(await statuses()).toEqual([200, 429, 429]);
+    });
+  });
 });

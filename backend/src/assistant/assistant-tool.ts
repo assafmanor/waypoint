@@ -24,10 +24,17 @@ export interface AssistantTool<Input extends z.ZodObject = z.ZodObject> {
   /** Read by the assistant when it decides what to call. */
   description: string;
   permission: AssistantPermission;
+  /** Set for a tool that only reads although its permission is a wider one. */
+  readOnly?: boolean;
   input: Input;
   /** Returns plain JSON. All of it reaches the assistant. */
   run(caller: AssistantCaller, input: z.output<Input>): Promise<Record<string, unknown>>;
 }
+
+/** In a tool's answer, the request that waits for the person's yes. The `/mcp` handler asks
+ *  them in the assistant's own box where it can. Otherwise the answer goes out as it is, with
+ *  its link. */
+export const APPROVAL_ID = 'approvalId';
 
 /** Keeps `run`'s input typed by the tool's own schema while the list stays uniform. */
 export const defineTool = <Input extends z.ZodObject>(tool: AssistantTool<Input>): AssistantTool =>
@@ -37,3 +44,7 @@ export const defineTool = <Input extends z.ZodObject>(tool: AssistantTool<Input>
 export interface AssistantToolSource {
   tools(): AssistantTool[];
 }
+
+/** A refusal the assistant should read, such as "that day is outside the trip". Its message is
+ *  passed on as it is, so it must not quote the trip. */
+export class AssistantToolError extends Error {}

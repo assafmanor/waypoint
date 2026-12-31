@@ -8,7 +8,15 @@ import { useAppBack } from '../../state/nav-state';
 import { EmptyState } from '../../ui/feedback';
 import { NavArrow } from '../../ui/NavArrow';
 
-export function AssistantScreen({ title, children }: { title: string; children?: ReactNode }) {
+export function AssistantScreen({
+  title,
+  sub,
+  children,
+}: {
+  title: string;
+  sub?: ReactNode;
+  children?: ReactNode;
+}) {
   const goBack = useAppBack();
   return (
     <div className="app">
@@ -19,9 +27,10 @@ export function AssistantScreen({ title, children }: { title: string; children?:
           </button>
           <div className="new-title">{title}</div>
         </div>
+        {sub && <div className="set-sub">{sub}</div>}
       </header>
       <main className="set-body">
-        {children ?? (
+        {children || (
           <EmptyState title={assistantCopy.comingSoon.title} body={assistantCopy.comingSoon.body} />
         )}
       </main>

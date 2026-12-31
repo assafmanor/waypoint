@@ -46,6 +46,8 @@ import { DEFAULT_TRIP_ICON, DEVICE_TIMEZONE, DOT_SEPARATOR, CONTROL_ICON } from 
 import { NavArrow } from '../ui/NavArrow';
 import { t } from '../i18n/he';
 import { Avatar } from '../ui/primitives/Avatar';
+import { assistantsAreOn } from '../lib/assistant-access';
+import { TripAssistantSettings } from './assistant/TripAssistantSettings';
 import { MemberRow } from '../ui/domain/MemberRow';
 import { MemberSheet } from '../ui/domain/MemberSheet';
 
@@ -359,6 +361,9 @@ export function TripSettings() {
             <div className="set-hint-block">{t.settings.inviteHint}</div>
           </>
         )}
+
+        {/* ===== Assistants (ADR-0245) ===== */}
+        {assistantsAreOn(me) && <TripAssistantSettings isAdmin={isAdmin} />}
 
         {/* ===== Danger zone ===== */}
         <div className="set-sec-title set-danger-title">{t.settings.dangerZone}</div>

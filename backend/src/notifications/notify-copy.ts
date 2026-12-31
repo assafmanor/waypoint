@@ -33,6 +33,7 @@
 import {
   NOTIFICATION_KIND,
   TIME_MEANING,
+  todayInTz,
   type CheckId,
   type PushPayload,
   type TimeMeaning,
@@ -431,5 +432,39 @@ export function memoryAnniversaryPayload(input: {
     title: input.tripName,
     body: `${yearsAgoExactly(input.years)} · ${input.place}`,
     url: appUrl({ trip: input.tripId }),
+  };
+}
+
+// ── A change waiting for approval ───────────────────────────────────────────────────────────
+
+/**
+ * `approval.waiting` (ADR-0245). Names the trip and the deadline and never the values, because a
+ * lock screen shows this to whoever holds the phone. One waiting change opens its own page;
+ * several open the updates page, which lists them.
+ */
+export function approvalWaitingPayload(input: {
+  approvalId: string;
+  tripName: string;
+  count: number;
+  expiresAtMs: number;
+  nowMs: number;
+  zone: string;
+}): PushPayload {
+  const kind = NOTIFICATION_KIND.APPROVAL_WAITING;
+  if (input.count > 1) {
+    return {
+      kind,
+      title: `${input.count} שינויים מחכים לאישור שלכם`,
+      body: 'עד האישור שום דבר לא משתנה בטיול',
+      url: '/updates',
+    };
+  }
+  const day = (ms: number) => todayInTz(input.zone, new Date(ms));
+  const when = day(input.expiresAtMs) === day(input.nowMs) ? 'היום' : 'מחר';
+  return {
+    kind,
+    title: 'שינוי בטיול מחכה לאישור שלכם',
+    body: `${input.tripName} · אפשר לאשר עד ${clockLabel(input.expiresAtMs, input.zone)} ${when}`,
+    url: `/assistant/approve/${input.approvalId}`,
   };
 }

@@ -1,0 +1,269 @@
+import { Injectable } from '@nestjs/common';
+import {
+  addDays,
+  BOOKING_TYPE,
+  eventsOnDate,
+  matchesAnyTerm,
+  TASK_STATUS,
+  tripDates,
+  type BookingType,
+} from '@waypoint/shared';
+import { z } from 'zod';
+import { tripToday } from '../../common/trip-day.util';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  defineTool,
+  type AssistantCaller,
+  type AssistantTool,
+  type AssistantToolSource,
+} from '../assistant-tool';
+import { assistantTrips, chooseTrip, tripQuestion, type AssistantTrip } from '../trip-choice';
+import { cleanerForTrips } from './clean-text';
+import { recentChanges } from './recent-changes';
+import { TripView } from './trip-view';
+
+type Json = Record<string, unknown>;
+
+const MAX_RESULTS = 30;
+const DEFAULT_CHANGE_DAYS = 3;
+const MAX_CHANGE_DAYS = 30;
+
+const trip = z
+  .string()
+  .max(200)
+  .optional()
+  .describe(
+    'The trip’s id, name or destination. Leave it out unless the person said which trip: the current or only upcoming one is used.',
+  );
+const NO_CHANGES = 'Reads only.';
+
+/** Every read an assistant has (ADR-0245). Each answer names its trip. */
+@Injectable()
+export class AssistantReadTools implements AssistantToolSource {
+  constructor(private readonly prisma: PrismaService) {}
+
+  tools(): AssistantTool[] {
+    return [
+      defineTool({
+        name: 'list_trips',
+        title: 'List trips',
+        description: `The person’s trips, with dates and whether each is past, happening now or upcoming. ${NO_CHANGES}`,
+        permission: 'read',
+        input: z.object({}),
+        run: (caller) => this.listTrips(caller),
+      }),
+      defineTool({
+        name: 'get_trip',
+        title: 'Trip overview',
+        description: `One trip at a glance: every day with its plans, bookings that have no date, ideas not scheduled yet, open tasks, general notes and who is going. Start here for questions about the whole trip or about free days. Use get_day for addresses and notes. ${NO_CHANGES}`,
+        permission: 'read',
+        input: z.object({ trip }),
+        run: (caller, input) => this.about(caller, input.trip, (view) => this.overview(view)),
+      }),
+      defineTool({
+        name: 'get_day',
+        title: 'One day’s plan',
+        description: `Everything planned for one day, with times, places, bookings, notes and tasks due. Times are the local time there. ${NO_CHANGES}`,
+        permission: 'read',
+        input: z.object({
+          trip,
+          date: z
+            .union([z.enum(['today', 'tomorrow']), z.iso.date()])
+            .default('today')
+            .describe(
+              'YYYY-MM-DD, or "today" or "tomorrow", which are read in the trip’s own timezone.',
+            ),
+        }),
+        run: (caller, input) =>
+          this.about(caller, input.trip, (view) => this.day(view, input.date)),
+      }),
+      defineTool({
+        name: 'search_trip',
+        title: 'Search a trip',
+        description: `Finds plans, bookings, ideas, places, notes and tasks that contain every word given. People often write in Hebrew, so if nothing is found try the word in the trip’s language. ${NO_CHANGES}`,
+        permission: 'read',
+        input: z.object({ trip, query: z.string().trim().min(1).max(200) }),
+        run: (caller, input) =>
+          this.about(caller, input.trip, (view) => this.search(view, input.query)),
+      }),
+      defineTool({
+        name: 'list_bookings',
+        title: 'List bookings',
+        description: `Flights, hotels and other bookings, with times and places. Confirmation codes, WiFi and room numbers are listed under hiddenFromAssistants unless the person and a trip admin both allowed them. The person can still see those in Travelive. ${NO_CHANGES}`,
+        permission: 'read',
+        input: z.object({
+          trip,
+          type: z.enum(Object.values(BOOKING_TYPE) as [BookingType, ...BookingType[]]).optional(),
+        }),
+        run: (caller, input) =>
+          this.about(caller, input.trip, (view) => ({
+            bookings: view.bookings
+              .filter((booking) => !input.type || booking.type === input.type)
+              .map((booking) => view.booking(booking)),
+          })),
+      }),
+      defineTool({
+        name: 'recent_changes',
+        title: 'What changed recently',
+        description: `Who added, changed or deleted what in a trip lately, and whether an assistant did it for them. Says which fields changed, not the old values. ${NO_CHANGES}`,
+        permission: 'read',
+        input: z.object({
+          trip,
+          days: z.number().int().min(1).max(MAX_CHANGE_DAYS).default(DEFAULT_CHANGE_DAYS),
+        }),
+        run: (caller, input) =>
+          this.withTrip(caller, input.trip, async (chosen) => {
+            const since = new Date(Date.now() - input.days * 24 * 60 * 60 * 1000);
+            const clean = await cleanerForTrips(this.prisma, [chosen.id]);
+            return {
+              trip: { id: chosen.id, name: clean(chosen.name) },
+              since: since.toISOString(),
+              timezone: chosen.timezone,
+              ...(await recentChanges(this.prisma, caller, chosen, since)),
+            };
+          }),
+      }),
+    ];
+  }
+
+  /** Runs `answer` on the trip that is meant, or answers with the question to ask. */
+  private async withTrip(
+    caller: AssistantCaller,
+    named: string | undefined,
+    answer: (trip: AssistantTrip) => Promise<Json>,
+  ): Promise<Json> {
+    const trips = await assistantTrips(this.prisma, caller);
+    const choice = chooseTrip(trips, named, new Date());
+    if (choice.kind === 'chosen') return answer(choice.trip);
+    return tripQuestion(
+      choice,
+      await cleanerForTrips(
+        this.prisma,
+        trips.map((t) => t.id),
+      ),
+    );
+  }
+
+  private about(
+    caller: AssistantCaller,
+    named: string | undefined,
+    answer: (view: TripView) => Json,
+  ): Promise<Json> {
+    return this.withTrip(caller, named, async (chosen) => {
+      const view = await TripView.load(this.prisma, caller, chosen);
+      return { trip: view.header(), ...answer(view) };
+    });
+  }
+
+  private async listTrips(caller: AssistantCaller): Promise<Json> {
+    const trips = await assistantTrips(this.prisma, caller);
+    if (trips.length === 0) return tripQuestion({ kind: 'no-trips' }, () => undefined);
+    const clean = await cleanerForTrips(
+      this.prisma,
+      trips.map((t) => t.id),
+    );
+    const now = new Date();
+    return {
+      trips: trips.map((t) => {
+        const today = tripToday(t.timezone, now);
+        return {
+          id: t.id,
+          name: clean(t.name),
+          destination: clean(t.destination),
+          startDate: t.startDate,
+          endDate: t.endDate,
+          when: today < t.startDate ? 'upcoming' : today > t.endDate ? 'past' : 'now',
+        };
+      }),
+    };
+  }
+
+  private overview(view: TripView): Json {
+    const { trip: facts, events, bookings } = view;
+    // A flight home can land after the last day, so the plans' own dates count too.
+    const dates = [
+      ...new Set([...tripDates(facts.startDate, facts.endDate), ...events.map((e) => e.date)]),
+    ].sort();
+    const scheduled = new Set(events.map((event) => event.bookingId));
+    return {
+      destination: view.clean(facts.destination),
+      startDate: facts.startDate,
+      endDate: facts.endDate,
+      today: tripToday(facts.timezone, new Date()),
+      timezone: facts.timezone,
+      currency: view.settings.currency,
+      travellers: view.memberIds.map((id) => view.memberName(id)),
+      // A stay of several nights is listed once, on the day it starts, with its `endDate`.
+      days: dates.map((date) => ({
+        date,
+        plans: events.filter((e) => e.date === date).map((e) => view.eventLine(e)),
+      })),
+      bookingsWithoutDate: bookings.filter((b) => !scheduled.has(b.id)).map((b) => view.booking(b)),
+      ideas: view.ideas.map((idea) => view.idea(idea)),
+      openTasks: view.tasks
+        .filter((task) => task.status === TASK_STATUS.OPEN)
+        .map((task) => view.task(task)),
+      generalNotes: view.notes
+        .filter((n) => !n.eventId && !n.bookingId && !n.placeId && !n.maybeItemId)
+        .map((note) => view.note(note)),
+    };
+  }
+
+  private day(view: TripView, asked: string): Json {
+    const today = tripToday(view.trip.timezone, new Date());
+    const date = asked === 'today' ? today : asked === 'tomorrow' ? addDays(today, 1) : asked;
+    return {
+      date,
+      today,
+      insideTrip: view.trip.startDate <= date && date <= view.trip.endDate,
+      plans: eventsOnDate(view.events, date).map((event) => view.event(event)),
+      ideasForThisDay: view.ideas.filter((i) => i.targetDate === date).map((i) => view.idea(i)),
+      tasksDue: view.tasks
+        .filter((task) => view.taskDue(task)?.slice(0, 10) === date)
+        .map((task) => view.task(task)),
+    };
+  }
+
+  /** Matches the CLEANED answer, never the stored row. Otherwise a search for a guessed code
+   *  would confirm it by finding something. */
+  private search(view: TripView, query: string): Json {
+    const words = query.split(/\s+/u);
+    const matches = (item: Json) => {
+      const terms = textsIn(item);
+      return words.every((word) => matchesAnyTerm(word, terms));
+    };
+    const scheduled = new Set(view.events.map((event) => event.bookingId));
+    const found = [
+      ...view.events.map((e) => ({ kind: 'plan', ...view.event(e) })),
+      ...view.bookings
+        .filter((b) => !scheduled.has(b.id))
+        .map((b) => ({ kind: 'booking', ...view.booking(b) })),
+      ...view.ideas.map((i) => ({ kind: 'idea', ...view.idea(i) })),
+      ...view.places.map((p) => ({ kind: 'place', ...view.placeFacts(p) })),
+      ...view.notes.map((n) => ({ kind: 'note', ...view.note(n) })),
+      ...view.tasks.map((t) => ({ kind: 'task', ...view.task(t) })),
+    ].filter(matches);
+    return { results: found.slice(0, MAX_RESULTS), more: found.length > MAX_RESULTS };
+  }
+}
+
+const NOT_SEARCHED = new Set([
+  'id',
+  'eventId',
+  'kind',
+  'status',
+  'by',
+  'confirmationCode',
+  'wifi',
+  'room',
+  'hiddenFromAssistants',
+]);
+
+function textsIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value)) return value.flatMap(textsIn);
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([key, inner]) =>
+    NOT_SEARCHED.has(key) ? [] : textsIn(inner),
+  );
+}

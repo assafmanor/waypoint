@@ -9,6 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ChangeService } from '../../sync/change.service';
 import { SyncGateway } from '../../sync/sync.gateway';
 import { runAsAssistant } from '../assistant-context';
+import type { ApprovalsService } from '../approvals/approvals.service';
 import { UndoService } from '../undo/undo.service';
 import { UpdatesService } from './updates.service';
 
@@ -20,7 +21,9 @@ describe('the updates page (ADR-0245)', () => {
   const undos = new UndoService(prisma, changes);
   const events = new EventsService(prisma, changes);
   const bookings = new BookingsService(prisma, changes);
-  const updates = new UpdatesService(prisma, undos);
+  const updates = new UpdatesService(prisma, undos, {
+    waitingFor: async () => [],
+  } as unknown as ApprovalsService);
 
   let tripId: string;
   let connectionId: string;
@@ -153,5 +156,15 @@ describe('the updates page (ADR-0245)', () => {
       data: { joinedAt: new Date() },
     });
     expect((await updates.read(noa)).lines).toEqual([]);
+  });
+
+  it('still opens when a trip is deleted while it loads', async () => {
+    await events.create(tripId, dana, plan('Museum') as never);
+    const start = prisma.$transaction.bind(prisma) as (...args: unknown[]) => Promise<unknown>;
+    vi.spyOn(prisma, '$transaction').mockImplementationOnce((async (...args: unknown[]) => {
+      await prisma.trip.delete({ where: { id: tripId } });
+      return start(...args);
+    }) as never);
+    expect(await updates.read(noa)).toEqual({ waiting: [], lines: [] });
   });
 });

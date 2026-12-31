@@ -16,6 +16,8 @@ import { SETTINGS_PICTURE_PATH, useAppBack } from '../state/nav-state';
 import { readThemePick, setThemePick, THEME_PICK, type ThemePick } from '../lib/theme';
 import { currencyForDeviceRegion } from '../lib/currency';
 import { Avatar } from '../ui/primitives/Avatar';
+import { AssistantSettings } from './assistant/AssistantSettings';
+import { assistantsAreOn } from '../lib/assistant-access';
 import { NotificationSettings } from '../ui/NotificationSettings';
 import { InstallSettings } from '../ui/InstallSettings';
 import { PushDebugPanel } from '../ui/PushDebugPanel';
@@ -261,6 +263,8 @@ export default function UserSettings() {
             at this row instead of re-teaching the gesture (ADR-0204 §6) — the thing it points
             at should be the next thing you see. */}
         <InstallSettings />
+
+        {assistantsAreOn(me) && <AssistantSettings />}
 
         <div className="set-sec-title">{t.shell.account.mapStorage}</div>
         <div className="set-card">

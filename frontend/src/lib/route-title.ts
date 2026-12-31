@@ -16,24 +16,15 @@
 // of them is returned untouched — a hand-typed title can never be mistaken for a
 // route. Fails to "the title, unchanged", never to a wrong name (the same property
 // `shortPlaceLabel` keeps).
+import { ROUTE_TITLE_ARROW, routeTitle } from '@waypoint/shared';
 import { type Route } from './places';
 import { shortPlaceLabel } from './place-label';
 
-/** The separator inside a stored route title. Structural, not copy: it is data
- *  this module writes and reads, and it is also the only textual arrow the app
- *  keeps (screen-reader labels, where an SVG says nothing). Every VISIBLE arrow
- *  is `NavArrow` (design-language.md, ADR-0059 §3 session-95 amendment). */
-export const ROUTE_TITLE_ARROW = '←';
+// Every VISIBLE arrow is `NavArrow` (design-language.md, ADR-0059 §3 session-95 amendment); the
+// textual one stays for screen-reader labels, where an SVG says nothing.
+export { ROUTE_TITLE_ARROW, routeTitle };
 
 const SEPARATOR = ` ${ROUTE_TITLE_ARROW} `;
-
-/** A transport booking's stored title, derived from its route (ADR-0059 §3):
- *  `origin ← dest` — either endpoint may be blank. Returns '' when both are blank,
- *  which the sheet reads as "route required". This title backs the linked event's
- *  title and any place-less fallback, so a flight never carries a name. */
-export function routeTitle(origin: string, dest: string): string {
-  return [origin.trim(), dest.trim()].filter(Boolean).join(SEPARATOR);
-}
 
 /** The endpoints back out of a stored route title, or null when the title isn't
  *  one — including a half route (`routeTitle` with one blank endpoint), which has

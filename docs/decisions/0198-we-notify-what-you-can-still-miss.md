@@ -305,6 +305,8 @@ Which is §5's computed shape, now measured rather than reasoned — and the cap
 
 **So the catalogue is closed at seven kinds:** `task.due`, `task.digest`, `task.assigned`, `event.hard.soon`, `span.edge.soon`, `trip.tomorrow`, `readiness.nudge`.
 
+> **Amended 2026-12-31 by [ADR-0245](0245-people-bring-their-own-assistant.md): `approval.waiting` joins.** A booking change the person asked their assistant for is waiting for their yes and lapses after 24 hours, so it is an obligation with a deadline and sits under `notifyObligations`. It is sent to that person alone. It waits five minutes, then one send covers everything waiting; a later request speaks again. Quiet hours hold it until morning. Its own budget is 6 a day, a safety ceiling like `task.due`'s, because the person caused each one.
+
 ## Consequences
 
 - **The set of notifiable things is closed and derived**: hard events, span edges, task deadlines. A proposal to notify anything else has to argue with ADR-0011 first, which is a much shorter conversation than arguing about taste.

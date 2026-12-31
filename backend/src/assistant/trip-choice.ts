@@ -92,6 +92,37 @@ export function chooseTrip(
   return { kind: 'ask', reason: 'none-current', trips };
 }
 
+const ASK: Record<Extract<TripChoice, { kind: 'ask' }>['reason'], string> = {
+  several: 'More than one trip fits. Ask the person which one they mean.',
+  'no-match': 'No trip by that name. Ask the person which of these they mean.',
+  'none-current':
+    'No trip is happening now or coming up. Ask the person which past trip they mean.',
+};
+
+/** What a tool answers instead when the trip is still open. `clean` because the trip names
+ *  are text people typed. */
+export function tripQuestion(
+  choice: Exclude<TripChoice, { kind: 'chosen' }>,
+  clean: (text: string) => string | undefined,
+): Record<string, unknown> {
+  if (choice.kind === 'no-trips') {
+    return {
+      message:
+        'This connection can see no trips. The person may have none, may have left them out when connecting, or a trip admin may have turned assistants off.',
+    };
+  }
+  return {
+    needsTrip: true,
+    message: ASK[choice.reason],
+    trips: choice.trips.map(({ id, name, startDate, endDate }) => ({
+      id,
+      name: clean(name),
+      startDate,
+      endDate,
+    })),
+  };
+}
+
 const oneOf = (trips: AssistantTrip[]): TripChoice =>
   trips.length === 1
     ? { kind: 'chosen', trip: trips[0] }

@@ -8,6 +8,7 @@
 // sweep's spec mock this file alone, which is a two-line module with nothing else in it.
 import type { NotificationKind } from './notification-kind';
 import type { DeliveryOptions } from './notification-sender';
+import { approvalWaitingKind } from './kinds/approval-waiting.kind';
 import { eventSoonKind } from './kinds/event-soon.kind';
 import { memoryAnniversaryKind } from './kinds/memory-anniversary.kind';
 import { readinessNudgeKind } from './kinds/readiness-nudge.kind';
@@ -28,6 +29,7 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   tripTomorrowKind,
   readinessNudgeKind,
   memoryAnniversaryKind,
+  approvalWaitingKind,
 ];
 
 /**

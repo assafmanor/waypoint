@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Field } from './Field';
@@ -166,5 +168,45 @@ describe('useFormErrors — a field that appears BECAUSE it was refused', () => 
     // layout and therefore no `scrollIntoView`.
     expect(document.activeElement).toBe(screen.getByLabelText('a'));
     expect(scrollIntoView).toHaveBeenCalled();
+  });
+});
+
+function TickHarness() {
+  const errors = useFormErrors<'agree'>();
+  const [agree, setAgree] = useState(false);
+  const mark = errors.field('agree');
+  return (
+    <form {...errors.formProps}>
+      <fieldset ref={mark.ref}>
+        <input
+          type="checkbox"
+          aria-label="מסכימים"
+          checked={agree}
+          onChange={(e) => setAgree(e.target.checked)}
+        />
+        {mark.error && <p role="alert">{mark.error}</p>}
+      </fieldset>
+      <button
+        type="button"
+        onClick={() => errors.report([{ field: 'agree', message: 'צריך לסמן' }])}
+      >
+        שמירה
+      </button>
+    </form>
+  );
+}
+
+describe('a refused checkbox', () => {
+  afterEach(cleanup);
+
+  it('takes the first tap, and that tap retires the refusal', () => {
+    const { container } = render(<TickHarness />);
+    save();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    // A browser lets React render between the capture and the bubble of a real tap; jsdom does not.
+    container.addEventListener('click', () => flushSync(() => {}), true);
+    fireEvent.click(screen.getByLabelText('מסכימים'));
+    expect((screen.getByLabelText('מסכימים') as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

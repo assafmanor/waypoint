@@ -19,6 +19,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { TripRows, type Row } from '../../sync/trip-rows';
 import { toUserDto } from '../../trips/trips.mapper';
+import { ApprovalsService } from '../approvals/approvals.service';
 import { UndoService } from '../undo/undo.service';
 import { rowName, toLines, type BurstLine, type LoggedChange } from './bursts';
 
@@ -37,6 +38,7 @@ export class UpdatesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly undos: UndoService,
+    private readonly approvals: ApprovalsService,
   ) {}
 
   async read(userId: string): Promise<Updates> {
@@ -58,8 +60,7 @@ export class UpdatesService {
       ),
     );
     return {
-      // Filled by the booking approvals, which are not built yet.
-      waiting: [],
+      waiting: await this.approvals.waitingFor(userId),
       lines: lines.flat().sort((a, b) => b.at.localeCompare(a.at)),
     };
   }
@@ -91,6 +92,8 @@ export class UpdatesService {
 
     return this.prisma.$transaction(
       async (tx) => {
+        // Deleted since the memberships were read. One gone trip must not fail the whole page.
+        if ((await tx.trip.count({ where: { id: trip.id } })) === 0) return [];
         const current = await TripRows.read(tx, trip.id);
         const documents = await tx.document.findMany({
           where: { tripId: trip.id },
