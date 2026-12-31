@@ -23,6 +23,7 @@ import {
   type AssistantTool,
   type AssistantToolSource,
 } from './assistant-tool';
+import { skillsFor } from './skills/skills';
 
 /** Every group of tools, in the order an assistant sees them. A new group is one more entry
  *  in `assistant.module.ts`. */
@@ -96,16 +97,21 @@ export class McpService {
     return handler.fetch(request, { parsedBody });
   }
 
-  private serverFor(caller: AssistantCaller): McpServer {
+  private async serverFor(caller: AssistantCaller): Promise<McpServer> {
+    const access = assistantAccess();
+    const tools = this.tools.filter(
+      ({ permission }) =>
+        accessAllows(access, permission) && caller.permissions.includes(permission),
+    );
     const server = new McpServer(
       { name: 'travelive', title: 'Travelive', version: '1.0.0' },
-      { instructions: INSTRUCTIONS, capabilities: { tools: {} } },
+      {
+        instructions: INSTRUCTIONS,
+        capabilities: { tools: {} },
+        extensions: [await skillsFor(tools.map(({ name }) => name))],
+      },
     );
-    const access = assistantAccess();
-    for (const tool of this.tools) {
-      const allowed =
-        accessAllows(access, tool.permission) && caller.permissions.includes(tool.permission);
-      if (!allowed) continue;
+    for (const tool of tools) {
       server.registerTool(
         tool.name,
         {
