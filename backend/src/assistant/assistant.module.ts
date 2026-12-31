@@ -7,8 +7,10 @@ import {
 import { AssistantConnectionsService } from './oauth/assistant-connections.service';
 import { OAuthProviderService } from './oauth/oauth-provider.service';
 import { OAuthController } from './oauth/oauth.controller';
+import { UndoModule } from './undo/undo.module';
 
 @Module({
+  imports: [UndoModule],
   controllers: [
     McpController,
     OAuthController,

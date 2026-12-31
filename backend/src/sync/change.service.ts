@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AssistantLock } from './assistant-lock';
 import { toChangeDto } from './change.mapper';
 import { SyncGateway } from './sync.gateway';
+import { completeOps, TripRows } from './trip-rows';
 
 /** What a change carries as the entity's new state.
  *
@@ -107,7 +108,8 @@ async function latestTripSeq(tx: Prisma.TransactionClient, tripId: string): Prom
  * insert commit in one transaction, and the WS broadcast fires only after commit.
  *
  * It is also where an assistant is held to the booking lock (`assistant-lock.ts`, ADR-0245):
- * every write passes here, so a mistake in an assistant tool cannot get around it.
+ * every write passes here, so a mistake in an assistant tool cannot get around it. Its changes
+ * are logged as whole rows (`trip-rows.ts`), which is what undo restores from.
  */
 @Injectable()
 export class ChangeService {
@@ -117,32 +119,17 @@ export class ChangeService {
   ) {}
 
   async mutate<T>(input: MutateInput<T>): Promise<MutateResult<T>> {
-    const [entity, changeRow, prevSeq, lock] = await this.prisma.$transaction(async (tx) => {
-      await lockTrip(tx, input.tripId);
-      const lock = await AssistantLock.open(tx, input.tripId, input.actorUserId);
-      const prevSeq = await latestTripSeq(tx, input.tripId);
-      const entity = await input.apply(tx);
-      await lock?.verify([input]);
-      const after = typeof input.after === 'function' ? input.after(entity) : input.after;
-      const changeRow = await tx.change.create({
-        data: {
-          tripId: input.tripId,
-          actorUserId: input.actorUserId,
-          entityType: input.entityType,
-          entityId: input.entityId,
-          action: input.action,
-          before: input.before as Prisma.InputJsonValue | undefined,
-          after: after as Prisma.InputJsonValue | undefined,
-          assistantRequestId: await lock?.recordRequest(),
-        },
-      });
-      return [entity, changeRow, prevSeq, lock] as const;
+    const { tripId, actorUserId, entityType, entityId, action, before } = input;
+    const { entity, changes } = await this.mutateMany<T>({
+      tripId,
+      actorUserId,
+      apply: async (tx) => {
+        const entity = await input.apply(tx);
+        const after = typeof input.after === 'function' ? input.after(entity) : input.after;
+        return { entity, ops: [{ entityType, entityId, action, before, after }] };
+      },
     });
-
-    lock?.settle();
-    const change = toChangeDto(changeRow, lock?.assistant.assistantName);
-    this.gateway.broadcast(input.tripId, change, prevSeq.toString());
-    return { entity, change };
+    return { entity, change: changes[0] };
   }
 
   /**
@@ -155,9 +142,13 @@ export class ChangeService {
     const [entity, changeRows, firstPrevSeq, lock] = await this.prisma.$transaction(async (tx) => {
       await lockTrip(tx, input.tripId);
       const lock = await AssistantLock.open(tx, input.tripId, input.actorUserId);
+      const rowsBefore = lock && (await TripRows.read(tx, input.tripId));
       const firstPrevSeq = await latestTripSeq(tx, input.tripId);
-      const { entity, ops } = await input.apply(tx);
-      await lock?.verify(ops);
+      const { entity, ops: declared } = await input.apply(tx);
+      await lock?.verify(declared);
+      const ops = rowsBefore
+        ? completeOps(declared, rowsBefore, await TripRows.read(tx, input.tripId))
+        : declared;
       const assistantRequestId = ops.length > 0 ? await lock?.recordRequest() : undefined;
       const changeRows = [];
       for (const op of ops) {

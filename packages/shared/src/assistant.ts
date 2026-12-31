@@ -86,3 +86,8 @@ export const approvalViewSchema = z.object({
   ),
 });
 export type ApprovalView = z.infer<typeof approvalViewSchema>;
+
+/** Can this request be undone now? `needs_confirm`: it touches a booking or a hard event, so
+ *  ask first. `changed`: something in it was edited since, or cannot be restored. */
+export const assistantUndoStatusSchema = z.enum(['ready', 'needs_confirm', 'changed', 'undone']);
+export type AssistantUndoStatus = z.infer<typeof assistantUndoStatusSchema>;
