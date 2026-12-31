@@ -75,3 +75,57 @@ describe('AuthController.googleCallback', () => {
     expect(res.cookie).not.toHaveBeenCalled();
   });
 });
+
+describe('AuthController returning to the page that asked for sign-in (ADR-0245)', () => {
+  const PAGE = '/assistant/permission/abc-123_X';
+  const auth = {
+    beginGoogleAuth: () => ({ url: 'https://google.example', state: 'st', codeVerifier: 'v' }),
+    handleGoogleCallback: vi.fn().mockResolvedValue({ accessToken: 'a', refreshToken: 'r' }),
+  } as unknown as AuthService;
+  const controller = new AuthController(auth);
+  const cookie = (withTransaction: boolean, page: string) =>
+    [
+      withTransaction &&
+        `wp_oauth=${encodeURIComponent(JSON.stringify({ state: 'st', codeVerifier: 'v' }))}`,
+      `wp_return=${encodeURIComponent(page)}`,
+    ]
+      .filter(Boolean)
+      .join('; ');
+
+  const callback = async (header: string) => {
+    const res = fakeRes();
+    const none = undefined as unknown as string;
+    await controller.googleCallback('code', 'st', none, { headers: { cookie: header } }, res);
+    return new URL(res.redirect.mock.calls[0][0] as string);
+  };
+
+  it('goes back after signing in, and again when the answer arrives a second time', async () => {
+    expect((await callback(cookie(true, PAGE))).pathname).toBe(PAGE);
+    expect((await callback(cookie(false, PAGE))).pathname).toBe(PAGE);
+  });
+
+  it.each([
+    '//evil.example/x',
+    'https://evil.example',
+    '/assistant/permission/a/../../x',
+    '/trips',
+  ])('neither stores nor follows %s', async (page) => {
+    const res = fakeRes();
+    controller.beginGoogleAuth(res, page);
+    expect(res.cookie.mock.calls.map(([name]) => name as string)).toEqual(['wp_oauth']);
+    expect(res.clearCookie).toHaveBeenCalledWith('wp_return', { path: '/auth' });
+
+    const to = await callback(cookie(true, page));
+    expect(to.host).toBe(new URL((await callback(cookie(true, ''))).href).host);
+    expect(to.pathname).toBe('/');
+  });
+
+  it('forgets the page when the next sign-in did not ask for one', () => {
+    const asked = fakeRes();
+    controller.beginGoogleAuth(asked, PAGE);
+    expect(asked.cookie).toHaveBeenCalledWith('wp_return', PAGE, expect.anything());
+    const plain = fakeRes();
+    controller.beginGoogleAuth(plain);
+    expect(plain.clearCookie).toHaveBeenCalledWith('wp_return', { path: '/auth' });
+  });
+});

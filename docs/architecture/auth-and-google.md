@@ -66,6 +66,10 @@ Distinct from the session tokens above — this is how a non-member gets _into_ 
 
 **Removal is now durable (removal blocks, ADR-0067).** When an **admin removes another member** (not a self-leave), a `TripBlock (tripId, userId)` row is written in the same transaction as the membership delete; `join` rejects a blocked user. This makes membership removal hold against a still-live link (the earlier stateless invite let a removed member rejoin instantly). **Re-invite** = clear the block: Trip Settings shows a **Removed** section (admin-only `GET /trips/:tripId/blocks`) with an "allow back in" action (`DELETE /trips/:tripId/blocks/:userId`). A determined ex-member can still rejoin under a _new_ Google identity — accepted for an invite-only friends app.
 
+## Assistants signing in to us (ADR-0245)
+
+The reverse direction: here we are the OAuth server and a person's AI assistant is the client. Google still proves who the person is, through the ordinary app session. Assistant tokens work only at `/mcp` and app tokens never do. How it works and why is in [ADR-0245](../decisions/0245-people-bring-their-own-assistant.md); the addresses are in [api-contract.md](api-contract.md).
+
 ## Security notes
 
 - OAuth flow: **`state` param + PKCE**; request **`access_type=offline`** (and `prompt=consent` when a refresh token is missing — Google only returns it on first consent), and store the refresh token on first grant.

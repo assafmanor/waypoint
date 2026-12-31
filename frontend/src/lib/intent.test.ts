@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consumeIntent, saveIntent } from './intent';
+import { consumeIntent, saveIntent, signInReturnPath } from './intent';
 
 // No jsdom in this repo (see other lib/*.test.ts) — a plain Map-backed fake
 // standing in for the Storage interface is enough to exercise the logic.
@@ -29,6 +29,15 @@ describe('deep-link intent', () => {
     saveIntent('/join/abc123', storage);
     consumeIntent(storage);
     expect(consumeIntent(storage)).toBeNull();
+  });
+
+  it('offers Google sign-in only the pages it may return to, and keeps the intent', () => {
+    const storage = fakeStorage();
+    saveIntent('/trips/t1', storage);
+    expect(signInReturnPath(storage)).toBeNull();
+    saveIntent('/assistant/permission/abc', storage);
+    expect(signInReturnPath(storage)).toBe('/assistant/permission/abc');
+    expect(consumeIntent(storage)).toBe('/assistant/permission/abc');
   });
 
   it('is null when nothing was saved', () => {
