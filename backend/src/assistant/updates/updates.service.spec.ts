@@ -9,6 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ChangeService } from '../../sync/change.service';
 import { SyncGateway } from '../../sync/sync.gateway';
 import { runAsAssistant } from '../assistant-context';
+import type { ApprovalsService } from '../approvals/approvals.service';
 import { UndoService } from '../undo/undo.service';
 import { UpdatesService } from './updates.service';
 
@@ -20,7 +21,9 @@ describe('the updates page (ADR-0245)', () => {
   const undos = new UndoService(prisma, changes);
   const events = new EventsService(prisma, changes);
   const bookings = new BookingsService(prisma, changes);
-  const updates = new UpdatesService(prisma, undos);
+  const updates = new UpdatesService(prisma, undos, {
+    waitingFor: async () => [],
+  } as unknown as ApprovalsService);
 
   let tripId: string;
   let connectionId: string;

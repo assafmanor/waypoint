@@ -1,6 +1,6 @@
 # 0245 — People bring their own AI assistant
 
-**Status:** Accepted (2026-12-31); "Copy trip for AI" built; foundation, sign-in and the approval page built, switched off
+**Status:** Accepted (2026-12-31); "Copy trip for AI" built; the rest is built up to booking changes, switched off
 **Relates:** [0004](0004-integrations-are-pipes.md) (integrations are pipes), [0011](0011-hard-soft-event-model.md) (hard/soft), [0012](0012-conflict-lww-undo.md) (undo), [0013](0013-google-only-auth-v1.md) and [0020](0020-auth-session-architecture.md) (sign-in, tokens), [0081](0081-group-change-feed.md) (the change feed)
 
 ## Context
@@ -65,6 +65,19 @@ Drawn in [`an-assistant-is-seen-and-switched-off-v1.html`](../../mockups/an-assi
 - **"What changed recently" gives field names, not old values**, and also filters by the codes still held in the log, since a deleted booking's code is nowhere else.
 - **An error reaches the assistant only if its text was written for one** (`AssistantToolError`, and the lock's own refusals). Anything else could carry a booking.
 - **Undo is the one deletion that needs no approval**, and only of something the undone request itself created.
+
+### Changes that wait for approval
+
+In `assistant/approvals/`. The tools plan a change and store it; only an approval runs it.
+
+- **One call is one question.** If one booking of five has an unclear place or a missing hour, nothing is asked until it is settled. An approval for half of a request would send the person round twice.
+- **The stored plan is what runs**, never the arguments the assistant sends back. `approval-facts.ts` must name every field a step can write: one missing there would change without the person having seen it, and `approvals.spec.ts` compares the rows with the list.
+- **All or nothing, under one lock** (`ChangeService.together`). The answer is claimed in the same transaction as the writes, so two taps run once and a failure leaves the request open. New places are saved just before it, since they are harmless alone and unused ones are swept.
+- **A deletion lists what goes with it.** The database deletes attached notes, tasks and document links by itself, so they are items of the request too. A note added after the question makes it outdated.
+- **A new check-in hour leaves the check-out and the reception's closing hour alone; a later train arrives later.** The person sees whatever moves.
+- **An assistant cannot learn a code by guessing it.** Sending a confirmation code always asks, even when it is the one already saved: "nothing would change" would confirm the guess. The box hides the old code and names of documents, since the assistant's app draws it. The page shows them.
+- **Only an answer counts.** The box is a choice between two options, because some apps send an untouched checkbox as "no". Closing it or running out of time leaves the request waiting, with the link. Only assistants that declare forms on the request itself (the 2026-07-28 standard) get the box: we keep nothing between requests to remember it by.
+- **Not offered to an assistant:** deleting documents, changing a booking's type, room or WiFi, and adding or editing notes and tasks on a booking.
 
 ### How a request is undone
 

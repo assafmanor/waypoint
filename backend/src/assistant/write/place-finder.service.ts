@@ -45,6 +45,12 @@ export interface FoundPlace {
   withoutPin?: string;
 }
 
+/** What a name turned out to be, before anything is saved. */
+export type PlaceMatch =
+  | { kind: 'in-trip'; place: Place }
+  | { kind: 'found'; result: LocatedResult }
+  | { kind: 'name-only'; withoutPin: string };
+
 /** Day trips from a base are normal; the same name in another country is not. */
 const NEAR_TRIP_METERS = 100_000;
 /** Half the side of the box a search leans towards, in degrees: about 50 km. */
@@ -58,7 +64,7 @@ const LIMIT_REACHED =
 const LOOKUP_FAILED = 'The place could not be looked up just now, so it has no map pin.';
 const NOT_ASKED = 'Saved without a map pin, as asked.';
 
-type LocatedResult = PlaceResult & LatLng;
+export type LocatedResult = PlaceResult & LatLng;
 const isLocated = (result: PlaceResult): result is LocatedResult =>
   result.lat !== undefined && result.lng !== undefined;
 
@@ -99,18 +105,35 @@ export class PlaceFinderService {
   }
 
   private async locate(trip: WriteTrip, userId: string, input: PlaceInput): Promise<FoundPlace> {
+    const match = await this.match(trip, userId, input);
+    if (match.kind === 'in-trip') return { place: match.place };
+    if (match.kind === 'found') return { place: await this.save(trip, userId, match.result) };
+    return {
+      place: await this.places.create(trip.id, userId, { name: input.name }),
+      withoutPin: match.withoutPin,
+    };
+  }
+
+  /** `find` without saving, for a change that still waits for the person (ADR-0245).
+   *  @param anywhere for the ends of a journey: the airport at home is far from every trip. */
+  async match(
+    trip: WriteTrip,
+    userId: string,
+    input: PlaceInput,
+    anywhere = false,
+  ): Promise<PlaceMatch> {
     const inTrip = trip.evidence.places;
     if (input.choice) {
       const existing = inTrip.find((place) => place.id === input.choice);
-      if (existing) return { place: existing };
-      return { place: await this.save(trip, userId, this.chosen(userId, input.choice)) };
+      if (existing) return { kind: 'in-trip', place: existing };
+      return { kind: 'found', result: this.chosen(userId, input.choice) };
     }
 
     const name = normalizeSearchTerm(input.name);
     const same = inTrip.filter((place) =>
       [place.name, place.nickname].some((label) => label && normalizeSearchTerm(label) === name),
     );
-    if (same.length === 1) return { place: same[0] };
+    if (same.length === 1) return { kind: 'in-trip', place: same[0] };
     if (same.length > 1) {
       throw ask(
         same.map((place) => ({
@@ -121,12 +144,12 @@ export class PlaceFinderService {
       );
     }
 
-    const match = input.withoutPin ? NOT_ASKED : await this.search(trip, userId, input.name);
-    if (typeof match !== 'string') return { place: await this.save(trip, userId, match) };
-    return {
-      place: await this.places.create(trip.id, userId, { name: input.name }),
-      withoutPin: match,
-    };
+    const match = input.withoutPin
+      ? NOT_ASKED
+      : await this.search(trip, userId, input.name, anywhere);
+    return typeof match === 'string'
+      ? { kind: 'name-only', withoutPin: match }
+      : { kind: 'found', result: match };
   }
 
   /** The one clear match, or why there is none to pin. Throws the question when it is the
@@ -135,6 +158,7 @@ export class PlaceFinderService {
     trip: WriteTrip,
     userId: string,
     name: string,
+    anywhere = false,
   ): Promise<LocatedResult | string> {
     const { destinationPoint: center } = trip;
     if (!(await this.takeLookup(userId))) return LIMIT_REACHED;
@@ -156,7 +180,7 @@ export class PlaceFinderService {
     const near = results.filter((result) =>
       anchors.some((anchor) => haversineMeters(anchor, result) <= NEAR_TRIP_METERS),
     );
-    const clear = clearMatch(near, name);
+    const clear = clearMatch(near, name) ?? (anywhere ? clearMatch(results, name) : undefined);
     if (clear) return clear;
 
     const options = (near.length > 0 ? near : results).slice(0, MAX_OPTIONS);
@@ -181,7 +205,8 @@ export class PlaceFinderService {
     );
   }
 
-  private save(
+  /** Adds a found place to the trip, or gives the one already there. */
+  save(
     trip: WriteTrip,
     userId: string,
     match: LocatedResult,

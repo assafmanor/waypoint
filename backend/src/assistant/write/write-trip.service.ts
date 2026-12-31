@@ -76,36 +76,47 @@ export class WriteTripService {
   }
 
   private async load(trip: AssistantTrip): Promise<WriteTrip> {
-    const where = { tripId: trip.id };
-    const [row, eventRows, bookingRows, placeRows] = await Promise.all([
+    const [row, evidence] = await Promise.all([
       this.prisma.trip.findUniqueOrThrow({
         where: { id: trip.id },
         select: { destinationLat: true, destinationLng: true },
       }),
-      this.prisma.event.findMany({ where }),
-      this.prisma.booking.findMany({ where }),
-      this.prisma.place.findMany({ where }),
+      tripEvidence(this.prisma, trip),
     ]);
-    const events = eventRows.map(toEventDto);
-    const bookings = bookingRows.map(toBookingDto);
-    const places = placeRows.map(toPlaceDto);
-    const secrets = tripSecrets(bookings);
+    const secrets = tripSecrets(evidence.bookings);
     return {
       ...trip,
       ...(row.destinationLat !== null &&
         row.destinationLng !== null && {
           destinationPoint: { lat: row.destinationLat, lng: row.destinationLng },
         }),
-      evidence: {
-        events,
-        bookings,
-        places,
-        crossings: tripZoneCrossings(events, bookings, places),
-        primaryZone: trip.timezone,
-      },
+      evidence,
       redact: (text) => redactForAssistant(text, secrets),
     };
   }
+}
+
+/** A trip's rows as its times and places are read against. */
+export async function tripEvidence(
+  prisma: PrismaService,
+  trip: { id: string; timezone: string },
+): Promise<ZoneEvidence> {
+  const where = { tripId: trip.id };
+  const [eventRows, bookingRows, placeRows] = await Promise.all([
+    prisma.event.findMany({ where }),
+    prisma.booking.findMany({ where }),
+    prisma.place.findMany({ where }),
+  ]);
+  const events = eventRows.map(toEventDto);
+  const bookings = bookingRows.map(toBookingDto);
+  const places = placeRows.map(toPlaceDto);
+  return {
+    events,
+    bookings,
+    places,
+    crossings: tripZoneCrossings(events, bookings, places),
+    primaryZone: trip.timezone,
+  };
 }
 
 /** What undoing this call takes. */

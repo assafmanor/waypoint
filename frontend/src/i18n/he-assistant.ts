@@ -67,6 +67,7 @@ export const assistantCopy = {
       kind: 'סוג אירוע',
       category: 'קטגוריה',
       date: 'תאריך',
+      endDate: 'עד תאריך',
       startsAt: 'התחלה',
       endsAt: 'סיום',
       startWindowEnd: 'התחלה עד',
