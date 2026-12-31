@@ -146,6 +146,7 @@ export function NotificationSettings({
   // under the switch you just flipped is the same fact twice, and its heading promises a
   // list (mockup §4).
   const others = devices.filter((device) => device.id !== here);
+  const hereFailing = devices.some((device) => device.id === here && device.failing);
 
   return (
     <>
@@ -168,7 +169,9 @@ export function NotificationSettings({
           )}
         </div>
         {blocked(blocker)}
-        {failed && note('warn', t.shell.account.notifyFailed)}
+        {failed
+          ? note('warn', t.shell.account.notifyFailed)
+          : hereFailing && note('warn', t.shell.account.notifyThisDeviceFailing)}
       </div>
       {/* The hint belongs to the DEVICE card, and says so — its neighbour below promises the
           opposite persistence. */}
@@ -253,6 +256,7 @@ function blocked(blocker: PushBlocker | null) {
 /** A date a person reads, or "not yet". `toLocaleDateString` with the app's locale rather
  *  than a hand-built string: this is a plain calendar date and `Intl` owns that. */
 function lastSentLabel(device: PushDevice): string {
+  if (device.failing) return t.shell.account.notifyDeviceFailing;
   if (!device.lastSentAt) return t.shell.account.notifyDeviceNeverSent;
   const when = new Date(device.lastSentAt).toLocaleDateString('he-IL', {
     day: 'numeric',

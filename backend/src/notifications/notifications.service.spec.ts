@@ -57,6 +57,8 @@ function fakePrisma(rows: Row[]) {
       calls.push('findMany');
       return Promise.resolve(rows.filter((row) => matches(row, where)));
     },
+    findUnique: ({ where }: { where: Where }) =>
+      Promise.resolve(rows.find((row) => row.endpoint === where.endpoint) ?? null),
     delete: ({ where }: { where: Where }) => {
       calls.push(`delete:${where.id}`);
       const index = rows.findIndex((row) => row.id === where.id);
@@ -145,7 +147,20 @@ describe('NotificationsService', () => {
       expect(rows[0].p256dh).toBe('k2');
     });
 
-    it('clears a previous failure, because a re-subscribe is the cure for it', async () => {
+    it('KEEPS a failure when the app only re-posts the same subscription', async () => {
+      // Every signed-in start re-posts it. Nothing was cured, and clearing here would hide the
+      // failure from the one person opening the app to look for it.
+      const lastFailedAt = new Date('2026-08-01T00:00:00Z');
+      const same = { endpoint: 'https://push/x', p256dh: 'k', auth: 'a' };
+      rows.push(row({ id: 'r1', userId: 'u1', ...same, lastFailedAt }));
+      const { prisma } = fakePrisma(rows);
+
+      await new NotificationsService(prisma, new RecordingSender([])).subscribe('u1', same);
+
+      expect(rows[0].lastFailedAt).toEqual(lastFailedAt);
+    });
+
+    it('clears a previous failure when the keys are new, because that is the cure for it', async () => {
       rows.push(
         row({
           id: 'r1',
@@ -312,7 +327,13 @@ describe('NotificationsService', () => {
         'u1',
       );
 
-      expect(Object.keys(devices[0]).sort()).toEqual(['createdAt', 'id', 'label', 'lastSentAt']);
+      expect(Object.keys(devices[0]).sort()).toEqual([
+        'createdAt',
+        'failing',
+        'id',
+        'label',
+        'lastSentAt',
+      ]);
       expect(JSON.stringify(devices)).not.toContain('secret-capability');
       expect(JSON.stringify(devices)).not.toContain('Mozilla');
     });
@@ -331,6 +352,29 @@ describe('NotificationsService', () => {
         'u1',
       );
       expect(devices[0].label).toBe('Mac · Chrome');
+    });
+
+    it.each([
+      ['never failed', null, null, false],
+      ['failed and never worked', null, '2026-08-20T10:00:00Z', true],
+      ['failed after it last worked', '2026-08-19T10:00:00Z', '2026-08-20T10:00:00Z', true],
+      ['worked since it failed', '2026-08-21T10:00:00Z', '2026-08-20T10:00:00Z', false],
+    ])('reads failing off the newer of the two facts: %s', async (_, sent, failedAt, failing) => {
+      rows.push(
+        row({
+          id: 'r1',
+          userId: 'u1',
+          lastSentAt: sent ? new Date(sent) : null,
+          lastFailedAt: failedAt ? new Date(failedAt) : null,
+        }),
+      );
+      const { prisma } = fakePrisma(rows);
+
+      const [device] = await new NotificationsService(prisma, new RecordingSender([])).listDevices(
+        'u1',
+      );
+
+      expect(device.failing).toBe(failing);
     });
 
     it('says when a device was last reached, and says null when it never was', async () => {

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { PUSH_BLOCKER } from '../lib/push';
+import type { PushDevice } from '@waypoint/shared';
 import { t } from '../i18n/he';
 
 /**
@@ -25,7 +26,7 @@ const calls = vi.hoisted(() => ({
   failSubscribe: false,
 }));
 const devices = vi.hoisted(() => ({
-  value: [] as { id: string; label: string; lastSentAt: string | null; createdAt: string }[],
+  value: [] as PushDevice[],
 }));
 const thisDevice = vi.hoisted(() => ({ value: null as string | null }));
 
@@ -268,12 +269,11 @@ describe('the preferences card', () => {
 });
 
 describe('the device list', () => {
-  const device = (
-    over: Partial<{ id: string; label: string; lastSentAt: string | null }> = {},
-  ) => ({
+  const device = (over: Partial<PushDevice> = {}): PushDevice => ({
     id: 'd1',
     label: 'iPhone · Safari',
     lastSentAt: null,
+    failing: false,
     createdAt: '2026-08-20T00:00:00Z',
     ...over,
   });
@@ -327,6 +327,26 @@ describe('the device list', () => {
     devices.value = [device(), device({ id: 'd2', label: 'Mac · Chrome' })];
     await show();
     expect(screen.getAllByText(t.shell.account.notifyDeviceNeverSent).length).toBeGreaterThan(0);
+  });
+
+  it('says THIS device is not being reached, even when it is the only one', async () => {
+    subscription.value = { endpoint: 'https://push/1' };
+    thisDevice.value = 'd1';
+    devices.value = [device({ failing: true })];
+    await show();
+    expect(screen.getByText(t.shell.account.notifyThisDeviceFailing)).toBeTruthy();
+  });
+
+  it('marks another failing device in its own row, and says nothing about this one', async () => {
+    subscription.value = { endpoint: 'https://push/1' };
+    thisDevice.value = 'd1';
+    devices.value = [
+      device({ lastSentAt: '2026-08-20T10:00:00Z' }),
+      device({ id: 'd2', label: 'Mac · Chrome', failing: true }),
+    ];
+    await show();
+    expect(screen.queryByText(t.shell.account.notifyThisDeviceFailing)).toBeNull();
+    expect(screen.getAllByText(t.shell.account.notifyDeviceFailing)).toHaveLength(1);
   });
 
   it('is not fetched at all when this device has no subscription', async () => {
