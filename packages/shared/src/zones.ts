@@ -23,10 +23,11 @@
 // composer moved; the DAY-level answer did not, so the same page then marked the wrong card
 // as "now" and printed its clock in the destination's zone as well. What stays in
 // `frontend/src/lib/places.ts` is only what no server asks: `liveZone` (where you are
-// standing this second) and `authoringZone` (what a form's typed time means).
+// standing this second). `authoringZone` (what a typed time means) came last, when an
+// assistant's times began to be resolved here (ADR-0245).
 import { carriesRoute } from './icons';
 import type { Booking, Place, TripEvent } from './entities';
-import { DAY_NOON, zoneOffsetMinutes, zonedIso } from './trip-dates';
+import { DAY_NOON, isCalendarDay, zoneOffsetMinutes, zonedIso } from './trip-dates';
 
 /** A zone-crossing transport event: the timeline splits into zone segments at its departure
  *  instant. Only transport whose origin and destination zones are both known **and differ**
@@ -272,6 +273,48 @@ export interface ZoneEvidence {
   places: Place[];
   crossings: ZoneCrossing[];
   primaryZone: string;
+}
+
+/** The zone a **form** interprets a typed wall-clock in (ADR-0107 §2) — the same
+ *  answer `eventDisplayZones` will give the day view once the draft is saved, so a
+ *  time typed as 19:00 renders as 19:00. Any surface that turns a typed time into
+ *  an instant resolves its zone here; a surface that builds its own loses that
+ *  agreement (the session-102 lesson, now for authoring).
+ *
+ *  `base` is the draft's zone-bearing shape — an existing event being edited, or
+ *  just `{ placeId }` for a new one. A pinned override is the caller's own state
+ *  (it wins before this is consulted), so it is deliberately stripped here.
+ *
+ *  Two passes: a placeless time resolves through its itinerary segment, which needs
+ *  an instant — and the instant needs a zone. Two passes reach the fixed point
+ *  wherever the two agree, which is everywhere but a time within a few hours of a
+ *  crossing. With no time typed yet the day's **noon** stands in, so a fresh draft
+ *  on a post-crossing day starts in that day's segment rather than the primary.
+ *
+ *  **A day it cannot read is no evidence, not a crash.** Forms call this on every
+ *  render with whatever their date field holds, so it is the one place a date that
+ *  never should have existed still arrives — and `zonedIso` on one throws `RangeError`
+ *  in that render (field report #38). Without a day there is no instant to place
+ *  against a crossing, so the trip's primary zone is the honest answer, and the form
+ *  stays on screen to be corrected. `DateField` makes this unreachable from the
+ *  platform's Clear; the guard is what keeps the next caller from re-finding it. */
+export function authoringZone(
+  base: Partial<TripEvent>,
+  at: { date: string; time?: string },
+  evidence: ZoneEvidence,
+): string {
+  if (!isCalendarDay(at.date)) return evidence.primaryZone;
+  const wallClock = at.time || DAY_NOON;
+  const resolve = (interpretIn: string): string =>
+    eventDisplayZones(
+      {
+        ...base,
+        displayTimezone: undefined,
+        startsAt: zonedIso(at.date, wallClock, interpretIn),
+      } as TripEvent,
+      evidence,
+    ).start;
+  return resolve(resolve(evidence.primaryZone));
 }
 
 /** An event's zone **only when something actually says so** — a manual pin or a place with

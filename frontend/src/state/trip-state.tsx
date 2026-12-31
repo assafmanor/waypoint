@@ -22,6 +22,7 @@ import {
   EVENT_STATUS,
   NOTE_SOURCE,
   TASK_STATUS,
+  type AssistantMark,
   type Booking,
   type Change,
   type EntityType,
@@ -120,13 +121,8 @@ import {
 import { tripZoneCrossings, type ZoneCrossing, type ZoneEvidence } from '../lib/places';
 import { buildHostContextIndex, type HostContextIndex } from '../lib/host-context';
 import { openTripStream } from '../lib/ws';
-import {
-  CHANGE_FEED_LIMIT,
-  appendChangeEntry,
-  describeChange,
-  dismissChangeEntry,
-  type ChangeEntry,
-} from './change-feed';
+import { updatesChangedSoon } from './updates';
+import { marksAfterChange } from '../lib/assistant-marks';
 import { getNow } from '../lib/useClock';
 import { observeVisibility } from '../lib/visibility';
 import { clampDate, shiftIso } from '../lib/time';
@@ -746,12 +742,8 @@ interface TripContextValue {
   taskVerbs: TaskVerbs;
   attachmentVerbs: AttachmentVerbs;
   travelModeVerbs: TravelModeVerbs;
-  // Group change-feed (ADR-0081, U-09): a bounded, newest-first list of recent
-  // SHARED peer edits, narrated (not re-applied) off the same WS `change` stream.
-  // Own edits are filtered out; resets on trip switch (TripReady remounts).
-  changeFeed: ChangeEntry[];
-  dismissChange: (id: string) => void;
-  clearChangeFeed: () => void;
+  /** Items whose last change came from an assistant (ADR-0245). */
+  assistantMarks: AssistantMark[];
   // Set once the active trip is deleted (locally or by a remote admin, ADR-0039);
   // the shell/settings screen navigate out to /trips when this flips.
   tripDeleted: boolean;
@@ -981,23 +973,9 @@ function TripReady({
     setFxRates(await refreshFxRatesRequest(tripId));
   }, [tripId]);
 
-  // Group change-feed buffer (ADR-0081, U-09). Narrated from the same WS change
-  // stream in applyRemoteChange below — never a second socket, never re-applied.
-  // Re-inits to empty on trip switch (TripReady remounts). The describe context
-  // (roster / me / tz) is held in a ref so the [tripId]-scoped effect narrates
-  // with fresh values without re-subscribing the socket on every render.
-  const [changeFeed, setChangeFeed] = useState<ChangeEntry[]>([]);
-  const feedCtxRef = useRef({
-    users: snapshot.users,
-    meId: me?.user.id,
-    tz: snapshot.trip.timezone,
-  });
-  feedCtxRef.current = { users: snapshot.users, meId: me?.user.id, tz: trip.timezone };
-  const dismissChange = useCallback(
-    (id: string) => setChangeFeed((prev) => dismissChangeEntry(prev, id)),
-    [],
-  );
-  const clearChangeFeed = useCallback(() => setChangeFeed([]), []);
+  const [assistantMarks, setAssistantMarks] = useState(snapshot.assistantMarks);
+  const meIdRef = useRef(me?.user.id);
+  meIdRef.current = me?.user.id;
 
   // The selected day has ONE source of truth: the `?day=` URL param (ADR-0035 §4,
   // single-source day). `activeDate` derives from it every render — there is no
@@ -1160,7 +1138,7 @@ function TripReady({
 
   // The ONE applier for a single entity change (ADR-0093/0094): mirror to the Dexie
   // cache, then route to the entity's memory channel. A live WS echo runs this after
-  // its seq + change-feed bookkeeping (applyRemoteChange, below); an offline
+  // its seq bookkeeping (applyRemoteChange, below); an offline
   // optimistic write reuses it verbatim, so there is no separate offline handler.
   const applyEntityChange = useCallback(
     (change: Change) => {
@@ -1196,6 +1174,7 @@ function TripReady({
         setTravelModeOverrides((prev) => [...dropOverridesForPlace(prev, gonePlaceId)]);
         dispatch({ type: TRIP_ACTION.REMOTE_PLACE_DELETED, placeId: gonePlaceId });
       }
+      setAssistantMarks((prev) => marksAfterChange(prev, change));
       memoryChannels[change.entityType](change);
     },
     [tripId, memoryChannels, me?.user.id],
@@ -1214,13 +1193,9 @@ function TripReady({
       // refetch fails, `changes?sinceSeq=` must still replay the skipped frames rather
       // than resume after them. The change itself is applied either way.
       if (!afterGap) lastSeqRef.current = change.seq;
-      // Narrate (don't re-apply) into the change-feed: a peer edit becomes a
-      // visible, attributed line (ADR-0081). Our own edits return null (already
-      // optimistic on our screen). Covers WS-live + reconnect catch-up (both
-      // funnel here); a full RESYNC replaces state wholesale and isn't narrated.
-      const { users, meId, tz } = feedCtxRef.current;
-      const entry = describeChange(change, users, meId, tz);
-      if (entry) setChangeFeed((prev) => appendChangeEntry(prev, entry, CHANGE_FEED_LIMIT));
+      if (change.actorUserId !== meIdRef.current || change.assistant) {
+        updatesChangedSoon(meIdRef.current);
+      }
       // The actual fan-out (cache + every store) is the shared applier — the same
       // one an offline optimistic write uses (ADR-0093).
       applyEntityChange(change);
@@ -1247,6 +1222,7 @@ function TripReady({
           setEnrichments(s.enrichments);
           setFxRates(s.fxRates);
           setForecast(s.forecast);
+          setAssistantMarks(s.assistantMarks);
           onReconnected();
         },
         () => {}, // ponytail: transient refetch failure — next change/hello retries the resync.
@@ -2099,9 +2075,7 @@ function TripReady({
       taskVerbs,
       attachmentVerbs,
       travelModeVerbs,
-      changeFeed,
-      dismissChange,
-      clearChangeFeed,
+      assistantMarks,
       tripDeleted,
       usingCachedSnapshot,
     }),
@@ -2131,9 +2105,7 @@ function TripReady({
       taskVerbs,
       attachmentVerbs,
       travelModeVerbs,
-      changeFeed,
-      dismissChange,
-      clearChangeFeed,
+      assistantMarks,
       tripDeleted,
       usingCachedSnapshot,
       activeDate,

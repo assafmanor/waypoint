@@ -128,9 +128,7 @@ export const tripState = () => ({
   get activeDate() {
     return world.activeDate;
   },
-  changeFeed: [],
-  dismissChange: () => {},
-  clearChangeFeed: () => {},
+  assistantMarks: [],
   fxRates: null,
   refreshFx: async () => {},
   tasks: [],

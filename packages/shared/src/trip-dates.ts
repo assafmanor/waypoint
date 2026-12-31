@@ -100,6 +100,41 @@ export function zonedIso(date: string, time: string, timeZone: string): string {
   return candidate.toISOString();
 }
 
+/** **Is this a real calendar day?** The precondition every helper here states in prose
+ *  and none could check: `zonedIso('', …)` builds `new Date('T12:00:00Z')`, an Invalid
+ *  Date whose offset probe throws `RangeError` — in a render path, which is how one
+ *  empty date from a platform control blanked the app (field report #38). Callers that
+ *  can be handed a date they did not author test it here rather than each inventing a
+ *  regex. */
+export function isCalendarDay(date: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00Z`));
+}
+
+/** Inverse of the date/time split zonedIso() combines — HH:MM in the given timezone,
+ *  for prefilling a form's time input from an existing event. */
+export function isoToTimeInput(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hourCycle: 'h23',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+}
+
+/** End instant for a form's start/end HH:MM on `date`: the next calendar day
+ *  when the end reads earlier than the start — an overnight event that still
+ *  belongs to its start day (ADR-0037). The TimePicker only emits an earlier
+ *  end for a valid overnight span, so this needs no cutoff check of its own. */
+export function resolveEndIso(date: string, start: string, end: string, timeZone: string): string {
+  return zonedIso(end < start ? addDays(date, 1) : date, end, timeZone);
+}
+
+/** **The wall-clock a date-only deadline resolves to** (tasks brief §5). "By Thursday" is
+ *  discharged any time on Thursday, so the instant is the day's END — storing 00:00 would
+ *  make a task due today read as overdue one minute past midnight. `Task.dueHasTime` is
+ *  what records that this hour was never typed, so no surface prints it. */
+export const DAY_DEADLINE_HHMM = '23:59';
+
 // ── The shape of a trip's date range ────────────────────────────────────────────────────
 
 /** **Which parts a trip's date range has to print**, and nothing about the words.

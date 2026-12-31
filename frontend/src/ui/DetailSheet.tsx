@@ -17,6 +17,7 @@
 // differs — a booking has a confirmation code, a provider, WiFi, a journey and a round-trip
 // partner; an event has a place and a time — and a shell that tried to model both would grow
 // a per-entity branch, which is ADR-0094's own anti-pattern one layer up.
+import { AssistantViaLine } from './AssistantVia';
 import type { ReactNode } from 'react';
 import type { NoteHostRef } from '../lib/notes';
 import { Sheet } from './Sheet';
@@ -102,6 +103,7 @@ export function DetailSheet({
         )}
 
         <div className="bk-facts">{facts}</div>
+        <AssistantViaLine item={{ kind: host.kind, id: host.id }} />
 
         {/* **Documents read above notes** (ADR-0174 §3), the same order the host's own form
             teaches: a document is a thing you need and a note is something about it, and the

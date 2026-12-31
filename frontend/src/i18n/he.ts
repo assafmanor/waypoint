@@ -2537,46 +2537,12 @@ export const t = {
     noRateYet: 'אין עדיין שער שמור · יתעדכן בחיבור הבא',
     pairUnpriceable: 'אין שער לצמד הזה במקור הנוכחי',
   },
-  // Group change-feed (ADR-0081, review U-09): a quiet strip narrating recent
-  // SHARED peer edits. The subject is inlined in each lead; a moved-to clock time
-  // is appended separately as a dir="auto" island (never inside these strings).
-  // **The one place a gendered verb survives the 2026-08-17 register pass**, and it is the
-  // narration that forces it: the feed reports what a NAMED person did, so there is a
-  // grammatical subject and Hebrew makes it pick a gender. The register rule's escapes do
-  // not reach here — a verbal noun drops the actor (`הזזה של האירוע` says nothing about who),
-  // and the passive drops them too. Masculine by convention, actor gender unknown. Revisit
-  // only if `Member` ever carries a pronoun. No em dashes.
-  changeFeed: {
-    title: 'עדכונים מהקבוצה',
-    clearAll: 'ניקוי הכל',
-    clearAllLabel: 'ניקוי כל העדכונים',
-    dismiss: 'הסתר עדכון',
-    someone: 'מישהו',
-    nouns: {
-      event: 'האירוע',
-      booking: 'ההזמנה',
-      place: 'המקום',
-      document: 'המסמך',
-      note: 'הפתק',
-      member: 'נוסע',
-      trip: 'הטיול',
-      item: 'הפריט',
-    },
-    movedTo: (subject: string) => `הזיז את ${subject} ל־`,
-    moved: (subject: string) => `הזיז את ${subject}`,
-    added: (subject: string) => `הוסיף את ${subject}`,
-    removed: (subject: string) => `מחק את ${subject}`,
-    updated: (subject: string) => `עדכן את ${subject}`,
-    joined: 'הצטרף לטיול',
-    relTime: {
-      now: 'עכשיו',
-      prefix: 'לפני',
-      // The same word, composed with an already-phrased elapsed length (ADR-0114's
-      // ladder) — so a note's "when" reads `לפני 3 ימים` without a second time vocabulary.
-      agoPrefix: (elapsed: string) => `לפני ${elapsed}`,
-      minUnit: 'ד׳',
-      hrUnit: 'ש׳',
-    },
+  /** How long ago, for `lib/duration`'s `agoLabel`. */
+  relTime: {
+    now: 'עכשיו',
+    // Composed with an already-phrased elapsed length (ADR-0114's ladder), so every "when"
+    // reads `לפני 3 ימים` from one time vocabulary.
+    agoPrefix: (elapsed: string) => `לפני ${elapsed}`,
   },
   // Day-at-a-glance: derived from events (ADR-0045). Counts are phase-based and
   // run on top-level blocks (ADR-0041), so a passed-unmarked event drops out of
