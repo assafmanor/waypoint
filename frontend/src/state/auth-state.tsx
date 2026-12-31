@@ -14,6 +14,7 @@ import {
 } from '../lib/api';
 import { isNetworkError, isOffline } from '../lib/outbox';
 import { wipeLocalData } from '../lib/cache';
+import { signInReturnPath } from '../lib/intent';
 import { reconcileThisDevice, unsubscribeThisDevice } from '../lib/push';
 import { standInAfter, withDeadline } from '../lib/deadline';
 import {
@@ -204,7 +205,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Full navigation, not a client route — this is server-driven OAuth (ADR-0020).
   const login = () => {
-    window.location.href = `${API_BASE_URL}/auth/google`;
+    const returnTo = signInReturnPath();
+    const query = returnTo ? `?${new URLSearchParams({ returnTo })}` : '';
+    window.location.href = `${API_BASE_URL}/auth/google${query}`;
   };
 
   const logout = async () => {
