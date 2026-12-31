@@ -615,17 +615,6 @@ export const DEFAULT_SCHEDULE_SLOT = { START: '17:30', END: '18:30' } as const;
 /** Characters used to build the trip's initial from a display name. */
 export const AVATAR_INITIAL_LENGTH = 1;
 
-/** Circles the header's people stack draws in total, **you included** — past it
- *  the rest collapse into a "+N" bubble that takes the last slot, so the box
- *  never grows (ADR-0149 §4). Two values because the row is the app's tightest:
- *  at ≤`NARROW_MAX_PX` one circle is given back to the trip name.
- *
- *  It is a count of BOXES, not of co-members: the stack is one control leading
- *  with your own ring since the account avatar merged into it, and the roster
- *  sheet lists everyone, which is what keeps the cap a rendering detail rather
- *  than a truncation (ADR-0133 §9). */
-export const PEOPLE_STACK_CAP = { WIDE: 4, NARROW: 3 } as const;
-
 /** The trip name's size ramp in the header chip (ADR-0149 §1/§8). It starts at
  *  17px — the chip is orientation, not a screen title — and `useShrinkToFit` steps
  *  it down from there before the CSS ellipsis ever runs. The FLOOR is the point of
@@ -633,12 +622,6 @@ export const PEOPLE_STACK_CAP = { WIDE: 4, NARROW: 3 } as const;
  *  needs to reach, so an 18-character name at 390 would clip at a size the loop
  *  refused to go below. */
 export const TRIP_NAME_FIT = { maxPx: 17, minPx: 13 } as const;
-
-/** The narrow-phone breakpoint the people stack and the mode control both read.
- *  Mirrored by the `@media (max-width: 370px)` rules in App.css — CSS cannot read
- *  a custom property in a media condition, so the number is stated in both and
- *  named here. */
-export const NARROW_MAX_PX = 370;
 
 /** Icon for a manually created event when the form doesn't collect one (T-047). */
 export const DEFAULT_EVENT_ICON = '📌';

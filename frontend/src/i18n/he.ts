@@ -3930,7 +3930,7 @@ export const t = {
     },
     roster: "החבר'ה",
     rosterOpen: (n: number) => `החבר'ה, ${n} נוסעים`,
-    rosterFoot: 'הזמנת אנשים חדשים והלינק לטיול נמצאים בהגדרות הטיול.',
+    rosterShare: 'הזמנה ושיתוף הטיול',
     // The member surface closes rather than cancels: it is a detail card that may
     // carry actions, not a prompt you back out of.
     closeMember: 'סגירה',
