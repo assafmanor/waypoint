@@ -838,6 +838,9 @@ export const pushDeviceSchema = z.object({
   /** When this device was last actually reached, or null if it never has been. What answers
    *  "is this row still alive" without a second call. */
   lastSentAt: z.string().nullable(),
+  /** The newest send to it failed. Decided on the server, so a client never compares two
+   *  timestamps to learn it. */
+  failing: z.boolean(),
   createdAt: z.string(),
 });
 export type PushDevice = z.infer<typeof pushDeviceSchema>;

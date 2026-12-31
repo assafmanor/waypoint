@@ -1937,6 +1937,9 @@ export const t = {
       notifyDeviceHere: 'המכשיר הזה',
       notifyDeviceNeverSent: 'עוד לא נשלח',
       notifyDeviceLastSent: (when: string) => `נשלח לאחרונה ${when}`,
+      notifyDeviceFailing: 'ההתראה האחרונה לא הגיעה',
+      notifyThisDeviceFailing:
+        'ההתראה האחרונה לא הגיעה למכשיר הזה · כדאי לכבות כאן את ההתראות ולהפעיל שוב.',
       notifyDeviceRemove: 'הסרה',
       notifyDeviceRemoveLabel: (name: string) => `הסרת ${name}`,
       notifyDevicesHint: 'הסרת מכשיר מפסיקה לשלוח אליו · אם אבד לכם טלפון, זה המקום.',
