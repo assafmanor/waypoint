@@ -14,6 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { TasksService } from '../../tasks/tasks.service';
 import { defineTool, type AssistantTool, type AssistantToolSource } from '../assistant-tool';
 import {
+  ASK_FIRST,
   dateInput,
   idInput,
   longTextInput,
@@ -84,8 +85,7 @@ export class ListToolsService implements AssistantToolSource {
       defineTool({
         name: 'add_tasks',
         title: 'Add tasks to a trip',
-        description:
-          'Adds things to do for a trip, such as packing or booking ahead, several at once. It cannot give a task to another member.',
+        description: `Adds things to do for a trip, such as packing or booking ahead, several at once. It cannot give a task to another member. ${ASK_FIRST}`,
         permission: 'plans',
         input: z.object({ trip: tripInput, tasks: z.array(newTaskInput).min(1).max(MAX_ITEMS) }),
         run: (caller, input) =>
@@ -100,8 +100,7 @@ export class ListToolsService implements AssistantToolSource {
       defineTool({
         name: 'change_tasks',
         title: 'Change tasks in a trip',
-        description:
-          'Changes tasks or marks them done, several at once. Leave out what stays the same.',
+        description: `Changes tasks or marks them done, several at once. Leave out what stays the same. ${ASK_FIRST}`,
         permission: 'plans',
         input: z.object({
           trip: tripInput,
@@ -119,8 +118,7 @@ export class ListToolsService implements AssistantToolSource {
       defineTool({
         name: 'add_notes',
         title: 'Add notes to a trip',
-        description:
-          'Adds notes the whole group sees, several at once. A note needs text or a link.',
+        description: `Adds notes the whole group sees, several at once. A note needs text or a link. ${ASK_FIRST}`,
         permission: 'plans',
         input: z.object({ trip: tripInput, notes: z.array(newNoteInput).min(1).max(MAX_ITEMS) }),
         run: (caller, input) =>

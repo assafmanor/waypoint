@@ -15,6 +15,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { defineTool, type AssistantTool, type AssistantToolSource } from '../assistant-tool';
 import { assertNewTimes, changedEventTimes, newEventTimes } from './event-times';
 import {
+  ASK_FIRST,
   categoryInput,
   dateInput,
   idInput,
@@ -76,7 +77,7 @@ export class PlanToolsService implements AssistantToolSource {
       defineTool({
         name: 'add_plans',
         title: 'Add plans to a trip',
-        description: `Adds flexible plans to days of a trip, several at once. Not for flights, hotels or anything with a reservation. Saved at once, and one call is undone as a whole. ${PLACE_RULE}`,
+        description: `Adds flexible plans to days of a trip, several at once. Not for flights, hotels or anything with a reservation. Saved at once, and one call is undone as a whole. ${ASK_FIRST} ${PLACE_RULE}`,
         permission: 'plans',
         input: z.object({
           trip: tripInput,
@@ -94,7 +95,7 @@ export class PlanToolsService implements AssistantToolSource {
       defineTool({
         name: 'change_plans',
         title: 'Change plans in a trip',
-        description: `Changes flexible plans, several at once: title, day, time, place, or done and skipped. Leave out what stays the same. Bookings and fixed events are refused. ${PLACE_RULE}`,
+        description: `Changes flexible plans, several at once: title, day, time, place, or done and skipped. Leave out what stays the same. Bookings and fixed events are refused. ${ASK_FIRST} ${PLACE_RULE}`,
         permission: 'plans',
         input: z.object({
           trip: tripInput,
@@ -112,7 +113,7 @@ export class PlanToolsService implements AssistantToolSource {
       defineTool({
         name: 'add_ideas',
         title: 'Add ideas to a trip',
-        description: `Adds ideas the group might do, with no fixed day or time, several at once. ${PLACE_RULE}`,
+        description: `Adds ideas the group might do, with no fixed day or time, several at once. ${ASK_FIRST} ${PLACE_RULE}`,
         permission: 'plans',
         input: z.object({
           trip: tripInput,
