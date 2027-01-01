@@ -117,6 +117,38 @@
   -webkit-line-clamp: none;
   overflow: visible;
 }
+/* **Who wrote it, under what they wrote** (ADR-0166 §25): the credit's line, for words. The links
+   are padded to a finger's height and pulled back by as much, so the line stays one line tall. */
+.map-sum-by {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--faint);
+}
+.map-sum-by :is(a, button) {
+  max-width: 100%;
+  margin-block: -12px;
+  padding: 14px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.map-sum-by button {
+  margin-inline: auto -10px;
+  padding-inline: 10px;
+}
 /* **THREE lines on the deciding card** (ADR-0166 §17), which is the mockup's own `.summary` — the
    two-line `.clamp2` there is the COMMITTED card's variant, and this is the state it was measured
    against. Wider than the committed row because nothing competes with it: a place nobody has added

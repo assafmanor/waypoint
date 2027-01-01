@@ -135,12 +135,15 @@ const DATE_COLUMNS = new Set([
   'createdAt',
 ]);
 
+/** Prisma takes a cleared JSON column only as `DbNull`. */
+const JSON_COLUMNS = new Set(['details', 'aiSummary']);
+
 function toColumns(row: Row, actorUserId: string): Row {
   const columns: Row = {};
   for (const [key, value] of Object.entries(row)) {
     if (key === 'updatedAt') continue; // Prisma stamps it
     if (key === 'updatedBy') columns[key] = actorUserId;
-    else if (key === 'details') columns[key] = value ?? Prisma.DbNull;
+    else if (JSON_COLUMNS.has(key)) columns[key] = value ?? Prisma.DbNull;
     else columns[key] = value && DATE_COLUMNS.has(key) ? new Date(value as string) : value;
   }
   return columns;

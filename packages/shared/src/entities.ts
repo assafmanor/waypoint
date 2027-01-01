@@ -6,7 +6,7 @@
 // This is also what backend response validation and OpenAPI generation read from.
 
 import { z } from 'zod';
-import { tripEnrichmentsSchema } from './enrichment';
+import { aiSummarySchema, tripEnrichmentsSchema } from './enrichment';
 import { currencyCodeSchema } from './currency';
 import { fxRatesSchema } from './fx';
 import { forecastSchema } from './weather';
@@ -391,6 +391,8 @@ export const placeSchema = z.object({
    *  §5): it must survive deleting the idea it was written through, and the referencing entity
    *  that could hold it is ambiguous the moment two ideas point at one place. */
   category: eventCategorySchema.optional(),
+  /** Shown only where the sources have no summary of their own (ADR-0166 §25). */
+  aiSummary: aiSummarySchema.nullish(),
   /** Google's aggregate rating (0–5) and its count, cached on the pick (ADR-0109 §9). */
   rating: z.number().optional(),
   userRatingsTotal: z.number().optional(),

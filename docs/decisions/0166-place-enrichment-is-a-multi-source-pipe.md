@@ -538,7 +538,19 @@ The 29 that still miss or mismatch are all ones `main` already missed. Most are 
 
 **Not done, deliberately:** `P131` is read one level deep. A place whose item sits in a _rione_ or ward will not have its city recognised as a qualifier. That is fail-safe (the rule simply does not fire), and walking the chain is the SPARQL/extra-hop cost §18 declined for the airport classes.
 
-### 25. Amendment (2027-01-01) — a photo with no item, and a refusal that arrives as a `200`
+### 25. Amendment (2027-01-01) — a place no source describes can be described by a member's own assistant
+
+The owner asked for summaries where nothing was found. Travelive runs no model and pays for none: the person's connected assistant ([0245](0245-people-bring-their-own-assistant.md)) looks the place up and saves one to three sentences with one to three source links. `assistant/write/describe-places.service.ts`.
+
+- **It is `Place.aiSummary`, on the trip, and never in `PlaceEnrichment`.** §1's rule would call a summary a fact about the world, but this one was written by one person's assistant from pages nobody here opened. In the global store it would reach every trip holding the place.
+- **It is the last resort.** Any real source wins, in any language, also one that turns up later. The text stays underneath and is not shown.
+- **It only fills an empty place, never replaces.** To get a new one, a person removes the old one on the place's card in the map, or undoes the request. That is also why the large-edit hold does not count it.
+- **Wherever it is drawn it says it was written by AI**, and except on the capped card it links its sources. A link is named by its site, never by words the assistant chose.
+- **It is never read back to an assistant**, because it comes from web pages and would carry an instruction hidden in one to every member's assistant. Nor is it on a shared page.
+- **What the server checks:** there is a source, it is not a Google search or map page (§1), and the text holds no link. **What it cannot check** is whether the source says so. The tool tells the assistant not to write from memory and to leave out hours, prices and reviews; the links are there so that people can judge.
+- **A place a booking stands on can be described without approval**, so the booking lock skips this one column. Hotels and restaurants are most of what has no description.
+
+### 26. Amendment (2027-01-01) — a photo with no item, and a refusal that arrives as a `200`
 
 The owner asked for photos on more places, with no paid source. The week's production misses were mostly restaurants, shops, hotels and addresses, but about 20 were sights or attractions.
 
@@ -573,4 +585,4 @@ The owner asked for photos on more places, with no paid source. The week's produ
 - **Enrich synchronously inside `resolvePlace`.** Tempting (one round trip, the data is there when the form opens) and rejected: it puts four third-party dependencies on the latency and failure path of the app's one paid, user-blocking write. A picked place must appear instantly.
 - **Route enrichment through `ChangeService` for consistency.** Rejected for the structural reason in §6 — a global row has no `tripId` to write a `Change` against, and none of LWW/undo/ordering applies to a value no client ever authored.
 - **Fold ETA into the enricher** (as the request grouped it). Rejected per §8: a traffic-sensitive tuple has no business in a long-lived global place store, and ADR-0108 §4 already decided where it goes.
-- **An LLM as the summary source.** Considered and deliberately not adopted now: it would answer the coverage hole §2 accepts (it can describe the café Wikipedia never heard of), but it introduces a per-place cost, a hallucination surface on facts a traveller acts on, and an attribution story that does not exist. It is a real candidate for a later provider — which is exactly the shape §5 makes cheap to add — and it should arrive as its own decision, with the confidence and provenance machinery already in place to carry it honestly.
+- **An LLM as the summary source** (since built in another form, §25: the person's own assistant, on the trip's row, at no cost to us). Considered and deliberately not adopted now: it would answer the coverage hole §2 accepts (it can describe the café Wikipedia never heard of), but it introduces a per-place cost, a hallucination surface on facts a traveller acts on, and an attribution story that does not exist. It is a real candidate for a later provider — which is exactly the shape §5 makes cheap to add — and it should arrive as its own decision, with the confidence and provenance machinery already in place to carry it honestly.

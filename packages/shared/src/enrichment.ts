@@ -726,3 +726,22 @@ export function enrichmentValueFetchedAt(
   }
   return (state.value as EnrichedImageValue | EnrichedHoursValue | EnrichedCodeValue).fetchedAt;
 }
+
+/** One to three sentences. Longer is an article, and its sources are one tap away. */
+export const MAX_AI_SUMMARY_LENGTH = 500;
+export const MAX_AI_SUMMARY_SOURCES = 3;
+
+/**
+ * **A description somebody's own AI assistant wrote** for a place no source of ours describes
+ * (ADR-0166 §25). It lives on the trip's `Place` and never in the global store: one person's
+ * assistant wrote it from pages nobody here checked, so it may not reach other trips.
+ */
+export const aiSummarySchema = z.object({
+  text: z.string().trim().min(1).max(MAX_AI_SUMMARY_LENGTH),
+  lang: langCodeSchema,
+  sources: z
+    .array(z.url({ protocol: /^https?$/ }).max(2000))
+    .min(1)
+    .max(MAX_AI_SUMMARY_SOURCES),
+});
+export type AiSummary = z.infer<typeof aiSummarySchema>;

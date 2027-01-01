@@ -41,6 +41,7 @@ const FIELD: Record<string, string> = {
   gate: 'gate',
   provider: 'provider',
   consumed: 'status',
+  aiSummary: 'description',
 };
 
 const MAX_ROWS = 1000;
@@ -49,8 +50,10 @@ const MAX_ITEMS = 50;
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
 /** The same instant can be written two ways: the app sends its own offset, the log stores UTC. */
-const comparable = (field: string, value: unknown) =>
-  field.endsWith('At') && typeof value === 'string' ? Date.parse(value) : (value ?? null);
+const comparable = (field: string, value: unknown) => {
+  if (field.endsWith('At') && typeof value === 'string') return Date.parse(value);
+  return typeof value === 'object' ? JSON.stringify(value) : (value ?? null);
+};
 
 /** `after` is sometimes only the fields that were sent, so a key missing from it is not a
  *  change. */

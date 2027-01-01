@@ -10,7 +10,7 @@ const RETRY_DELAYS_MS = [2000, 4000];
 /** **MediaWiki refuses with a `200`.** "Too busy", "rate limited" and "read-only" arrive as
  *  `{ error: { code } }` in a successful response, which reads as an empty result to anyone
  *  looking for pages. Thrown, so the orchestrator retries it as an outage instead of recording
- *  "this place has no photo" for the length of a miss (ADR-0166 §25). */
+ *  "this place has no photo" for the length of a miss (ADR-0166 §26). */
 export class MediaWikiError extends Error {
   constructor(
     readonly code: string,

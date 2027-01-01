@@ -13,6 +13,7 @@ import type {
   User,
 } from '@prisma/client';
 import type {
+  AiSummary,
   Booking as SharedBooking,
   DocumentAttachment as SharedDocumentAttachment,
   DocumentSummary,
@@ -281,6 +282,7 @@ export const toPlaceDto = (p: Place): SharedPlace => ({
   icon: p.icon ?? undefined,
   nickname: p.nickname ?? undefined,
   category: p.category ?? undefined,
+  aiSummary: (p.aiSummary as AiSummary | null) ?? undefined,
   rating: p.rating ?? undefined,
   userRatingsTotal: p.userRatingsTotal ?? undefined,
   createdAt: p.createdAt.toISOString(),

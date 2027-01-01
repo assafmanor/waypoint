@@ -1,4 +1,4 @@
-// **A photograph OF the place, found with no Wikidata item** (ADR-0166 §25).
+// **A photograph OF the place, found with no Wikidata item** (ADR-0166 §26).
 //
 // Commons holds geotagged photographs of plenty of places nobody wrote an item for. A file's
 // coordinate is where the photographer stood and a file's title is whatever the uploader typed,

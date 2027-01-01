@@ -46,6 +46,8 @@ export interface AssistantContext {
   requestId: string;
   tool: string;
   grant?: AssistantGrant;
+  /** The ids this call's new items get, by position. Set when a person was shown them first. */
+  itemIds?: string[];
 }
 
 const storage = new AsyncLocalStorage<AssistantContext>();
