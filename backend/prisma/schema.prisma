@@ -862,6 +862,10 @@ model PendingApproval {
   expiresAt    DateTime
   answeredAt   DateTime?
   answeredVia  ApprovalChannel?
+  // Large edits only, whose items are saved one by one: the request their changes are logged
+  // under, and when the run ended. What was saved is read from the log (ADR-0245).
+  requestId    String?
+  finishedAt   DateTime?
 
   connection AssistantConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)

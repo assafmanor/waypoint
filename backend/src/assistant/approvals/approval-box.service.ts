@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { ElicitRequestFormParams, InputResponseView } from '@modelcontextprotocol/server';
 import type { ApprovalView } from '@waypoint/shared';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -11,6 +11,10 @@ import { itemsForAssistant, STATUS_WORDS } from './booking-tools.service';
 
 const APPROVE = 'approve';
 const DECLINE = 'decline';
+const NO_ANSWER =
+  'The person did not answer here, so nothing has changed. They can still approve it with this link.';
+const NOT_SAVED =
+  'The person answered, but Travelive could not save it, so nothing has changed. Tell them, and that they can try again with this link.';
 
 /**
  * The approval box in the assistant's own chat (ADR-0245). It asks about, and answers, the same
@@ -21,6 +25,8 @@ const DECLINE = 'decline';
  */
 @Injectable()
 export class ApprovalBoxService {
+  private readonly logger = new Logger(ApprovalBoxService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly approvals: ApprovalsService,
@@ -81,8 +87,13 @@ export class ApprovalBoxService {
     try {
       return await this.result(await this.settle(caller.userId, id, response));
     } catch (err) {
-      if (!(err instanceof NotFoundException)) throw err;
-      throw new AssistantToolError('This trip is no longer available.');
+      if (err instanceof NotFoundException) {
+        throw new AssistantToolError('This trip is no longer available.');
+      }
+      // Otherwise the assistant hears only that something failed, and may say it was done.
+      this.logger.error(err instanceof Error ? err.stack : String(err));
+      const now = await this.approvals.read(caller.userId, id);
+      return this.result(now, NOT_SAVED);
     }
   }
 
@@ -100,18 +111,18 @@ export class ApprovalBoxService {
     return this.approvals.read(userId, id);
   }
 
-  private async result(view: ApprovalView): Promise<Record<string, unknown>> {
+  private async result(
+    view: ApprovalView,
+    whenPending = NO_ANSWER,
+  ): Promise<Record<string, unknown>> {
     const clean = await cleanerForTrips(this.prisma, [view.tripId]);
     const { status } = view;
     return {
       trip: { id: view.tripId, name: clean(view.tripName) },
       status,
-      message:
-        status === 'pending'
-          ? 'The person did not answer here, so nothing has changed. They can still approve it with this link.'
-          : STATUS_WORDS[status],
+      message: status === 'pending' ? whenPending : STATUS_WORDS[status],
       ...(status === 'pending' && { link: approvalLink(view.id), expiresAt: view.expiresAt }),
-      ...(status === 'approved' && {
+      ...((status === 'approved' || status === 'not_saved') && {
         items: itemsForAssistant(view.items, clean),
       }),
     };
