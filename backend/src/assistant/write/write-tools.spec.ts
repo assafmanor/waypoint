@@ -351,6 +351,17 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
         expect(textSearch).toHaveBeenCalledWith('Batumi Botanical Garden', GEORGIA, undefined);
       });
 
+      it('asks about a lone result that carries only part of the name', async () => {
+        textSearch.mockResolvedValue([inGeorgia('hill', 'Narikala Hill', TBILISI)]);
+        const { notSaved } = await addPlan({ place: { name: 'Narikala Fortress' } });
+        expect(notSaved[0].placeOptions).toMatchObject([{ choice: 'hill' }]);
+        textSearch.mockResolvedValue([
+          { ...inGeorgia('fort', 'Narikala Fortress', TBILISI), secondaryText: 'Tbilisi, Georgia' },
+        ]);
+        const { saved } = await addPlan({ place: { name: 'Narikala Fortress Tbilisi' } });
+        expect(saved[0].place).toMatchObject({ onMap: true });
+      });
+
       it('asks about a place across the border, though the box covers it', async () => {
         textSearch.mockResolvedValue([{ ...result('evn', 'Cascade', YEREVAN), countryCode: 'AM' }]);
         const { notSaved } = await addPlan({ place: { name: 'Cascade' } });
