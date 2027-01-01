@@ -1,16 +1,6 @@
-import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
+import { showCard } from '../testing/show-card';
 import { DAY_CARD } from './day-card';
-
-// Untyped on purpose: its types bring the browser's, which change `fetch` for the whole backend.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const { JSDOM }: any = createRequire(__filename)('jsdom');
-
-interface Message {
-  id?: number;
-  method?: string;
-  params?: Record<string, unknown>;
-}
 
 const answer = (over: Record<string, unknown> = {}) => ({
   trip: { id: 't', name: 'יפן' },
@@ -21,44 +11,8 @@ const answer = (over: Record<string, unknown> = {}) => ({
 });
 const plan = (over: Record<string, unknown>) => ({ date: '2031-04-11', type: 'other', ...over });
 
-/** Plays the assistant's app: opens the card, answers its hello and hands it a result. */
-async function show(value: unknown, { openLinks = true, isError = false } = {}) {
-  const sent: Message[] = [];
-  const { window } = new JSDOM(DAY_CARD.html, {
-    runScripts: 'dangerously',
-    beforeParse(w: Record<string, unknown>) {
-      // A top window is its own parent, so what the card posts also comes back to it.
-      w.postMessage = (message: Message) => sent.push(message);
-      w.ResizeObserver = class {
-        observe() {}
-      };
-    },
-  });
-  const tell = (data: object) =>
-    window.dispatchEvent(
-      new window.MessageEvent('message', {
-        data: { jsonrpc: '2.0', ...data },
-        source: window,
-      }),
-    );
-  tell({ id: 0, result: { hostCapabilities: openLinks ? { openLinks: {} } : {} } });
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
-  tell({
-    method: 'ui/notifications/tool-result',
-    params: { isError, content: [{ type: 'text', text }] },
-  });
-  const { document } = window;
-  return {
-    sent,
-    document,
-    button: document.querySelector('button')!,
-    rows: [...document.querySelectorAll('li')].map((li) => [
-      li.querySelector('time')!.textContent,
-      li.querySelector('div')!.firstChild!.textContent,
-      li.querySelector('small')?.textContent ?? '',
-    ]),
-  };
-}
+const show = (value: unknown, options?: Parameters<typeof showCard>[2]) =>
+  showCard(DAY_CARD, value, options);
 
 describe('the day card (ADR-0245)', () => {
   it('shows the day by the clock, and says what is a commitment', async () => {

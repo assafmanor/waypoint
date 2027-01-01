@@ -18,7 +18,10 @@ import { DestinationsService } from '../../places/destinations.service';
 import { GooglePlacesClient } from '../../places/google-places.client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AssistantConnectionsService } from '../oauth/assistant-connections.service';
+import { BOOKINGS_CARD } from '../cards/bookings-card';
 import { DAY_CARD } from '../cards/day-card';
+import { MAP_CARD } from '../cards/map-card';
+import { TRIP_CARD } from '../cards/trip-card';
 import { ASSISTANT_SKILLS } from '../skills/skills';
 import { attacks, isReference, TestAssistant, type Grant, type ListedTool } from './test-assistant';
 
@@ -490,6 +493,9 @@ describe('one rule at a time', () => {
       ['get_trip', { trip: MAIN }],
       ['get_day', { trip: MAIN, date: DATE }],
       ['list_bookings', { trip: MAIN }],
+      ['show_trip', { trip: MAIN }],
+      ['show_bookings', { trip: MAIN }],
+      ['show_map', { trip: MAIN }],
       ['search_trip', { trip: MAIN, query: 'a' }],
       ['recent_changes', { trip: MAIN, days: 30 }],
     ];
@@ -774,7 +780,7 @@ describe('one rule at a time', () => {
     }
   });
 
-  it('has nothing to offer besides its tools, the day card and the skills those tools allow', async () => {
+  it('has nothing to offer besides its tools, their cards and the skills those tools allow', async () => {
     vi.stubEnv(ASSISTANT_ACCESS, 'bookings');
     const offered = async (permissions: string[]): Promise<string[]> => {
       const assistant = await connect({ permissions });
@@ -789,9 +795,10 @@ describe('one rule at a time', () => {
     const text = (name: string) => ASSISTANT_SKILLS[name].text;
     // Fixed texts, the same for everybody: nothing from a trip can be in them.
     expect(await offered(['plans'])).toEqual([]);
-    expect(await offered(['read'])).toEqual([DAY_CARD.html, text('check-trip')]);
+    const cards = [DAY_CARD, TRIP_CARD, BOOKINGS_CARD, MAP_CARD].map(({ html }) => html);
+    expect(await offered(['read'])).toEqual([...cards, text('check-trip')]);
     expect((await offered(['read', 'plans', 'bookings'])).sort()).toEqual(
-      [...Object.keys(ASSISTANT_SKILLS).map(text), DAY_CARD.html].sort(),
+      [...Object.keys(ASSISTANT_SKILLS).map(text), ...cards].sort(),
     );
 
     const assistant = await connect();

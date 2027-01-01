@@ -84,6 +84,12 @@ export function taskUrl(tripId: string, taskId?: string): string {
   return appUrl({ trip: tripId, tab: 'index', focus: 'tasks', task: taskId });
 }
 
+export const tripUrl = (tripId: string): string => appUrl({ trip: tripId });
+export const bookingsUrl = (tripId: string): string =>
+  appUrl({ trip: tripId, tab: 'index', focus: 'bookings' });
+export const mapUrl = (tripId: string, dateKey?: string): string =>
+  appUrl({ trip: tripId, tab: 'map', day: dateKey });
+
 /** `task.due` — a deadline with an hour on it, at that hour.
  *
  *  The body ends in the hour rather than opening with it, because the subject is what a

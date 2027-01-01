@@ -1,13 +1,16 @@
 import type { Prisma } from '@prisma/client';
 import {
+  BOOKING_TYPE,
   dueZone,
   EVENT_KIND,
   eventDisplayZones,
+  EVENT_STATUS,
   eventStopPlaceId,
   todayInTz,
   tripZoneCrossings,
   zoneOffsetAt,
   type Booking,
+  type LatLng,
   type MaybeItem,
   type Note,
   type Place,
@@ -28,6 +31,19 @@ import type { AssistantTrip } from '../trip-choice';
 import { bookingWifi, cleaner, secretValues, type CleanText } from './clean-text';
 
 type Json = Record<string, unknown>;
+
+/** Somewhere a plan happens. A trip leg has two, a stay is at one on several days. */
+export interface Stop {
+  event: TripEvent;
+  /** The days it is there, first to last. */
+  from: string;
+  to: string;
+  /** What happens there on the first and last of several days, or at each end of a leg. */
+  edges?: { first?: 'start'; last?: 'end' };
+  flight: boolean;
+  placeId: string;
+  point?: LatLng;
+}
 
 /** `2027-04-12T09:00+09:00`: the clock on the wall there, still exact. */
 function localTime(iso: string | undefined, timeZone: string): string | undefined {
@@ -146,7 +162,7 @@ export class TripView {
     });
   }
 
-  private place(id: string | undefined): Json | undefined {
+  place(id: string | undefined): Json | undefined {
     const place = id && this.places.find((p) => p.id === id);
     if (!place) return undefined;
     return {
@@ -166,6 +182,64 @@ export class TripView {
       startLatest: localTime(event.startWindowEnd, zones.start),
       end: localTime(event.endsAt, zones.end),
       endEarliest: localTime(event.endWindowStart, zones.end),
+    };
+  }
+
+  /** Where the trip's plans happen, in order. What was skipped is not on the way. */
+  stops(): Stop[] {
+    return this.events
+      .filter((event) => event.status !== EVENT_STATUS.SKIPPED)
+      .flatMap((event): Stop[] => {
+        const booking = this.bookingOf(event);
+        const until = event.endDate ?? event.date;
+        const stop = (
+          placeId: string | undefined,
+          from: string,
+          to: string,
+          edges?: Stop['edges'],
+        ): Stop[] => {
+          const place = placeId && this.places.find((p) => p.id === placeId);
+          if (!place) return [];
+          const { lat, lng } = place;
+          const point = lat != null && lng != null ? { lat, lng } : undefined;
+          const flight = booking?.type === BOOKING_TYPE.FLIGHT;
+          return [{ event, from, to, edges, flight, placeId: place.id, point }];
+        };
+        if (booking?.fromPlaceId || booking?.toPlaceId) {
+          return [
+            ...stop(booking.fromPlaceId, event.date, event.date, { first: 'start' }),
+            ...stop(booking.toPlaceId, until, until, { last: 'end' }),
+          ];
+        }
+        const placeId = eventStopPlaceId(event, booking);
+        if (until === event.date) return stop(placeId, event.date, until);
+        // A hired car is picked up and given back. In between it is not at that place.
+        if (booking?.type === BOOKING_TYPE.CAR) {
+          return [
+            ...stop(placeId, event.date, event.date, { first: 'start' }),
+            ...stop(placeId, until, until, { last: 'end' }),
+          ];
+        }
+        return stop(placeId, event.date, until, { first: 'start', last: 'end' });
+      });
+  }
+
+  /** One stop as a day's map lists it. */
+  stop({ event, from, to, edges, placeId }: Stop, date: string): Json {
+    const { start, end } = this.times(event);
+    const edge =
+      edges &&
+      (edges.first && date === from
+        ? 'start'
+        : edges.last && date === to
+          ? 'end'
+          : from < date && date < to && 'night');
+    return {
+      title: this.clean(event.title),
+      type: this.bookingOf(event)?.type ?? event.category,
+      edge: edge || undefined,
+      at: edge === 'end' ? end : edge === 'night' ? undefined : start,
+      place: this.place(placeId),
     };
   }
 
