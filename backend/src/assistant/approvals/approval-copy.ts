@@ -23,7 +23,7 @@ const TYPE: Record<BookingType, string> = {
   activity: 'פעילות',
   other: 'אחר',
 };
-const EDGES: Partial<Record<BookingType, [string, string]>> = {
+export const EDGES: Partial<Record<BookingType, [string, string]>> = {
   flight: ['המראה', 'נחיתה'],
   hotel: ['צ׳ק-אין', 'צ׳ק-אאוט'],
   train: ['יציאה', 'הגעה'],

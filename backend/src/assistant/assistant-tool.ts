@@ -27,8 +27,22 @@ export interface AssistantTool<Input extends z.ZodObject = z.ZodObject> {
   /** Set for a tool that only reads although its permission is a wider one. */
   readOnly?: boolean;
   input: Input;
+  /** Drawn around the answer where the assistant's app can. The answer has to do without it. */
+  card?: AssistantCard;
   /** Returns plain JSON. All of it reaches the assistant. */
   run(caller: AssistantCaller, input: z.output<Input>): Promise<Record<string, unknown>>;
+}
+
+/** A page an assistant's app draws in the chat (MCP Apps). */
+export interface AssistantCard {
+  /** `ui://…` */
+  uri: string;
+  name: string;
+  title: string;
+  /** A whole document that loads nothing: apps block every address by default. */
+  html: string;
+  /** Told to the assistant when its app has said it draws cards. */
+  seen: string;
 }
 
 /** In a tool's answer, the request that waits for the person's yes. The `/mcp` handler asks

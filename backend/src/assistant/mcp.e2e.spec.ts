@@ -9,6 +9,7 @@ import { ASK_FIRST } from './write/inputs';
 import { ASSISTANT_ACCESS, ASSISTANT_LIMIT_PER_MIN, DEV_AUTH } from '../common/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssistantAuthGuard } from './assistant-auth.guard';
+import { DAY_CARD } from './cards/day-card';
 import { ASSISTANT_SKILLS } from './skills/skills';
 
 // Boots the real app: the claim is about the global guards as much as about this route.
@@ -88,6 +89,7 @@ describe('/mcp', () => {
         'list_trips',
         'get_trip',
         'get_day',
+        'show_day',
         'search_trip',
         'list_bookings',
         'recent_changes',
@@ -126,35 +128,91 @@ describe('/mcp', () => {
       expect(JSON.parse(content[0].text)).toMatchObject({ trip: { id: 'trip-japan-26' } });
     });
 
-    describe('skills', () => {
-      /** As Claude asks: skills exist only in the 2026-07-28 standard. */
-      const modern = async (method: string, params: Record<string, unknown> = {}) => {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            accept: 'application/json, text/event-stream',
-            'mcp-protocol-version': '2026-07-28',
-            'mcp-method': method,
-            ...(typeof params.uri === 'string' && { 'mcp-name': params.uri }),
-          },
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 1,
-            method,
-            params: {
-              ...params,
-              _meta: {
-                'io.modelcontextprotocol/protocolVersion': '2026-07-28',
-                'io.modelcontextprotocol/clientInfo': { name: 'Testbot', version: '1' },
-                'io.modelcontextprotocol/clientCapabilities': {},
-              },
-            },
+    /** On the 2026-07-28 standard: skills exist only there, and so does saying on every request
+     *  what the assistant's app can do. */
+    const modern = async (
+      method: string,
+      params: Record<string, unknown> = {},
+      capabilities: object = {},
+    ) => {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2026-07-28',
+          'mcp-method': method,
+          ...((params.uri ?? params.name) !== undefined && {
+            'mcp-name': String(params.uri ?? params.name),
           }),
-        });
-        const text = await res.text();
-        return JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text);
-      };
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method,
+          params: {
+            ...params,
+            _meta: {
+              'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+              'io.modelcontextprotocol/clientInfo': { name: 'Testbot', version: '1' },
+              'io.modelcontextprotocol/clientCapabilities': capabilities,
+            },
+          },
+        }),
+      });
+      const text = await res.text();
+      return JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text);
+    };
+
+    describe('the day card', () => {
+      const params = { name: 'show_day', arguments: { trip: 'trip-japan-26' } };
+
+      it('is named by its tool alone, and served whole', async () => {
+        vi.stubEnv(ASSISTANT_ACCESS, 'read');
+        connect('u-assaf');
+        const { tools } = await rpc('tools/list');
+        const drawn = tools.filter((tool: { _meta?: object }) => tool._meta);
+        expect(drawn.map((tool: { name: string }) => tool.name)).toEqual(['show_day']);
+        const { resourceUri, visibility } = drawn[0]._meta.ui;
+        expect(visibility).toEqual(['model']);
+        const { contents } = await rpc('resources/read', { uri: resourceUri });
+        expect(contents).toEqual([
+          {
+            uri: resourceUri,
+            mimeType: 'text/html;profile=mcp-app',
+            text: DAY_CARD.html,
+            _meta: { ui: { prefersBorder: false } },
+          },
+        ]);
+      });
+
+      it('leaves the whole day in the answer, and says it was seen only where it was', async () => {
+        vi.stubEnv(ASSISTANT_ACCESS, 'read');
+        connect('u-assaf');
+        const shown = JSON.parse((await rpc('tools/call', params)).content[0].text);
+        const read = JSON.parse(
+          (await rpc('tools/call', { ...params, name: 'get_day' })).content[0].text,
+        );
+        const { openInTravelive, ...day } = shown;
+        expect(day).toEqual(read);
+        expect(openInTravelive).toContain(`/?trip=trip-japan-26&tab=days&day=${day.date}`);
+
+        const capabilities = {
+          extensions: {
+            'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] },
+          },
+        };
+        for (const [declared, card] of [
+          [capabilities, DAY_CARD.seen],
+          [{}, undefined],
+        ] as const) {
+          const { result } = await modern('tools/call', params, declared);
+          expect(JSON.parse(result.content[0].text).card).toBe(card);
+        }
+      });
+    });
+
+    describe('skills', () => {
       const listed = async () =>
         (await modern('skills/list')).result.skills.map(
           (skill: { frontmatter: { name: string } }) => skill.frontmatter.name,
