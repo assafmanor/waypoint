@@ -27,7 +27,7 @@
 }
 
 .mem-when {
-  font-size: 13px;
+  font-size: var(--text-secondary);
   color: var(--muted);
 }
 
@@ -39,7 +39,7 @@
   align-items: center;
   gap: 2px 6px;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--ink);
 }
@@ -67,7 +67,7 @@
 .mem-faces-row > .wp-av {
   width: 28px;
   height: 28px;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   box-shadow: 0 0 0 2px var(--card);
 }
 
@@ -80,7 +80,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
 }
 

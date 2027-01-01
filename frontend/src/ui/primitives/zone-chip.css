@@ -19,7 +19,7 @@
   align-items: center;
   gap: 6px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--amber-deep);
   background: rgba(233, 166, 60, 0.12);
@@ -46,14 +46,14 @@
 /* The caret is the shared SVG primitive (never a glyph — Assistant lacks it). */
 .zchip-caret {
   display: inline-flex;
-  font-size: 10px;
+  font-size: var(--text-micro);
   opacity: 0.8;
 }
 /* Hand the event back to the derivation — quiet, text-only: it undoes a choice
    rather than making one. */
 .zchip-reset {
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   background: none;

@@ -441,7 +441,7 @@
   place-items: center;
   color: #12203a;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   border: 2px solid var(--chrome-ring);
   margin-inline-start: -9px;
 }
@@ -508,7 +508,7 @@
   background: color-mix(in srgb, var(--chrome-ink) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--chrome-ink) 16%, transparent);
   color: var(--chrome-ink-dim);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .offline-badge {
@@ -558,14 +558,14 @@
   pointer-events: none;
 }
 .hdr-anchor .cap {
-  font-size: 9px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--chrome-ink-dim);
   line-height: 1;
 }
 .hdr-anchor .num {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--chrome-ink-num);
   line-height: 1.1;
@@ -573,7 +573,7 @@
 /* A finished trip's age (`4 ימים`, `שנה`) is words, not a counter (ADR-0240 §3). */
 .hdr-anchor .num.is-words {
   font-family: var(--font-body);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   white-space: nowrap;
 }
 /* An OPAQUE warm chip, not a translucent amber veil — and the difference is the
@@ -599,7 +599,7 @@
 .hdr-anchor.is-back .anchor-back {
   /* `--amber` is a FILL; written as text on a light ground it is 1.31:1 (§1). */
   color: var(--amber-deep);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 800;
 }
 .hdr-anchor.is-back .anchor-back .nav-arrow {
@@ -784,7 +784,7 @@
 }
 .zero-hello-sub {
   color: #9daac8;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   margin-top: 3px;
   display: flex;
   align-items: center;
@@ -819,7 +819,7 @@
   align-items: center;
 }
 .off-label {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   letter-spacing: 0.14em;
   color: #5b6a8a;
@@ -863,7 +863,7 @@
 }
 .flap-time {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: #44547a;
   min-width: 52px;
@@ -935,7 +935,7 @@
 }
 .zero-copy p {
   color: var(--muted);
-  font-size: 14.5px;
+  font-size: var(--text-body);
   line-height: 1.55;
   margin-top: 8px;
   max-width: 32ch;
@@ -955,7 +955,7 @@
   --press-scale: var(--press-scale-lg);
   font: inherit;
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--text-body);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -972,7 +972,7 @@
   line-height: 1;
 }
 .zero-act .sub {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 500;
   color: rgba(255, 255, 255, 0.62);
 }
@@ -989,7 +989,7 @@
   margin-top: 12px;
   text-align: center;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   line-height: 1.5;
 }
 
@@ -998,7 +998,7 @@
   padding-top: 24px;
   text-align: center;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   line-height: 1.6;
 }
 
@@ -1041,7 +1041,7 @@
 }
 .new-lede {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: var(--text-body);
   line-height: 1.55;
 }
 .field {
@@ -1054,7 +1054,7 @@
 .field label,
 .field .field-label {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--muted);
   margin-bottom: 6px;
@@ -1087,7 +1087,7 @@
    own hint slot renders that class, and this screen's hint is fainter and smaller. */
 .field .hint,
 .field .field-hint {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-top: 5px;
 }
@@ -1130,7 +1130,7 @@
   align-items: center;
   gap: 6px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--ink);
   background: var(--card);
@@ -1146,7 +1146,7 @@
   flex: none;
 }
 .dest-tz-note {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-top: 6px;
 }
@@ -1160,7 +1160,7 @@
    it off `dist/`, never off the imports. */
 .field-error {
   color: var(--miss);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   margin-top: 5px;
 }
@@ -1177,7 +1177,7 @@
   --press-scale: var(--press-scale-lg);
   width: 100%;
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   background: var(--cta);
   color: var(--cta-text);
@@ -1203,14 +1203,14 @@
 .new-note {
   text-align: center;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   margin-top: 10px;
   line-height: 1.5;
 }
 .offline-note {
   text-align: center;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   margin-top: 10px;
 }
 
@@ -1232,7 +1232,7 @@
 }
 .mode-pill {
   margin-inline-start: auto;
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.1em;
   background: var(--plan-tint);
@@ -1260,7 +1260,7 @@
 }
 .born-sub {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-body);
   margin-top: 6px;
   line-height: 1.55;
 }
@@ -1283,19 +1283,19 @@
   flex: 1 1 100%;
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   line-height: 1.4;
   color: var(--plan-deep);
   word-break: break-all;
 }
 .invite-box .lbl2 {
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--muted);
   flex: 1;
 }
 .born-teach {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   margin-top: 10px;
   line-height: 1.55;
 }
@@ -1309,7 +1309,7 @@
   --press-scale: var(--press-scale-lg);
   width: 100%;
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   background: var(--cta);
   color: var(--cta-text);
@@ -1326,7 +1326,7 @@
   display: block;
   margin: 8px auto 0;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--muted);
   background: none;
@@ -1388,14 +1388,14 @@
 }
 .join-hero p {
   color: var(--on-dark-dim);
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.5;
   margin-top: 8px;
 }
 .join-status {
   margin-top: 44px;
   color: var(--on-dark-dim);
-  font-size: 14px;
+  font-size: var(--text-body);
   line-height: 1.6;
   text-align: center;
   position: relative;
@@ -1435,7 +1435,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--amber);
@@ -1447,7 +1447,7 @@
 /* Hebrew stays in the body face; only the numeric run goes mono + dir=ltr
    (design-language.md §Typography — mono has no Hebrew glyphs). */
 .ticket-countdown {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--amber);
 }
@@ -1460,7 +1460,7 @@
 }
 .ticket-meta {
   color: var(--on-dark-dim);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   line-height: 1.5;
   margin-top: 9px;
 }
@@ -1517,12 +1517,12 @@
   flex: 1;
 }
 .ticket-members {
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--on-dark);
 }
 .ticket-sub {
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--on-dark-dim);
   margin-top: 2px;
 }
@@ -1547,7 +1547,7 @@
   border: 0;
   border-radius: 14px;
   padding: 14px;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   cursor: pointer;
 }
@@ -1565,14 +1565,14 @@
 .join-note {
   text-align: center;
   color: var(--on-dark-faint);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   margin-top: 12px;
   line-height: 1.5;
 }
 .join-error {
   text-align: center;
   color: var(--miss);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   margin-top: 10px;
 }
 
@@ -1628,7 +1628,7 @@
 }
 .land-hero p {
   color: var(--on-dark-dim);
-  font-size: 14.5px;
+  font-size: var(--text-body);
   line-height: 1.55;
   margin-top: 14px;
   max-width: 30ch;
@@ -1647,14 +1647,14 @@
   align-items: center;
 }
 .teaser .lbl {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   letter-spacing: 0.12em;
   color: var(--amber);
 }
 .teaser .clk {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--on-dark-dim);
 }
@@ -1666,7 +1666,7 @@
 }
 .teaser .mt {
   color: var(--on-dark-dim);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   margin-top: 3px;
 }
 .teaser .cd {
@@ -1688,7 +1688,7 @@
 }
 .teaser .cd i {
   font-style: normal;
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: #b9985c;
   letter-spacing: 0.08em;
 }
@@ -1710,7 +1710,7 @@
   font-size: 17px;
 }
 .feat .ft {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--on-dark-dim);
   margin-top: 5px;
@@ -1773,7 +1773,7 @@
   align-items: center;
   gap: 3px;
   padding: 5px 0;
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 600;
   /* Selecting a tab settles its icon + label down a little (mockups/
      nav-active-states-v1.html) — a transform (not layout) so there's no
@@ -1849,7 +1849,7 @@
 /* section label — groups the list (עכשיו / בקרוב / הסתיים) so the hierarchy
    reads at a glance rather than as a flat stack. Neutral (shell chrome). */
 .trips-body .sec {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 0.04em;
@@ -1858,7 +1858,7 @@
 /* The lifetime line sits under `הסתיים`, closer to its heading than to the cards
    (ADR-0240 §7). */
 .trips-life {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   margin: -5px 4px 10px;
 }
@@ -1906,7 +1906,7 @@
 }
 .trip-anniv-dates {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 500;
   color: var(--memory-deep);
 }
@@ -1985,7 +1985,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   margin-top: 6px;
   line-height: 1.3;
@@ -2005,7 +2005,7 @@
 .trip-hero .m .ppl {
   font-family: var(--font-mono);
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--text-secondary);
 }
 
 /* Active-trip hero (ADR-0033) — the single loud element on a paper page. Uses
@@ -2129,7 +2129,7 @@
   flex: 0 0 auto;
   align-self: flex-start;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   border-radius: 8px;
   padding: 5px 10px;
@@ -2476,7 +2476,7 @@
 .birth-slot {
   visibility: hidden;
   pointer-events: none;
-  height: 72px;
+  height: 74px;
   margin-top: 24px;
 }
 .birth-card {
@@ -2540,14 +2540,14 @@
   color: var(--faint);
 }
 .birth-card .m {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   margin-top: 2px;
 }
 .birth-card .tag {
   margin-inline-start: auto;
   flex: 0 0 auto;
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   background: color-mix(in srgb, var(--ink) 6%, transparent);

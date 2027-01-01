@@ -151,7 +151,7 @@
   /* +50% of its own width, because `inset-inline-start` in RTL anchors the trailing edge —
      the same transform `.wp-board-progress .knob` uses, for the same reason. */
   transform: translateX(50%);
-  font-size: 13px;
+  font-size: var(--text-secondary);
   line-height: 1;
 }
 

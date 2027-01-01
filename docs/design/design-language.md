@@ -134,10 +134,12 @@ New screens must pick from these ramps instead of inventing values.
 | h2        | 21    | Board now-title (Secular One)                                     |
 | h3        | 17–18 | Card titles (Secular One)                                         |
 | reading   | 16    | Prose on a surface that holds nothing else (a note's full screen) |
-| body      | 14.5  | Default text                                                      |
-| secondary | 12–13 | Meta, descriptions                                                |
-| caption   | 11    | Labels, hints                                                     |
-| micro     | 10.5  | Tags, badges                                                      |
+| body      | 15    | Default text                                                      |
+| secondary | 13.5  | Meta, descriptions                                                |
+| caption   | 12.5  | Labels, hints                                                     |
+| micro     | 12    | Tags, badges                                                      |
+
+**Nothing is smaller than `micro`** (raised 2027-01-01; the owner found text too small across the app). Write `var(--text-…)`, never a pixel size. The only exceptions are an initial or a count inside a fixed circle, and the map's pin labels, which scale with the pin.
 
 JetBrains Mono is reserved for **times, dates, codes, and money** — never prose. And only for **Latin/numeric runs**: the face has no Hebrew glyphs, so Hebrew text must never sit inside a mono element (it silently falls back to a generic monospace and reads foreign). Mixed lines — e.g. the day progress's `07:00 · עכשיו · 23:00` — set the row in Assistant and wrap only the numeric runs in mono + `dir="auto"` (ADR-0118: `auto` resolves LTR for a numeral exactly as `ltr` did, and stays correct if Hebrew ever lands in that span).
 

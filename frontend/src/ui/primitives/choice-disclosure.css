@@ -46,7 +46,7 @@
 
 /* Where an unchosen value came from — `לפי ההזמנה`. */
 .wp-disclose-from {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   min-inline-size: 0;
@@ -64,7 +64,7 @@
   gap: 3px;
   margin-inline-start: auto;
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
 }

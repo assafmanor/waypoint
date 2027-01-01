@@ -29,7 +29,7 @@
 }
 /* What a replacement inherits, said once above the list: same hour, same length. */
 .slotfill-sub {
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   margin: 0 0 var(--space-3);
 }
@@ -82,11 +82,11 @@
 .slotfill-t {
   display: block;
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 .slotfill-m {
   display: block;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-top: 2px;
 }
@@ -98,7 +98,7 @@
 }
 .slotfill-empty {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-secondary);
   text-align: center;
   padding: 14px 8px;
 }
@@ -106,7 +106,7 @@
    density of remark, one end of the list instead of the other — and no hue of its own: nothing is
    wrong here, the day is simply large. */
 .slotfill-dropped {
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   text-align: center;
   padding: 8px 8px 0;
@@ -117,7 +117,7 @@
 .slotfill-more {
   width: 100%;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--cta);
   background: none;
@@ -134,7 +134,7 @@
 .slotfill-new {
   width: 100%;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--slotfill-on-accent);
   background: var(--slotfill-accent);

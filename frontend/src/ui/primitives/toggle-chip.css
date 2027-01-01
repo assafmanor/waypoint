@@ -17,7 +17,7 @@
   background: var(--card);
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   padding: 6px 12px;
   cursor: pointer;
@@ -29,7 +29,7 @@
 .wp-chip.touch {
   min-height: 44px;
   padding-inline: 16px;
-  font-size: 13px;
+  font-size: var(--text-secondary);
 }
 
 /* Provisional while off (ADR-0110 §2) — the `אולי` facet is a maybe about maybes, and the
@@ -88,7 +88,7 @@
 
 .wp-chip-count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
 }

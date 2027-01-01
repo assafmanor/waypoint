@@ -113,7 +113,7 @@
 .hero-acts {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
   margin-top: 8px;
 }
@@ -127,15 +127,15 @@
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   /* Not 44px: these sit in a row of two or three inside a bounded card, and the
      44px floor is a *target* rule for a control standing alone. The row's own
      padding carries the rest of the reach. */
   min-height: 34px;
-  padding: 0 11px;
+  padding: 0 9px;
   border-radius: 9px;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
@@ -412,7 +412,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--on-dark-dim);
 }
 .hero-then-lbl {
@@ -454,7 +454,7 @@
   margin: 10px 0 12px;
   padding: 7px 11px;
   border-radius: 11px;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   background: rgba(233, 166, 60, 0.12);
   border: 1px solid rgba(233, 166, 60, 0.26);
@@ -495,7 +495,7 @@
 .hero-trv-act {
   margin-inline-start: auto;
   min-height: 30px;
-  font-size: 12px;
+  font-size: var(--text-secondary);
 }
 /* **What the fix adds** (ADR-0207 §2) — `📍 עדיין כאן` beside a passed leave-by. Teal, because
    where-you-are is the only thing rule 4 spends teal on, and it sits INSIDE a `--miss` row on

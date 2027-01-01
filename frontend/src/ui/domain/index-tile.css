@@ -50,7 +50,7 @@
 }
 .wp-idx-tile-count {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -58,13 +58,15 @@
   padding: 1px 7px;
 }
 .wp-idx-tile-sub {
-  display: block;
-  font-size: 11.5px;
+  /* Two lines, because what an ellipsis takes first is the time of the next booking. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-top: 4px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .wp-idx-tile-chev {
   color: var(--muted);

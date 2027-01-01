@@ -15,7 +15,7 @@ This also blocks dark mode. Color is already token-wired and the dark remap is i
 Add the non-color foundation tokens to `frontend/src/styles/tokens.css`, matching the documented ramps 1:1:
 
 - **Spacing** `--space-1..6` = `4 · 8 · 12 · 16 · 20 · 24px` (the 4px grid, covering the padding set).
-- **Type** `--text-display/h1/h2/h3/body/secondary/caption/micro` = `34/26/21/17/14.5/13/11/10.5px`, plus a `--leading-tight/snug/normal/relaxed` line-height ramp (unitless). Where the doc gives a range, the token takes the value already most common in the CSS (h3 `17`, secondary `13`).
+- **Type** `--text-display/h1/h2/h3/body/secondary/caption/micro` = `34/26/21/17/14.5/13/11/10.5px` (raised 2027-01-01 to `…/15/13.5/12.5/12px`, and every smaller literal converged onto them), plus a `--leading-tight/snug/normal/relaxed` line-height ramp (unitless). Where the doc gives a range, the token takes the value already most common in the CSS (h3 `17`, secondary `13`).
 - **Radius** `--radius-8/12/16/22/999`.
 - **Elevation** `--elevation-flat` (`none`), `--elevation-raised` (soft), `--elevation-floating` (= the existing `--shadow`).
 - **Breakpoints** `--bp-tablet: 768px`, `--bp-desktop: 1024px`.

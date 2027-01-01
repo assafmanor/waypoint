@@ -19,6 +19,7 @@ A scheduled GitHub Action (`.github/workflows/watch-production.yml`) checks the 
 ## Consequences
 
 - The count lives in memory, so a restart forgets it. Railway's logs keep the errors.
+- **GitHub runs the schedule far less often than asked**: once in the first nine hours (2027-01-01), against a window of three. So an outage can go unreported for hours, and an error can be missed entirely. Treat this as a backup, not as monitoring. An outside uptime service is the fix, deferred by the owner.
 - GitHub may run a schedule late, which is why the window is three hours, and it stops scheduling after 60 days without a commit.
 - An issue says publicly that production had a problem.
 - Crashes in the browser are not covered. They reach only that browser's console.

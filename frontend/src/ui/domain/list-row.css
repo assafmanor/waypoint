@@ -104,7 +104,8 @@
   min-width: 0;
 }
 .wp-listrow-title {
-  font-size: 13.5px;
+  font-size: var(--text-body);
+  line-height: var(--leading-snug);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -112,9 +113,10 @@
   flex-wrap: wrap;
 }
 .wp-listrow-meta {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
+  line-height: var(--leading-snug);
   color: var(--muted);
-  margin-top: 3px;
+  margin-top: 1px;
   display: block;
 }
 

@@ -290,7 +290,7 @@
 }
 .map-viewtoggle button {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   border: 0;
   background: transparent;
@@ -354,7 +354,7 @@
   background: var(--card);
   border-radius: 999px;
   padding: 6px 12px;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -950,7 +950,7 @@
    caption `.field-label` is elsewhere. */
 .map-draft .field-label {
   font-family: var(--font-head);
-  font-size: 14.5px;
+  font-size: var(--text-body);
   color: var(--ink);
 }
 /* The name's row: the app's own `IconPicker` chip beside the field, on ONE line. The chip is a
@@ -968,7 +968,7 @@
 .map-draft-name input {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 700;
 }
 /* The coordinates are CONFIRMATION, not instruction: the card sits on the spot and the camera
@@ -976,7 +976,7 @@
    (ADR-0147 §7) — so this line is the point itself, and an enriched place shows its address. */
 .map-draft-meta {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 .map-draft-acts {
@@ -990,7 +990,7 @@
   margin-inline-start: auto;
   min-height: 40px;
   padding-inline: 16px;
-  font-size: 13px;
+  font-size: var(--text-secondary);
 }
 .map-draft-acts .map-res-out {
   /* The vet link keeps its 44px geometry everywhere else; in this row it matches the two
@@ -1018,12 +1018,12 @@
   animation: map-furniture-in var(--t-quick) var(--ease-standard);
 }
 .map-geoprompt .gt {
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   margin-bottom: 4px;
 }
 .map-geoprompt .gm {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   line-height: 1.5;
   margin-bottom: 11px;
@@ -1034,7 +1034,7 @@
 }
 .map-gbtn {
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   border-radius: 10px;
   padding: 9px 14px;
@@ -1077,7 +1077,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   margin: 2px 4px 8px;
@@ -1091,7 +1091,7 @@
 
 /* per-row distance, above the נווט action in the trailing column */
 .map-dist {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--teal);
   white-space: nowrap;
@@ -1336,7 +1336,7 @@
   min-width: 0;
 }
 .map-t {
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--ink);
   display: flex;
@@ -1420,11 +1420,11 @@
   outline-offset: 2px;
 }
 .map-lock {
-  font-size: 10px;
+  font-size: var(--text-micro);
   flex: 0 0 auto;
 }
 .map-m {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   margin-top: 2px;
   display: flex;
@@ -1444,7 +1444,7 @@
    other clock reading in the app (ADR-0028 / design-language). */
 .map-tag.time {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--amber-deep);
 }
@@ -1521,7 +1521,7 @@
   border-radius: 999px;
   padding: 6px 12px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -1670,7 +1670,7 @@
   border-radius: 10px;
   background: color-mix(in srgb, var(--ink) 4%, transparent);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 600;
 }
 .map-ref-open {
@@ -1707,7 +1707,7 @@
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 500;
   color: var(--muted);
 }
@@ -1791,7 +1791,7 @@
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--cta);
   cursor: pointer;
@@ -1809,7 +1809,7 @@
    an idea is a Plan-mode building action, not a location affordance (teal) or a
    time anchor (amber) — the budget stays where ADR-0028 put it. */
 .map-res-hint {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   line-height: 1.5;
   margin: 2px 4px 10px;
@@ -1960,7 +1960,7 @@
 .map-refs-foot .map-addmaybe {
   min-height: 44px;
   padding-inline: 18px;
-  font-size: 13px;
+  font-size: var(--text-secondary);
 }
 /* `עוד בגוגל` takes the floor and nothing else: it keeps `.map-gbtn`'s own radius, ink and type,
    which is what stops the footer reading as two primaries — the same reason `.map-del` below is
@@ -1985,7 +1985,7 @@
   border-radius: 999px;
   color: var(--muted);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -2016,7 +2016,7 @@
   border-radius: 999px;
   padding: 6px 12px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -2037,7 +2037,7 @@
 }
 .map-res-foot {
   text-align: center;
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   color: var(--muted);
   margin-top: 12px;
 }

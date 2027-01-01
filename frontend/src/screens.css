@@ -222,7 +222,7 @@ body.wp-dragging
 
 /* section titles */
 .sec-title {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 0.06em;
@@ -235,7 +235,7 @@ body.wp-dragging
   font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 .sec-title-end {
   display: flex;
@@ -244,7 +244,7 @@ body.wp-dragging
 }
 .new-event-btn {
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   letter-spacing: 0;
   border: 1px solid var(--line);
@@ -324,7 +324,7 @@ body.wp-dragging
   margin-bottom: 6px;
 }
 .qa .lb {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -342,7 +342,7 @@ body.wp-dragging
 .qa .sub {
   display: block;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: var(--text-micro);
   color: var(--muted);
   margin-top: 3px;
   overflow: hidden;
@@ -353,7 +353,7 @@ body.wp-dragging
    Hebrew has no mono face to fall back to). */
 .qa .sub.name {
   font-family: inherit;
-  font-size: 10px;
+  font-size: var(--text-micro);
 }
 /* empty / needs-setup tile: soft dashed "add" affordance, never a dead card */
 .qa.empty {
@@ -370,7 +370,7 @@ body.wp-dragging
 }
 .qa.empty .sub {
   display: block;
-  font-size: 9.5px;
+  font-size: var(--text-micro);
   color: var(--muted);
   margin-top: 3px;
 }
@@ -413,7 +413,7 @@ body.wp-dragging
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--muted);
 }
@@ -446,7 +446,7 @@ body.wp-dragging
   border-block-start: 1px dashed var(--line);
 }
 .day-unplaced .lbl {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--faint);
 }
@@ -511,12 +511,12 @@ body.wp-dragging
   gap: 1px;
 }
 .tr-label {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--amber-deep);
 }
 .tr-title {
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--ink);
   overflow: hidden;
@@ -536,7 +536,7 @@ body.wp-dragging
 .tr-time {
   margin-block-start: 2px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--amber-deep);
   white-space: nowrap;
@@ -600,7 +600,7 @@ body.wp-dragging
    Rule 4 / ADR-0028 — amber is the clock's, and this is a constraint rather than a commitment. */
 .tr-bound {
   font-family: 'Assistant', sans-serif;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -686,7 +686,7 @@ body.wp-dragging
    row whose whole point is that the title wins. `nowrap` because `יצאנו` sharing a line with
    the undo is the shape, not two lines of it. */
 .transition-row .wp-settle.compact .wp-settle-tag {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   white-space: nowrap;
 }
 .tr-nav {
@@ -695,7 +695,7 @@ body.wp-dragging
   margin-inline-end: 10px;
   padding: 6px 12px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--amber-deep);
   background: rgba(233, 166, 60, 0.14);
@@ -723,13 +723,13 @@ body.wp-dragging
   color: var(--ink);
 }
 .lead .big .k {
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--muted);
 }
 .lead .anchor {
   text-align: end;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--amber-deep);
   font-weight: 700;
 }
@@ -738,7 +738,7 @@ body.wp-dragging
 }
 
 .tag-hard {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--amber-deep);
   background: rgba(233, 166, 60, 0.14);
@@ -749,7 +749,7 @@ body.wp-dragging
   gap: 3px;
 }
 .tag-soft {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -759,7 +759,7 @@ body.wp-dragging
 /* Derived-phase tags (ADR-0043): a passed-but-unmarked event reads as neutral
    history; a done one wears a positive --ok record (never amber). */
 .tag-phase {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   background: color-mix(in srgb, var(--ink) 5%, transparent);
@@ -789,13 +789,13 @@ body.wp-dragging
 }
 .ripple .rt {
   flex: 1;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--amber-ink);
 }
 .ripple button {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   border-radius: 8px;
   border: 0;
@@ -815,7 +815,7 @@ body.wp-dragging
    Structure + neutral ink only; no new semantic hue (amber stays time/now). */
 /* Nest: an envelope card with its contents indented beneath a dotted brace. */
 .nest-note {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -841,11 +841,11 @@ body.wp-dragging
   gap: 6px;
   padding: 0 2px 6px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
 }
 .cluster-head .brk {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   opacity: 0.6;
 }
 .cluster-head .win {
@@ -880,7 +880,7 @@ body.wp-dragging
   background: rgba(233, 166, 60, 0.12);
   color: var(--amber-deep);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
   padding: 2px 9px;
   border-radius: 999px;
@@ -905,7 +905,7 @@ body.wp-dragging
   border-radius: 12px;
   padding: 10px 12px;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   font-weight: 500;
 }
@@ -944,7 +944,7 @@ body.wp-dragging
   border: 1px dashed var(--plan);
   border-radius: 15px;
   color: var(--plan);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   text-align: center;
   padding: var(--space-3);
@@ -956,7 +956,7 @@ body.wp-dragging
 /* empty note */
 .empty-note {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-secondary);
   text-align: center;
   padding: 22px 20px 6px;
   line-height: 1.5;
@@ -1009,13 +1009,13 @@ body.wp-dragging
 }
 .acct-mail {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   margin-top: 4px;
   text-align: center;
 }
 .acct-provider {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-top: 8px;
   text-align: center;
@@ -1023,7 +1023,7 @@ body.wp-dragging
 .acct-signout {
   width: 100%;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--ink);
   background: var(--card);
@@ -1048,7 +1048,7 @@ body.wp-dragging
   margin-top: 16px;
   width: 100%;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   border-radius: 9px;
   padding: 10px 14px;
@@ -1064,13 +1064,13 @@ body.wp-dragging
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--muted);
 }
 .form-field input {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 500;
   color: var(--ink);
   background: var(--card);
@@ -1119,7 +1119,7 @@ body.wp-dragging
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--muted);
 }
 .ef-derived b {
@@ -1145,7 +1145,7 @@ body.wp-dragging
   background: color-mix(in srgb, var(--ink) 4%, transparent);
   color: var(--ink);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   text-align: start;
   cursor: pointer;
 }
@@ -1167,7 +1167,7 @@ body.wp-dragging
 .kind-toggle button {
   flex: 1;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   border: 1px solid var(--line);
   background: var(--card);
@@ -1202,7 +1202,7 @@ body.wp-dragging
   display: block;
   margin-top: 6px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--muted);
   background: none;
@@ -1246,7 +1246,7 @@ body.wp-dragging
   background: var(--card);
   padding: 11px 13px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
@@ -1263,7 +1263,7 @@ body.wp-dragging
   background: rgba(233, 166, 60, 0.05);
 }
 .tp-exact-lbl {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -1298,7 +1298,7 @@ body.wp-dragging
   font-variant-numeric: tabular-nums;
 }
 .tp-note {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--miss);
   padding: 7px 11px;
@@ -1331,7 +1331,7 @@ body.wp-dragging
   align-items: center;
   gap: 8px;
   padding: 6px 13px;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--amber-deep);
   background: color-mix(in srgb, var(--amber) 13%, var(--card));
@@ -1387,24 +1387,24 @@ body.wp-dragging
 /* the hint marker is an <Icon name="undo"> in the markup, not a ::after glyph —
    the body font has no ↩ and the substituted fallback sits low (design-language) */
 .tp-list button.tp-list-suggest .tp-suggest-ic {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
 }
 .tp-list-dur button {
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 .tp-list-dur button .tp-end {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 500;
   color: var(--muted);
 }
 /* conflict banner — reuses the amber "commitment" family (ADR-0011) */
 .form-conflict {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--amber-deep);
   background: rgba(233, 166, 60, 0.1);
@@ -1425,7 +1425,7 @@ body.wp-dragging
   color: var(--cta-text);
   border-radius: 13px;
   padding: 13px 16px;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 500;
   box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.5);
   display: flex;
@@ -1463,7 +1463,7 @@ body.wp-dragging
 .toast .undo {
   font: inherit;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   color: var(--cta-text);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1547,7 +1547,7 @@ body.wp-dragging
 }
 .prep-k {
   color: var(--on-plan-faint);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -1567,7 +1567,7 @@ body.wp-dragging
 /* mixed Hebrew/numeric line ("5–14 ביולי · 10 ימים") — body font, never mono */
 .prep-dates {
   color: var(--on-plan-dim);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   margin-top: 5px;
 }
@@ -1581,7 +1581,7 @@ body.wp-dragging
 .prep-ready-top {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--on-plan);
   margin-bottom: 6px;
@@ -1625,7 +1625,7 @@ body.wp-dragging
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--on-plan);
 }
@@ -1771,7 +1771,7 @@ body.wp-dragging
 }
 /* The eve's kicker carries the word the clock counts to, one size up. */
 .prep-k-eve {
-  font-size: 13px;
+  font-size: var(--text-secondary);
   letter-spacing: 0.12em;
 }
 
@@ -1815,7 +1815,7 @@ body.wp-dragging
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 10px;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 600;
   color: var(--on-plan);
   animation: prep-line-in var(--t-deliberate) var(--ease-standard) both;
@@ -2043,7 +2043,7 @@ body.wp-dragging
    `.index .past-toggle` uses, which is what makes the app's two collapse toggles one
    control rather than two that happen to be round. */
 .chk-toggle {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   letter-spacing: 0;
   color: var(--plan-deep);
@@ -2126,7 +2126,7 @@ body.wp-dragging
   padding: 22px 16px;
   text-align: center;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 600;
 }
 /* …and while a card is in flight, the empty day IS the drop target: a day with
@@ -2163,7 +2163,7 @@ body.wp-dragging
   gap: 6px;
   padding: 2px 4px 8px;
   color: var(--plan-deep);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
 }
 .bld-cluster-head .lead {
@@ -2177,7 +2177,7 @@ body.wp-dragging
 }
 .bld-resolve {
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--on-fill);
   background: var(--plan);
@@ -2196,7 +2196,7 @@ body.wp-dragging
    `ui/domain/day-slot-picker.css` (ADR-0161 §4). */
 .resolve-sub {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   margin: 0 2px 12px;
 }
 .resolve-mover {
@@ -2227,23 +2227,23 @@ body.wp-dragging
   flex: 1;
   min-width: 0;
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: var(--text-body);
 }
 .resolve-mover .tm {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 .resolve-mover .chev {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-secondary);
 }
 .resolve-mover.anchor {
   opacity: 0.6;
   cursor: default;
 }
 .resolve-mover .anchor-note {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--amber-deep);
   white-space: nowrap;
@@ -2252,7 +2252,7 @@ body.wp-dragging
   background: none;
   border: 0;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--plan-deep);
   padding: 0 2px 10px;
@@ -2271,7 +2271,7 @@ body.wp-dragging
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--plan-deep);
   background: rgba(110, 89, 214, 0.14);
@@ -2378,7 +2378,7 @@ body.wp-dragging
 }
 .bld-t {
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--text-body);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2420,7 +2420,7 @@ body.wp-dragging
   gap: 4px;
   flex-wrap: nowrap;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-top: 2px;
 }
@@ -2445,7 +2445,7 @@ body.wp-dragging
   margin-inline-start: 10px;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   display: flex;
   flex-direction: row;
@@ -2484,13 +2484,13 @@ body.wp-dragging
    collected both into `.hard-lock` (`ui/when-line.css`) rather than let the Index
    booking row copy it a third time. */
 .bld-dur {
-  font-size: 10px;
+  font-size: var(--text-micro);
 }
 /* **How far a carried leg goes** (ADR-0212), at the builder row's tighter density. Same standing
    as `.wp-event-dist` on the Trip card — `--muted`, no wrap — because it is the same fact, and
    the separator likewise belongs to the JOIN rather than to the distance. */
 .bld-dist {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -2504,7 +2504,7 @@ body.wp-dragging
    amber, mono, how far the clock jumps. Only shown when the shift is non-zero. */
 /* Surface tweak only — the builder row is tighter than a day card. */
 .bld-tzdelta {
-  font-size: 10px;
+  font-size: var(--text-micro);
   padding: 1px 6px;
 }
 /* **The row's time is a button** (ADR-0161 §7) — the same type, colour and column as the
@@ -2515,7 +2515,7 @@ body.wp-dragging
 button.bld-time {
   font: inherit;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   cursor: pointer;
   justify-content: center;
@@ -2556,7 +2556,7 @@ button.bld-time.empty {
   gap: 4px;
   color: var(--plan-deep);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   border-style: dashed;
 }
 /* The row below a position's name in the picker, when the position is worth naming by what
@@ -2576,7 +2576,7 @@ button.bld-time.empty {
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-body);
   cursor: pointer;
   display: grid;
   place-items: center;
@@ -2615,7 +2615,7 @@ button.bld-time.empty {
   place-items: center;
   cursor: pointer;
   position: relative;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   transition:
     box-shadow var(--t-quick),
@@ -2648,7 +2648,7 @@ button.bld-time.empty {
   border: 1.5px solid rgba(194, 88, 78, 0.4);
   color: var(--miss);
   background: transparent;
-  font-size: 12px;
+  font-size: var(--text-secondary);
 }
 .bld-settle.restore:focus-visible {
   background: rgba(194, 88, 78, 0.1);
@@ -2668,7 +2668,7 @@ button.bld-time.empty {
   text-decoration-color: rgba(194, 88, 78, 0.5);
 }
 .tag-skip {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--miss);
   background: rgba(194, 88, 78, 0.12);
@@ -2713,13 +2713,13 @@ button.bld-time.empty {
   flex: 0 0 100%;
   text-align: center;
   margin-top: 3px;
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--faint);
 }
 .gap-add {
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--plan-deep);
   background: var(--plan-tint);
@@ -2805,7 +2805,7 @@ body.wp-dragging .bld-seam::after {
   background: var(--plan-tint);
 }
 .bld-seam-lbl {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--plan-deep);
   white-space: nowrap;
@@ -2824,7 +2824,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 .addbtn {
   width: 100%;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--plan-deep);
   background: var(--card);
@@ -2869,7 +2869,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   flex: 1;
   min-width: 0;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   padding: 9px 11px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -2990,7 +2990,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   width: fit-content;
   margin: 0 auto;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--muted);
   background: none;
@@ -3013,7 +3013,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 .late-what,
 .late-anchor {
   margin: 0 2px 12px;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -3042,7 +3042,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   width: 100%;
   margin-top: 12px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--cta-text);
   background: var(--cta);
@@ -3083,7 +3083,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 /* Mode-neutral paper chrome; reuses .new-head / .back / .field / .wf-line /
    .invite-box / .confirm-* / .sheet-* from the shell. */
 .set-sub {
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   margin-top: 7px;
   padding-inline-start: 46px;
@@ -3097,7 +3097,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   overflow-y: auto;
 }
 .set-sec-title {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 0.06em;
@@ -3110,11 +3110,11 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   font-weight: 500;
   letter-spacing: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
 }
 .set-edit {
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
   letter-spacing: 0;
   color: var(--ink);
@@ -3166,19 +3166,19 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   min-width: 0;
 }
 .set-row .fl {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 0.04em;
 }
 .set-row .fv {
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 600;
   margin-top: 2px;
 }
 .set-row .fv.mono {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 13px;
+  font-size: var(--text-secondary);
 }
 /* One statement inside a `.set-card` explaining why there is no control. `TripSettings`'
    "you cannot change this" was its only call site; the notifications section's blocked
@@ -3193,7 +3193,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   padding: 10px 15px;
   background: color-mix(in srgb, var(--ink) 3%, transparent);
   border-top: 1px solid var(--line);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   line-height: 1.6;
   color: var(--muted);
 }
@@ -3225,7 +3225,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .set-dev-name {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3238,7 +3238,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   margin-top: 3px;
 }
 .set-dev-meta {
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--muted);
   font-weight: 500;
 }
@@ -3247,7 +3247,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    itself as Safari). Neutral chrome, because the colour budget has no member for "you are
    here" in a list. */
 .set-dev-here {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   border: 1px solid var(--line);
@@ -3279,17 +3279,17 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .set-member .mn {
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   flex: 1;
   min-width: 0;
 }
 .set-member .mr {
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--muted);
   font-weight: 500;
 }
 .role {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   border-radius: 7px;
   padding: 3px 8px;
@@ -3369,7 +3369,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   color: var(--plan-deep);
   border-radius: 13px;
   padding: 13px;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 700;
   cursor: pointer;
 }
@@ -3378,7 +3378,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   cursor: default;
 }
 .set-hint-block {
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin: 8px 4px 0;
   line-height: 1.5;
@@ -3393,7 +3393,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .set-fld > label {
   display: block;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   letter-spacing: 0.04em;
@@ -3411,7 +3411,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   border: 1px solid var(--soft-line);
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 600;
   color: var(--ink);
 }
@@ -3441,7 +3441,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   border: 1px solid var(--soft-line);
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 600;
   color: var(--ink);
   text-align: start;
@@ -3466,7 +3466,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   border: 0;
   border-radius: 11px;
   padding: 12px;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 700;
   cursor: pointer;
 }
@@ -3482,7 +3482,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   border: 1px solid var(--line);
   border-radius: 11px;
   padding: 12px 18px;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 700;
   cursor: pointer;
 }
@@ -3510,13 +3510,13 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .set-danger-row .fv {
   flex: 1;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   font-weight: 600;
   color: var(--miss);
 }
 .set-danger-btn {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--miss);
   background: rgba(194, 88, 78, 0.08);
@@ -3538,7 +3538,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .ms-who .mn {
   font-weight: 700;
-  font-size: 14.5px;
+  font-size: var(--text-body);
 }
 /* `.ms-act` deleted with ADR-0138 §1 — the third copy of the same action row.
    MemberSheet keeps its identity header (real content, and the origin of the
@@ -3551,7 +3551,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   border: 1px solid var(--line);
   background: none;
   border-radius: 12px;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
@@ -3646,7 +3646,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   border-bottom: 1px solid var(--line);
 }
 .icon-panel-head .lbl {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--ink);
 }
@@ -3664,7 +3664,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 .icon-cat {
   flex: 0 0 auto;
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   background: var(--screen);
@@ -3685,7 +3685,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   padding: 6px 10px 12px;
 }
 .icon-cat-label {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   margin: 10px 2px 6px;
@@ -3712,7 +3712,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   height: 34px;
   box-sizing: border-box;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   color: var(--ink);
   background: var(--card);
   border: 1px solid var(--line);
@@ -3725,7 +3725,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .icon-empty {
   padding: 10px 4px;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--muted);
 }
@@ -3773,7 +3773,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    scoped under .index so the generic row classes (.li/.right/.code/.main) can't
    collide with other screens. Read-only for now; edit affordances land later. */
 .index .badge-offline {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--muted);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -3799,12 +3799,12 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    row's data. */
 .index .code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--amber-deep);
 }
 .index .tag-type {
-  font-size: 9.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -3812,7 +3812,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   padding: 1.5px 6px;
 }
 .index .unlinked {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
 }
@@ -3847,7 +3847,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    exists: flex cannot style, protect or re-order half of a text node. */
 .index .bk-clock {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--ink);
   flex: 0 0 auto;
@@ -3859,7 +3859,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    half-says already. Two items state the priority instead of leaving it to source
    order, and a truncated `צ׳ק-אא…` still reads as check-OUT. */
 .index .bk-verb {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   overflow: hidden;
@@ -3868,7 +3868,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   min-width: 0;
 }
 .index .bk-day {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   flex: 0 0 auto;
@@ -3878,7 +3878,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 /* Family, weight and hue are `.when-dur`'s (`ui/when-line.css`); this row keeps only
    its own density and the flex behaviour its line needs. */
 .index .bk-dur {
-  font-size: 10px;
+  font-size: var(--text-micro);
   opacity: 0.85;
   flex: 0 0 auto;
 }
@@ -3941,7 +3941,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   margin-top: 8px;
 }
 .index .empty-card .es {
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   margin-top: 5px;
   line-height: 1.55;
@@ -4007,7 +4007,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    row's other end, not a second heading. */
 .index .idx-head-count {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -4094,7 +4094,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    with the Index's own accent (ADR-0100 §5) like the chip/search chrome —
    neutral ink in Trip mode, plan violet in Plan mode. */
 .index .past-toggle {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--idx-accent);
   background: var(--card);
@@ -4178,7 +4178,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   color: var(--faint);
 }
 .booking-sheet .bs-schedule {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--muted);
   margin-top: -4px;
@@ -4187,7 +4187,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
 }
@@ -4195,7 +4195,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 .booking-sheet .bs-field textarea {
   font: inherit;
   font-weight: 500;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   color: var(--ink);
   background: var(--card);
   border: 1px solid var(--soft-line);
@@ -4237,7 +4237,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   margin-block-end: var(--space-2);
 }
 .booking-sheet .bs-leg-head .route {
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--ink);
 }
@@ -4293,7 +4293,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   padding: 10px 11px;
 }
 .booking-sheet .bs-wifi-head {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--ink);
 }
@@ -4304,7 +4304,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 .booking-sheet .bs-delete {
   font: inherit;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--miss);
   background: transparent;
   border: none;
@@ -4314,7 +4314,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 
 /* delete/unlink prompt — the choices ride inside the generic ConfirmDialog. */
 .bs-hard-note {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--amber-deep);
   margin: 2px 0 6px;
@@ -4339,14 +4339,14 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .bs-choice-t {
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   color: var(--ink);
 }
 .bs-choice.danger .bs-choice-t {
   color: var(--miss);
 }
 .bs-choice-s {
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-top: 2px;
 }
@@ -4365,7 +4365,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   margin-top: 14px;
   font: inherit;
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--ink);
   background: var(--card);
   border: 1.5px solid var(--soft-line);
@@ -4382,7 +4382,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   min-width: 0;
   font: inherit;
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--text-body);
   color: var(--ink);
   background: var(--card);
   border: 1px solid var(--soft-line);
@@ -4398,13 +4398,13 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-top: -4px;
 }
 .booking-sheet .bs-revert {
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   background: transparent;
@@ -4437,7 +4437,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 .booking-sheet .bs-type-change {
   margin-inline-start: auto;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   background: transparent;
@@ -4450,13 +4450,13 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    line — "זמן מקומי בכל עיר · ביעד שעה אחורה" — so it reads cleanly RTL with no
    Latin city names to jumble the bidi. */
 .booking-sheet .bs-zone-note {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--muted);
   margin-top: 6px;
 }
 .booking-sheet .bs-error {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--miss);
 }
@@ -4480,7 +4480,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   align-items: center;
   gap: 5px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--plan-deep);
   background: var(--card);
@@ -4521,7 +4521,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .bk-loc-link {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--teal);
   background: var(--card);
@@ -4555,7 +4555,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   color: var(--ink);
 }
 .bk-type {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin-top: 3px;
 }
@@ -4568,7 +4568,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   gap: 14px;
   padding: 10px 2px;
   border-top: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
 }
 .bk-fact-k {
   color: var(--muted);
@@ -4636,7 +4636,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   margin-top: 4px;
 }
 .index .doc-group .gt {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   padding: 6px 2px 7px;
@@ -4644,11 +4644,11 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 /* Document row trailing slot (ADR-0052): the size and the encrypted-lock glyph
    ride the shared row's `right` slot alongside the SyncBadge (U-04). */
 .index .size {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 .index .doc-lock {
-  font-size: 13px;
+  font-size: var(--text-secondary);
   color: var(--muted);
 }
 .index .empty-card.doc {
@@ -4656,7 +4656,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   border-color: var(--soft-line);
 }
 .index .doc-status {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   padding: 8px 2px;
   display: inline-flex;
@@ -4705,7 +4705,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   color: var(--ink);
 }
 .du-head-sub {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 500;
   color: var(--muted);
 }
@@ -4827,7 +4827,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .doc-viewer-title {
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--text-body);
   color: var(--ink);
   min-width: 0;
   overflow: hidden;
@@ -4844,7 +4844,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    mirror-image bug, which its lint guard cannot see (ADR-0167 §8.2). */
 .doc-viewer-caption {
   padding: 0 4px 8px;
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 /* ── The frame holds still, and its size is decided by the document TYPE ─────────
@@ -5004,7 +5004,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   animation: dv-scrim-out var(--t-base) var(--ease-exit) both;
 }
 .doc-viewer-msg {
-  font-size: 13px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   padding: 0 20px;
   text-align: center;
@@ -5013,7 +5013,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--muted);
   padding: 40px 20px;
@@ -5120,7 +5120,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 .doc-viewer-actions .dv-download {
   font: inherit;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   border-radius: 12px;
   padding: 11px 16px;
   cursor: pointer;
@@ -5153,14 +5153,14 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   margin-bottom: 11px;
 }
 .stay-strip .ss-ic {
-  font-size: 14px;
+  font-size: var(--text-body);
   flex: 0 0 auto;
   opacity: 0.9;
 }
 .stay-strip .ss-txt {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -5177,7 +5177,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 .stay-strip .ss-x {
   flex: 0 0 auto;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   line-height: 1;
   color: var(--muted);
   background: none;
@@ -5210,7 +5210,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   margin: 8px 2px 6px;
@@ -5254,12 +5254,12 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   border-bottom: 1px solid var(--line);
 }
 .id-hero-cap {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 .id-change {
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--ink);
   background: var(--screen);
@@ -5279,14 +5279,14 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   border-top: 1px solid var(--line);
 }
 .id-row .lab {
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   font-weight: 600;
   min-width: 58px;
 }
 .id-row .val {
   flex: 1;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 600;
 }
 .id-row .val.dim {
@@ -5297,7 +5297,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   flex: 1;
   min-width: 0;
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--text-body);
   font-weight: 600;
   color: var(--ink);
   background: var(--screen);
@@ -5314,7 +5314,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   align-items: center;
   gap: 8px;
   padding: 11px 14px;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   font-weight: 600;
   border-top: 1px solid var(--line);
@@ -5375,7 +5375,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
    a generic act and neither time (amber) nor place (teal). */
 .pk-primary {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--cta-text);
   background: var(--cta);
@@ -5392,7 +5392,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .pk-link {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--muted);
   background: none;
@@ -5407,7 +5407,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   color: var(--miss);
 }
 .pk-hue-label {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
   padding: 13px 16px 0;
@@ -5488,7 +5488,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
 }
 .roster-count {
   font-family: var(--font-body);
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   color: var(--muted);
   font-weight: 700;
 }
@@ -5519,14 +5519,14 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   align-items: baseline;
   gap: 10px;
   padding: 9px 4px;
-  font-size: 13.5px;
+  font-size: var(--text-body);
 }
 .ms-fact + .ms-fact {
   border-top: 1px solid var(--line);
 }
 .ms-fact .k {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   min-width: 66px;
 }
@@ -5745,7 +5745,7 @@ body.wp-dragging .bld-seam.drop-over .bld-seam-lbl {
   min-width: 0;
 }
 .share-preview-copy strong {
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 .share-preview-copy span {
   color: var(--muted);

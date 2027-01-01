@@ -13,7 +13,7 @@
   align-items: center;
   gap: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   flex: 0 0 auto;
@@ -162,7 +162,7 @@
   align-items: center;
   gap: var(--space-2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   text-align: start;
   color: var(--ink);
   background: none;
@@ -173,7 +173,7 @@
 }
 .doc-chip-g {
   flex: 0 0 auto;
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 .doc-chip-n {
   flex: 1;
@@ -200,7 +200,7 @@
 }
 .docr-sec-h .t {
   font-family: var(--font-head);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   display: inline-flex;
   align-items: center;
@@ -213,7 +213,7 @@
 /* A place shows a document it cannot originate (ADR-0173 §4), so it says where the document
    came from — the same quiet line ADR-0172 §9's amendment adopted for an inherited note. */
 .docr-from {
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--faint);
   padding-inline-start: var(--space-2);
 }
@@ -232,7 +232,7 @@
   gap: 4px;
   min-height: 40px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   color: var(--cta);
   background: var(--card);
   border: 1px dashed var(--line);
@@ -259,7 +259,7 @@
   min-height: 44px;
   padding: var(--space-2);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   text-align: start;
   color: var(--ink);
   background: none;
@@ -290,6 +290,6 @@
 }
 .doc-pick-empty {
   margin: 0 0 var(--space-3);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--muted);
 }

@@ -25,7 +25,7 @@
 
 .slotpick-sub {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   margin: 0 2px 12px;
 }
 
@@ -60,7 +60,7 @@
 
 .slotpick-opt .ttl {
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   min-width: 0;
 }
 /* The free time at this position, under its name. A second line rather than beside it: the
@@ -68,7 +68,7 @@
 .slotpick-opt .ttl .free {
   display: block;
   font-weight: 600;
-  font-size: 11px;
+  font-size: var(--text-caption);
   color: var(--muted);
 }
 /* The clock the position resolves to — read, never picked. Mono and plan-violet, the same
@@ -76,7 +76,7 @@
 .slotpick-opt .tm {
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   color: var(--slotpick-accent-deep);
   flex: none;
 }
@@ -96,5 +96,5 @@
   border-style: dashed;
   color: var(--muted);
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
 }
