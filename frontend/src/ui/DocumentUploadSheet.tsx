@@ -7,7 +7,14 @@
 // the type row `DocumentTypePills` (ADR-0086); the header icon tracks the type, and
 // shows `other`'s until one is chosen — the form opens on nothing.
 import { useId, useState } from 'react';
-import { DOCUMENT_TYPE, MAX_DOCUMENT_SIZE_BYTES, type DocumentType } from '@waypoint/shared';
+import {
+  DOCUMENT_TYPE,
+  MAX_DOCUMENT_SIZE_BYTES,
+  type Booking,
+  type DocumentDraft,
+  type DocumentType,
+  type TripEvent,
+} from '@waypoint/shared';
 import { Sheet } from './Sheet';
 import { DocumentTypePills } from './DocumentTypePills';
 import { Field } from './primitives/Field';
@@ -19,7 +26,8 @@ import { useTrip } from '../state/trip-state';
 import { generateId } from '../lib/id';
 import { queueDocumentUpload, withChangeGroup } from '../lib/outbox';
 import { useToast } from './Toast';
-import { DOCUMENT_TYPE_ICON, CONTROL_ICON } from '../constants';
+import { Icon } from './Icon';
+import { BOOKING_TYPE_ICON, DOCUMENT_TYPE_ICON, CONTROL_ICON } from '../constants';
 import { t } from '../i18n/he';
 
 const MAX_MB = Math.round(MAX_DOCUMENT_SIZE_BYTES / (1024 * 1024));
@@ -34,12 +42,29 @@ function validateFile(f: File): string | null {
   return null;
 }
 
+/** The booking or plan a draft names. Nothing when it is gone, or was never in this trip. */
+function draftHost(
+  { bookingId, eventId }: DocumentDraft,
+  bookings: readonly Booking[],
+  events: readonly TripEvent[],
+) {
+  const booking = bookingId && bookings.find(({ id }) => id === bookingId);
+  if (booking) {
+    return { where: { bookingId }, title: booking.title, icon: BOOKING_TYPE_ICON[booking.type] };
+  }
+  const event = eventId && events.find(({ id }) => id === eventId);
+  return event ? { where: { eventId }, title: event.title, icon: event.icon } : undefined;
+}
+
 export function DocumentUploadSheet({
   tripId,
+  draft,
   onClose,
   onUploaded,
 }: {
   tripId: string;
+  /** What an assistant already filled in (ADR-0245). Every part of it can be changed here. */
+  draft?: DocumentDraft;
   onClose: () => void;
   /** **The id this sheet just minted**, for a caller that has to do something with the
    *  document it does not yet have (ADR-0173 §5's upload entrance). The upload is
@@ -51,15 +76,17 @@ export function DocumentUploadSheet({
   const toast = useToast();
   const nameId = useId();
   const noteId = useId();
-  const { noteVerbs } = useTrip();
+  const { noteVerbs, attachmentVerbs, bookings, events } = useTrip();
   const [file, setFile] = useState<File | null>(null);
   // **Nothing is selected until it is chosen** (owner, 2026-08-13). The form used to open
   // on `passport`, which most uploads are not, so the quick path filed them as one.
   // `ChoiceGrid` has taken an optional value since ADR-0109 §11. Unanswered is not a
   // refusal: an upload with no type picked is `other`, the value that already means this.
-  const [type, setType] = useState<DocumentType>();
+  const [type, setType] = useState<DocumentType | undefined>(draft?.type);
   const headType = type ?? DOCUMENT_TYPE.OTHER;
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(draft?.title ?? '');
+  const [attaching, setAttaching] = useState(true);
+  const host = attaching && draft ? draftHost(draft, bookings, events) : undefined;
   const composer = useNoteComposer({ standalone: true });
   // One refusal shape for the whole app (ADR-0150): the file field is marked,
   // nudged and scrolled to, rather than quietly captioned.
@@ -98,6 +125,9 @@ export function DocumentUploadSheet({
         { id, type: headType, title: title.trim() || t.docs.type[headType] },
         file,
       );
+      if (host) {
+        await attachmentVerbs.attachDocument({ documentId: id, ...host.where }, { queue: true });
+      }
       for (const body of composer.pending()) {
         // `queue` because the upload above is queued, not sent: see `NoteVerbs.createNote`.
         await noteVerbs.createNote({ body, documentId: id }, { queue: true });
@@ -140,6 +170,27 @@ export function DocumentUploadSheet({
             placeholder={t.docs.upload.titlePlaceholder}
           />
         </Field>
+
+        {host && (
+          <Field label={t.docs.upload.attachLabel}>
+            <div className="file-preview">
+              <span aria-hidden="true">{host.icon}</span>
+              <span className="file-preview-main">
+                <span className="file-preview-name" dir="auto">
+                  {host.title}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="file-preview-clear"
+                onClick={() => setAttaching(false)}
+                aria-label={t.docs.upload.dontAttach}
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+          </Field>
+        )}
 
         <Field label={t.docs.upload.fileLabel} {...errors.field('file')}>
           <FilePicker

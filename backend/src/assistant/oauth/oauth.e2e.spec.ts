@@ -325,6 +325,8 @@ describe('connecting', () => {
       allTrips: false,
       tripIds: [TRIP],
       secretsAllowed: true,
+      // This answer came from a page that did not mention them.
+      documentNamesAllowed: false,
     });
     expect(row.lastUsedAt).not.toBeNull();
     expect(await connections()).toContainEqual(expect.objectContaining({ id: row.id }));

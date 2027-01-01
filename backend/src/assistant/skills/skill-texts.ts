@@ -107,7 +107,7 @@ An empty day is not a problem. Mention it once at most.
 ## 3. Know what you cannot see
 
 - Anything under \`hiddenFromAssistants\` is there and only hidden from you. Never report it as missing.
-- You cannot see documents, so do not say that passports, visas or tickets are in order. Remind the person to look at them in Travelive.
+- You cannot see inside documents, and passports, visas, licences and health papers are not even listed for you. So do not say that any of them are in order or missing. Remind the person to look at them in Travelive.
 - A gap may be on purpose, such as a night with family. Ask about it instead of calling it a mistake.
 
 ## 4. Report

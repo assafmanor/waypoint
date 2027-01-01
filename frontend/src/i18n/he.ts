@@ -1638,6 +1638,8 @@ export const t = {
       fileRequired: 'צריך לבחור קובץ',
       titleLabel: 'שם',
       titlePlaceholder: 'שם לזיהוי המסמך',
+      attachLabel: 'מצורף אל',
+      dontAttach: 'לא לצרף',
       save: 'העלאה',
       saving: 'מעלה…',
       queued: 'ממתין להעלאה',

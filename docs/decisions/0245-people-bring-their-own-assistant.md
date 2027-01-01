@@ -14,7 +14,7 @@ Travelive serves one remote MCP endpoint from the existing backend, in front of 
 - **Connecting is one pasted address.** Then Google sign-in and a permission page: read my trips, add and edit plans, request booking changes, optionally limited to chosen trips. Travelive becomes a small OAuth authorization server, with Google still proving identity. Assistant tokens and app tokens never work in each other's place. Settings lists connections and revokes them.
 - **Soft plans apply at once, unless there are many** ([below](#a-large-edit-waits-too)). **Hard events, bookings (including new ones) and every deletion wait for approval.** The server holds the pending change and writes the old and new values from its own data. An assistant saying "the user agreed" never counts.
 - **Approval happens inside the assistant where it supports MCP elicitation, otherwise on a Travelive page opened from a link** (owner's call). The link works only for the signed-in person who asked, for 24 hours. Either way, approval is refused if the booking changed meanwhile.
-- **Reads name their fields.** Confirmation codes and WiFi are hidden unless the person turns them on for the connection and a trip admin allows it for the trip. Documents, emails, invite links and share links are never sent. Free text passes through `redactForAssistant` (`packages/shared/src/assistant-redaction.ts`), not the sharing filter, which deletes ISO dates and every link and misses codes without a separator. Pass it the trip's own codes and WiFi passwords, so one repeated in a title goes whatever its shape.
+- **Reads name their fields.** Confirmation codes and WiFi are hidden unless the person turns them on for the connection and a trip admin allows it for the trip. A document's file, emails, invite links and share links are never sent. Documents are [found by name only](#documents-2027-01-01), and only some kinds. Free text passes through `redactForAssistant` (`packages/shared/src/assistant-redaction.ts`), not the sharing filter, which deletes ISO dates and every link and misses codes without a separator. Pass it the trip's own codes and WiFi passwords, so one repeated in a title goes whatever its shape.
 - **A trip admin can turn assistants off for a trip**, because connecting shares the whole group's plan with one member's AI provider.
 - **The group sees it.** Changes are labelled as made by the person through their assistant, on the item and in a recent-changes list, and one request is undone as a whole on the server.
 - **Limits are per person, not per IP**, because hosted assistants share addresses. Assistants get no tool to send messages, fetch URLs, invite people, create share links or delete a trip.
@@ -153,6 +153,20 @@ Added 2026-12-31, after Muse changed much of the owner's trip in under a minute 
 - **An airport does not decide how close the map looks**, or the day of the flight home would show half a continent. Places outside the picture are named under it.
 - **A code is not on the bookings card even when the person and an admin allowed the assistant to read codes.** That consent is about answers, and a card stays in the chat's history as a picture of the whole list.
 - **`get_trip` and `list_bookings` stay without cards**, for the reason `get_day` does.
+
+### Documents (2027-01-01)
+
+`backend/src/assistant/documents/`. The owner asked to view and add documents through an assistant, and chose this over letting it read files: it finds a document or prepares a new one, and **the file itself is opened and chosen in Travelive**.
+
+- **Only tickets, reservations and insurance have names here.** Passports, visas, licences and health papers stay unknown, and so does `other`, because an upload with no kind chosen becomes `other` and may well be a passport. The same note goes with every answer, so it never tells whether the trip has one.
+- **A connection made under the old promise stays under it.** The permission page used to say that an assistant never sees documents, so `AssistantConnection.documentNamesAllowed` is false for those and turns true only when the person connects again. An old page still in a phone's cache does not send the field, which also means false.
+- **`add_document` saves nothing.** It answers with a link to the upload form, filled in with the kind, the name and what it belongs to. It asks for the `plans` permission all the same, because that is what it will need once it saves, and nobody's permission should then change meaning.
+- **Made for files that come from the chat later**, which the owner asked for. `DocumentDraft` (`packages/shared`) is everything about a new document except its file. `draftFor` checks it against the trip, and `askForFile` is the only part that knows the file is chosen in Travelive. A new way in takes the same draft and calls `DocumentsService.create`. Known ways, from documentation on 2027-01-01, not tried:
+  - ChatGPT hands a tool a temporary download address (`_meta["openai/fileParams"]`). Fetch only from its own file hosts, or the server can be sent to read any address.
+  - Claude sends a chat's file through the MCP files extension (`io.modelcontextprotocol/files`), today only to connectors in Anthropic's directory, where we chose not to be.
+  - A card in the chat that takes the file itself.
+
+  Each of these passes the file through the assistant's company, so it needs its own words on the permission page, and `add_document` stops being `readOnly`.
 
 ### Skills (2026-12-31)
 

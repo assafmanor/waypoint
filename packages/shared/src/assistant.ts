@@ -50,6 +50,9 @@ export const grantAssistantSchema = z.object({
   allTrips: z.boolean(),
   tripIds: z.array(idSchema),
   secretsAllowed: z.boolean(),
+  /** Sent by a page that told the person the assistant sees document names. An older copy of the
+   *  page promised it never would, and leaves this out. */
+  documentNamesAllowed: z.boolean().default(false),
 });
 export type GrantAssistantInput = z.infer<typeof grantAssistantSchema>;
 

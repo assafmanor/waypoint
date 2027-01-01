@@ -294,3 +294,23 @@ describe('DocumentsSection — a finished trip', () => {
     expect(document.querySelector('.empty-card .ea')).toBeNull();
   });
 });
+
+describe('DocumentsSection — a document an assistant prepared (ADR-0245)', () => {
+  afterEach(() => {
+    cleanup();
+    tripWindow = {};
+  });
+  const arrive = () =>
+    render(wrapNav(<DocumentsSection initialDraft={{ title: 'שובר המלון' }} />, { mode: true }));
+
+  it('opens the upload form on it', () => {
+    arrive();
+    expect(screen.getByDisplayValue('שובר המלון')).toBeTruthy();
+  });
+
+  it('opens nothing on a finished trip, which takes no documents', () => {
+    tripWindow = { startDate: '2020-01-01', endDate: '2020-01-05' };
+    arrive();
+    expect(screen.queryByDisplayValue('שובר המלון')).toBeNull();
+  });
+});

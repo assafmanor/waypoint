@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ApprovalsModule } from './approvals/approvals.module';
 import { BookingToolsService } from './approvals/booking-tools.service';
 import type { AssistantToolSource } from './assistant-tool';
+import { DocumentToolsService } from './documents/document-tools.service';
 import { McpController } from './mcp.controller';
 import { ASSISTANT_TOOL_SOURCES, McpService } from './mcp.service';
 import {
@@ -33,11 +34,13 @@ import { UndoToolService } from './write/undo-tool.service';
     AssistantConnectionsService,
     McpService,
     AssistantReadTools,
+    DocumentToolsService,
     {
       provide: ASSISTANT_TOOL_SOURCES,
       useFactory: (...sources: AssistantToolSource[]) => sources,
       inject: [
         AssistantReadTools,
+        DocumentToolsService,
         PlanToolsService,
         ListToolsService,
         TripToolsService,
