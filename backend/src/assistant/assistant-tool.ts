@@ -29,7 +29,7 @@ export interface AssistantTool<Input extends z.ZodObject = z.ZodObject> {
   input: Input;
   /** Drawn around the answer where the assistant's app can. The answer has to do without it. */
   card?: AssistantCard;
-  /** Returns plain JSON. All of it reaches the assistant. */
+  /** Returns plain JSON. All of it reaches the assistant, except what is under `CARD_DATA`. */
   run(caller: AssistantCaller, input: z.output<Input>): Promise<Record<string, unknown>>;
 }
 
@@ -44,6 +44,11 @@ export interface AssistantCard {
   /** Told to the assistant when its app has said it draws cards. */
   seen: string;
 }
+
+/** In a tool's answer, what only its card needs, such as the lines of a map. It goes out beside
+ *  the answer (`_meta`), which assistants' apps hand to the card and not to the assistant. Still
+ *  no place for a secret: that is the app's promise, not ours. */
+export const CARD_DATA = Symbol('for the card');
 
 /** In a tool's answer, the request that waits for the person's yes. The `/mcp` handler asks
  *  them in the assistant's own box where it can. Otherwise the answer goes out as it is, with

@@ -9,7 +9,10 @@ import { ASK_FIRST } from './write/inputs';
 import { ASSISTANT_ACCESS, ASSISTANT_LIMIT_PER_MIN, DEV_AUTH } from '../common/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssistantAuthGuard } from './assistant-auth.guard';
+import { BOOKINGS_CARD } from './cards/bookings-card';
 import { DAY_CARD } from './cards/day-card';
+import { MAP_CARD } from './cards/map-card';
+import { TRIP_CARD } from './cards/trip-card';
 import { ASSISTANT_SKILLS } from './skills/skills';
 
 // Boots the real app: the claim is about the global guards as much as about this route.
@@ -90,8 +93,11 @@ describe('/mcp', () => {
         'get_trip',
         'get_day',
         'show_day',
+        'show_trip',
         'search_trip',
         'list_bookings',
+        'show_bookings',
+        'show_map',
         'recent_changes',
       ]);
       for (const tool of tools) expect(tool.annotations.readOnlyHint).toBe(true);
@@ -164,26 +170,41 @@ describe('/mcp', () => {
       return JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text);
     };
 
-    describe('the day card', () => {
+    describe('the cards', () => {
       const params = { name: 'show_day', arguments: { trip: 'trip-japan-26' } };
 
-      it('is named by its tool alone, and served whole', async () => {
+      it('are named by their own tools alone, and served whole', async () => {
         vi.stubEnv(ASSISTANT_ACCESS, 'read');
         connect('u-assaf');
         const { tools } = await rpc('tools/list');
         const drawn = tools.filter((tool: { _meta?: object }) => tool._meta);
-        expect(drawn.map((tool: { name: string }) => tool.name)).toEqual(['show_day']);
-        const { resourceUri, visibility } = drawn[0]._meta.ui;
-        expect(visibility).toEqual(['model']);
-        const { contents } = await rpc('resources/read', { uri: resourceUri });
-        expect(contents).toEqual([
-          {
-            uri: resourceUri,
-            mimeType: 'text/html;profile=mcp-app',
-            text: DAY_CARD.html,
-            _meta: { ui: { prefersBorder: false } },
-          },
-        ]);
+        const cards = {
+          show_day: DAY_CARD,
+          show_trip: TRIP_CARD,
+          show_bookings: BOOKINGS_CARD,
+          show_map: MAP_CARD,
+        };
+        expect(drawn.map((tool: { name: string }) => tool.name)).toEqual(Object.keys(cards));
+        for (const { name, _meta } of drawn) {
+          const { uri, html } = cards[name as keyof typeof cards];
+          expect(_meta.ui).toEqual({ resourceUri: uri, visibility: ['model'] });
+          expect((await rpc('resources/read', { uri })).contents).toEqual([
+            {
+              uri,
+              mimeType: 'text/html;profile=mcp-app',
+              text: html,
+              _meta: { ui: { prefersBorder: false } },
+            },
+          ]);
+        }
+      });
+
+      it('hands a map’s picture to the card beside the answer, not in it', async () => {
+        vi.stubEnv(ASSISTANT_ACCESS, 'read');
+        connect('u-assaf');
+        const { content, _meta } = await rpc('tools/call', { ...params, name: 'show_map' });
+        expect(_meta['travelive.app/card'].pins.length).toBeGreaterThan(0);
+        expect(content[0].text).not.toContain('"pins"');
       });
 
       it('leaves the whole day in the answer, and says it was seen only where it was', async () => {

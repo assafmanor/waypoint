@@ -10,7 +10,7 @@ import {
 } from '@waypoint/shared';
 import { z } from 'zod';
 import { tripToday } from '../../common/trip-day.util';
-import { eventUrl } from '../../notifications/notify-copy';
+import { bookingsUrl, eventUrl, mapUrl, tripUrl } from '../../notifications/notify-copy';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   defineTool,
@@ -19,9 +19,13 @@ import {
   type AssistantToolSource,
 } from '../assistant-tool';
 import { assistantTrips, chooseTrip, tripQuestion, type AssistantTrip } from '../trip-choice';
+import { BOOKINGS_CARD } from '../cards/bookings-card';
 import { DAY_CARD } from '../cards/day-card';
+import { MAP_CARD } from '../cards/map-card';
+import { TRIP_CARD } from '../cards/trip-card';
 import { appUrl } from '../oauth/oauth-metadata';
 import { cleanerForTrips } from './clean-text';
+import { mapAnswer } from './map-answer';
 import { recentChanges } from './recent-changes';
 import { TripView } from './trip-view';
 
@@ -39,13 +43,15 @@ const trip = z
     'The trip’s id, name or destination. Leave it out unless the person said which trip: the current or only upcoming one is used.',
   );
 const NO_CHANGES = 'Reads only.';
-const oneDay = z.object({
+const day = z
+  .union([z.enum(['today', 'tomorrow']), z.iso.date()])
+  .describe('YYYY-MM-DD, or "today" or "tomorrow", which are read in the trip’s own timezone.');
+const oneDay = z.object({ trip, date: day.default('today') });
+const bookingsAsked = z.object({
   trip,
-  date: z
-    .union([z.enum(['today', 'tomorrow']), z.iso.date()])
-    .default('today')
-    .describe('YYYY-MM-DD, or "today" or "tomorrow", which are read in the trip’s own timezone.'),
+  type: z.enum(Object.values(BOOKING_TYPE) as [BookingType, ...BookingType[]]).optional(),
 });
+const SHOWN = 'Call it once. In an app without cards, write the answer out yourself.';
 
 /** Every read an assistant has (ADR-0245). Each answer names its trip. */
 @Injectable()
@@ -65,7 +71,7 @@ export class AssistantReadTools implements AssistantToolSource {
       defineTool({
         name: 'get_trip',
         title: 'Trip overview',
-        description: `One trip at a glance: every day with its plans, bookings that have no date, ideas not scheduled yet, open tasks, general notes and who is going. Start here for questions about the whole trip or about free days. Use get_day for addresses and notes. ${NO_CHANGES}`,
+        description: `One trip at a glance: every day with its plans, bookings that have no date, ideas not scheduled yet, open tasks, general notes and who is going. Start here for questions about the whole trip or about free days. Use get_day for addresses and notes. When the person wants to see the trip, use show_trip. ${NO_CHANGES}`,
         permission: 'read',
         input: z.object({ trip }),
         run: (caller, input) => this.about(caller, input.trip, (view) => this.overview(view)),
@@ -84,7 +90,7 @@ export class AssistantReadTools implements AssistantToolSource {
       defineTool({
         name: 'show_day',
         title: 'Show a day',
-        description: `Shows the person one day’s plan as a card in the chat, and gives you the same facts as get_day. Use it when they ask what is planned for a day, such as "what are we doing tomorrow?". Call it once for that day. In an app without cards, write the plan out yourself. ${NO_CHANGES}`,
+        description: `Shows the person one day’s plan as a card in the chat, and gives you the same facts as get_day. Use it when they ask what is planned for a day, such as "what are we doing tomorrow?". ${SHOWN} ${NO_CHANGES}`,
         permission: 'read',
         input: oneDay,
         card: DAY_CARD,
@@ -93,6 +99,19 @@ export class AssistantReadTools implements AssistantToolSource {
             const day = this.day(view, input.date);
             return { ...day, openInTravelive: appUrl(eventUrl(view.trip.id, day.date)) };
           }),
+      }),
+      defineTool({
+        name: 'show_trip',
+        title: 'Show the trip',
+        description: `Shows the person the whole trip day by day as a card in the chat, and gives you the same facts as get_trip. Use it when they ask to see the trip or its schedule, such as "what does our trip look like?". ${SHOWN} ${NO_CHANGES}`,
+        permission: 'read',
+        input: z.object({ trip }),
+        card: TRIP_CARD,
+        run: (caller, input) =>
+          this.about(caller, input.trip, (view) => ({
+            ...this.overview(view),
+            openInTravelive: appUrl(tripUrl(view.trip.id)),
+          })),
       }),
       defineTool({
         name: 'search_trip',
@@ -106,18 +125,40 @@ export class AssistantReadTools implements AssistantToolSource {
       defineTool({
         name: 'list_bookings',
         title: 'List bookings',
-        description: `Flights, hotels and other bookings, with times and places. Confirmation codes, WiFi and room numbers are listed under hiddenFromAssistants unless the person and a trip admin both allowed them. The person can still see those in Travelive. ${NO_CHANGES}`,
+        description: `Flights, hotels and other bookings, with times and places. Confirmation codes, WiFi and room numbers are listed under hiddenFromAssistants unless the person and a trip admin both allowed them. The person can still see those in Travelive. When they want to see their bookings, use show_bookings. ${NO_CHANGES}`,
         permission: 'read',
-        input: z.object({
-          trip,
-          type: z.enum(Object.values(BOOKING_TYPE) as [BookingType, ...BookingType[]]).optional(),
-        }),
+        input: bookingsAsked,
+        run: (caller, input) =>
+          this.about(caller, input.trip, (view) => this.bookings(view, input.type)),
+      }),
+      defineTool({
+        name: 'show_bookings',
+        title: 'Show bookings',
+        description: `Shows the person their flights, hotels and other bookings as a card in the chat, and gives you the same facts as list_bookings. Use it when they ask what is booked, such as "what flights do we have?". ${SHOWN} ${NO_CHANGES}`,
+        permission: 'read',
+        input: bookingsAsked,
+        card: BOOKINGS_CARD,
         run: (caller, input) =>
           this.about(caller, input.trip, (view) => ({
-            bookings: view.bookings
-              .filter((booking) => !input.type || booking.type === input.type)
-              .map((booking) => view.booking(booking)),
+            ...this.bookings(view, input.type),
+            openInTravelive: appUrl(bookingsUrl(view.trip.id)),
           })),
+      }),
+      defineTool({
+        name: 'show_map',
+        title: 'Show places on a map',
+        description: `Shows the person where things are, as a map card in the chat: one day’s places in order, or every place of the trip by day when no date is given. Use it when they ask to see a day or the trip on a map, or where things are. You get the same places with their addresses. ${SHOWN} ${NO_CHANGES}`,
+        permission: 'read',
+        input: z.object({ trip, date: day.optional() }),
+        card: MAP_CARD,
+        run: (caller, input) =>
+          this.about(caller, input.trip, async (view) => {
+            const date = input.date && dateIn(view, input.date);
+            return {
+              ...(await mapAnswer(view, date)),
+              openInTravelive: appUrl(mapUrl(view.trip.id, date)),
+            };
+          }),
       }),
       defineTool({
         name: 'recent_changes',
@@ -164,11 +205,11 @@ export class AssistantReadTools implements AssistantToolSource {
   private about(
     caller: AssistantCaller,
     named: string | undefined,
-    answer: (view: TripView) => Json,
+    answer: (view: TripView) => Json | Promise<Json>,
   ): Promise<Json> {
     return this.withTrip(caller, named, async (chosen) => {
       const view = await TripView.load(this.prisma, caller, chosen);
-      return { trip: view.header(), ...answer(view) };
+      return { trip: view.header(), ...(await answer(view)) };
     });
   }
 
@@ -226,12 +267,19 @@ export class AssistantReadTools implements AssistantToolSource {
     };
   }
 
+  private bookings(view: TripView, type?: BookingType): Json {
+    return {
+      bookings: view.bookings
+        .filter((booking) => !type || booking.type === type)
+        .map((booking) => view.booking(booking)),
+    };
+  }
+
   private day(view: TripView, asked: string): Json & { date: string } {
-    const today = tripToday(view.trip.timezone, new Date());
-    const date = asked === 'today' ? today : asked === 'tomorrow' ? addDays(today, 1) : asked;
+    const date = dateIn(view, asked);
     return {
       date,
-      today,
+      today: dateIn(view, 'today'),
       insideTrip: view.trip.startDate <= date && date <= view.trip.endDate,
       plans: eventsOnDate(view.events, date).map((event) => view.event(event)),
       ideasForThisDay: view.ideas.filter((i) => i.targetDate === date).map((i) => view.idea(i)),
@@ -262,6 +310,11 @@ export class AssistantReadTools implements AssistantToolSource {
     ].filter(matches);
     return { results: found.slice(0, MAX_RESULTS), more: found.length > MAX_RESULTS };
   }
+}
+
+function dateIn(view: TripView, asked: string): string {
+  const today = tripToday(view.trip.timezone, new Date());
+  return asked === 'today' ? today : asked === 'tomorrow' ? addDays(today, 1) : asked;
 }
 
 const NOT_SEARCHED = new Set([

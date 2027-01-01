@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1086.0",
+    "@mapbox/vector-tile": "^3.0.0",
     "@modelcontextprotocol/server": "2.6.0",
     "@nestjs/common": "^11.2.16",
     "@nestjs/config": "^4.0.4",
@@ -32,8 +33,10 @@
     "geo-tz": "^7.0.7",
     "nestjs-zod": "^5.4.0",
     "oidc-provider": "9.16.4",
+    "pbf": "^5.1.2",
     "pg": "^8.22.0",
     "playwright-core": "^1.62.1",
+    "pmtiles": "^4.5.0",
     "prisma": "^7.10.1",
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",

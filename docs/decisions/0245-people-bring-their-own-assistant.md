@@ -142,6 +142,18 @@ Added 2026-12-31, after Muse changed much of the owner's trip in under a minute 
 - **The page's address carries a number (`day-card-1`)**, because apps keep pages by address. Raise it when the page changes.
 - **Support (2026-12-31, from documentation, not tried):** Claude on web, desktop and phones; ChatGPT on the web, for business workspaces.
 
+### The map, bookings and trip cards (2027-01-01)
+
+`show_map`, `show_bookings` and `show_trip`, asked for by the owner right after the day card. Everything decided for the day card holds for them, and all four share one page frame (`cards/card-page.ts`). A change to the frame changes every card, so raise every card's number with it.
+
+- **The map is drawn on our server, as lines and shapes, and travels with the answer.** A card may load nothing that it did not declare, and a declared address would have to be allowed by each assistant and would be fetched from each person's phone. Drawing it here needs no address, no key and no Google quota: `cards/map-picture.ts` reads the same free map data as the app's map (ADR-0187), through the same cache. Google's static map images were turned down for both reasons.
+- **The picture goes beside the answer (`_meta`, under `CARD_DATA`), not in it.** It is about 40,000 characters that an assistant has no use for. By the standard, apps hand `_meta` to the card and not to the assistant, but that is their promise, so nothing secret goes there either.
+- **Without the ground the card still works.** When the map data is late or missing, the pins stand on a plain background above the same numbered list. Roads are left out first when a picture grows too long, because Claude stops handing cards answers of about 150,000 characters.
+- **With a date, a pin's number is its place in the day. Without one, it is the day of the trip.** Pins that would cover each other become one, which carries all of their numbers.
+- **An airport does not decide how close the map looks**, or the day of the flight home would show half a continent. Places outside the picture are named under it.
+- **A code is not on the bookings card even when the person and an admin allowed the assistant to read codes.** That consent is about answers, and a card stays in the chat's history as a picture of the whole list.
+- **`get_trip` and `list_bookings` stay without cards**, for the reason `get_day` does.
+
 ### Skills (2026-12-31)
 
 `backend/src/assistant/skills/`, over the official MCP skills extension.

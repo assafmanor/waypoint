@@ -13,7 +13,7 @@ import {
 /** What stands where a value may not reach the assistant, whose app draws this box. */
 const HIDDEN = 'מוסתר מהעוזר';
 
-const TYPE: Record<BookingType, string> = {
+export const TYPE: Record<BookingType, string> = {
   flight: 'טיסה',
   hotel: 'לינה',
   restaurant: 'מסעדה',

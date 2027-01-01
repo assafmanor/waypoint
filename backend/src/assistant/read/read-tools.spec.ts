@@ -2,7 +2,14 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { AssistantCaller } from '../assistant-tool';
+import { CARD_DATA } from '../assistant-tool';
+import type { MapPicture } from '../cards/map-picture';
 import { AssistantReadTools } from './read-tools';
+
+vi.mock('../../map/planet', () => ({
+  livePlanetBuild: () => null,
+  resolveLivePlanetBuild: async () => null,
+}));
 
 // Integration tests against the seeded dev Postgres. "Today" is 12 April 2031 in Tokyo.
 const USER = 'u-assaf';
@@ -194,6 +201,10 @@ describe('assistant read tools (ADR-0245)', () => {
     ['search_trip', { query: 'code' }],
     ['list_bookings', {}],
     ['recent_changes', { days: 30 }],
+    ['show_trip', {}],
+    ['show_bookings', {}],
+    ['show_map', {}],
+    ['show_map', { date: '2031-04-12' }],
   ];
 
   it('never sends a secret, a document or an id of either, whatever is asked', async () => {
@@ -281,6 +292,64 @@ describe('assistant read tools (ADR-0245)', () => {
       date: '2031-04-13',
       ideasForThisDay: [{ title: 'Ghibli museum' }],
     });
+  });
+
+  it('shows the same facts as the tool an assistant reads with', async () => {
+    for (const [show, read, link] of [
+      ['show_trip', 'get_trip', `/?trip=${tripId}`],
+      ['show_bookings', 'list_bookings', `/?trip=${tripId}&tab=index&focus=bookings`],
+    ]) {
+      const { openInTravelive, ...shown } = await run(show);
+      expect(shown, show).toEqual(await run(read));
+      expect(openInTravelive.endsWith(link), openInTravelive).toBe(true);
+    }
+  });
+
+  it('maps a day in order and a trip by its days, and keeps the picture for the card', async () => {
+    const place = { tripId, updatedBy: USER, timezone: 'Asia/Tokyo' };
+    await prisma.place.create({
+      data: { ...place, id: `${tripId}-bar`, name: 'Ramen Bar', lat: 35.66, lng: 139.7 },
+    });
+    await prisma.place.update({
+      where: { id: `${tripId}-tlv` },
+      data: { lat: 32.0055, lng: 34.8854 },
+    });
+    await prisma.event.update({
+      where: { id: `${tripId}-ramen` },
+      data: { placeId: `${tripId}-bar` },
+    });
+    const day = await run('show_map', { date: 'today' });
+    expect(day).toMatchObject({
+      date: '2031-04-12',
+      stops: [
+        { number: '1', title: 'Ramen', at: '2031-04-12T19:00+09:00', place: { name: 'Ramen Bar' } },
+        {
+          number: '2',
+          title: 'Sakura Inn',
+          edge: 'night',
+          place: { address: '1-2-3 Ueno, Tokyo' },
+        },
+      ],
+      openInTravelive: expect.stringContaining('tab=map&day=2031-04-12'),
+    });
+
+    const whole = await run('show_map');
+    expect(whole.stops.map((s: { places: { name: string }[] }) => s.places[0].name)).toEqual([
+      'Sakura Inn',
+      'Ramen Bar',
+    ]);
+    expect(whole.stops[1].number).toBe('3');
+    // One airport is half the world away, the other has no position.
+    expect(whole.notOnMap).toEqual(['Ben Gurion Airport', 'Narita Airport']);
+
+    const tool = tools.tools().find((t) => t.name === 'show_map')!;
+    const answer = await tool.run(caller(), {});
+    const { pins, ground } = (answer as { [CARD_DATA]: MapPicture })[CARD_DATA];
+    expect(pins.map(({ label }) => label)).toEqual(
+      whole.stops.map((s: { number: string }) => s.number),
+    );
+    expect(ground).toEqual([]);
+    expect(JSON.stringify(answer)).not.toContain('"pins"');
   });
 
   it("reads a deadline in the zone it was pinned to, not the trip's", async () => {
