@@ -248,8 +248,9 @@ export const ENRICHMENT_MISS_TTL_MS = {
  *  value keeps its own TTL. Not a counter to tidy up: lowering it silently re-trusts misses.
  *
  *  2 — Hebrew definite article, location-qualified labels, local-language names, the
- *      `thumb.wikimedia.org` allowlist (2026-09-28). */
-export const ENRICHMENT_PIPELINE_VERSION = 2;
+ *      `thumb.wikimedia.org` allowlist (2026-09-28).
+ *  3 — Commons photographs found by name and location, with no Wikidata item (2027-01-01). */
+export const ENRICHMENT_PIPELINE_VERSION = 3;
 
 /** How soon an `unavailable` miss is retried — long enough not to hammer a rate limiter
  *  from every snapshot read, short enough that a 429 costs an hour instead of a month. */
@@ -725,3 +726,22 @@ export function enrichmentValueFetchedAt(
   }
   return (state.value as EnrichedImageValue | EnrichedHoursValue | EnrichedCodeValue).fetchedAt;
 }
+
+/** One to three sentences. Longer is an article, and its sources are one tap away. */
+export const MAX_AI_SUMMARY_LENGTH = 500;
+export const MAX_AI_SUMMARY_SOURCES = 3;
+
+/**
+ * **A description somebody's own AI assistant wrote** for a place no source of ours describes
+ * (ADR-0166 §25). It lives on the trip's `Place` and never in the global store: one person's
+ * assistant wrote it from pages nobody here checked, so it may not reach other trips.
+ */
+export const aiSummarySchema = z.object({
+  text: z.string().trim().min(1).max(MAX_AI_SUMMARY_LENGTH),
+  lang: langCodeSchema,
+  sources: z
+    .array(z.url({ protocol: /^https?$/ }).max(2000))
+    .min(1)
+    .max(MAX_AI_SUMMARY_SOURCES),
+});
+export type AiSummary = z.infer<typeof aiSummarySchema>;

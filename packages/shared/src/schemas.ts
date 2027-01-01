@@ -21,6 +21,7 @@ import {
   type TaskHostKey,
 } from './entities';
 import { currencyCodeSchema } from './currency';
+import { aiSummarySchema } from './enrichment';
 import { geoBoundsSchema } from './geo';
 import { avatarChoiceSchema, identityHueSchema } from './identity';
 import {
@@ -243,6 +244,8 @@ export const createPlaceSchema = z.object({
    *  same reason as `icon` above: the canvas's form asks for both at once, and reopening it on
    *  a place already in the trip is a rename. */
   category: eventCategorySchema.optional(),
+  /** Writable so that a person can remove one (`null`), and an undone delete can hand it back. */
+  aiSummary: aiSummarySchema.nullish(),
   /** **Google's aggregate rating, writable only so an undone delete can hand it back.**
    *  Every other field a deleted place carries is either user-authored or re-derived
    *  server-side (`timezone` from the coordinates), so the restore reproduces the row

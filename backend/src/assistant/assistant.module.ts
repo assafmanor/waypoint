@@ -16,6 +16,7 @@ import { AssistantReadTools } from './read/read-tools';
 import { UndoModule } from './undo/undo.module';
 import { UpdatesModule } from './updates/updates.module';
 import { AssistantWriteModule } from './write/assistant-write.module';
+import { DescribePlacesService } from './write/describe-places.service';
 import { ListToolsService } from './write/list-tools.service';
 import { PlanToolsService } from './write/plan-tools.service';
 import { TripToolsService } from './write/trip-tools.service';
@@ -43,6 +44,7 @@ import { UndoToolService } from './write/undo-tool.service';
         DocumentToolsService,
         PlanToolsService,
         ListToolsService,
+        DescribePlacesService,
         TripToolsService,
         UndoToolService,
         BookingToolsService,

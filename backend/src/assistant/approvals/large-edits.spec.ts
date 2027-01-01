@@ -6,6 +6,7 @@ import type { ApprovalView, PlaceResult } from '@waypoint/shared';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../../app.module';
 import { ASSISTANT_ACCESS } from '../../common/env';
+import { EventsService } from '../../events/events.service';
 import { DestinationsService } from '../../places/destinations.service';
 import { GooglePlacesClient } from '../../places/google-places.client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -294,9 +295,56 @@ describe('large edits of flexible plans (ADR-0245)', () => {
       where: { id: saved![0].id },
       data: { kind: 'hard', updatedAt },
     });
-    await yes(view);
+    const answered = await yes(view);
     expect(await prisma.event.findUniqueOrThrow({ where: { id: saved![0].id } })).toMatchObject({
       date: new Date('2027-04-02'),
     });
+    expect(answered.status).toBe('not_saved');
+    expect(answered.items.map((item) => item.saved)).toEqual([false, true, true, true, true]);
+  });
+
+  it('gives new items the ids the person was shown', async () => {
+    const view = await waiting(await call('add_plans', plans(6)));
+    await yes(view);
+    const events = await prisma.event.findMany({ where: { tripId }, select: { id: true } });
+    expect(events.map(({ id }) => id).sort()).toEqual(
+      view.items.map(({ entityId }) => entityId).sort(),
+    );
+  });
+
+  it('tells what was saved when a restart cut the run short', async () => {
+    const view = await waiting(await call('add_plans', plans(6)));
+    const events = app.get(EventsService);
+    const create = events.create.bind(events);
+    let saved = 0;
+    let cut!: () => void;
+    const reached = new Promise<void>((resolve) => (cut = resolve));
+    const spy = vi.spyOn(events, 'create').mockImplementation(async (...args) => {
+      if (saved === 2) {
+        cut();
+        return new Promise(() => undefined); // the process that ran this is gone
+      }
+      saved += 1;
+      return create(...args);
+    });
+    void yes(view);
+    await reached;
+    spy.mockRestore();
+    expect((await approvals.read(USER, view.id)).status).toBe('saving');
+
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3 * 60 * 1000 });
+    const late = await approvals.read(USER, view.id);
+    expect(late.status).toBe('not_saved');
+    expect(late.items.map((item) => item.saved)).toEqual([true, true, false, false, false, false]);
+  });
+
+  it('asks again when nothing could be saved', async () => {
+    const view = await waiting(await call('add_plans', plans(6)));
+    const spy = vi.spyOn(app.get(EventsService), 'create').mockRejectedValue(new Error('down'));
+    await expect(yes(view)).rejects.toThrow();
+    spy.mockRestore();
+    expect((await approvals.read(USER, view.id)).status).toBe('pending');
+    expect((await yes(view)).status).toBe('approved');
+    expect(await eventCount()).toBe(6);
   });
 });

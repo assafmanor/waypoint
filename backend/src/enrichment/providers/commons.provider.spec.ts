@@ -44,7 +44,7 @@ describe('CommonsProvider', () => {
     expect(p.provides).toEqual([ENRICHMENT_FIELD.IMAGE]);
   });
 
-  it('matches only on the P18 pointer, with no fuzzy matching of its own', async () => {
+  it('takes the P18 pointer when there is one, and searches for nothing', async () => {
     const { provider: p, fetcher } = provider({});
     const match = await p.match(settled(SENSOJI_FILE));
 
@@ -54,7 +54,14 @@ describe('CommonsProvider', () => {
     expect(fetcher.requested).toEqual([]);
   });
 
-  it('has nothing to match when Wikidata settled no P18 (§12.5)', async () => {
+  it('leaves the slot empty when the source that names the photo could not be read', async () => {
+    const { provider: p, fetcher } = provider({});
+    const place = { name: 'Gullfoss', lat: 64.3271, lng: -20.1199, identityUnknown: true };
+    expect(await p.match(place)).toBeNull();
+    expect(fetcher.requested).toEqual([]);
+  });
+
+  it('has nothing to match with no P18 and no coordinates (§12.5)', async () => {
     const { provider: p } = provider({});
     // teamLab Planets has both articles and no image claim — the normal absent case.
     expect(await p.match({ name: 'teamLab Planets TOKYO', wikidataQid: 'Q97613610' })).toBeNull();

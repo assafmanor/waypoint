@@ -65,17 +65,18 @@ export class WriteTripService {
   }
 
   /** One call, one request to undo. An item that fails leaves the others in place and is
-   *  reported beside them. */
+   *  reported beside them. `work` gets the id a new item must have, when one was promised. */
   async forEach<T>(
     items: T[],
     label: (item: T) => Record<string, unknown>,
-    work: (item: T) => Promise<Record<string, unknown>>,
+    work: (item: T, id: string | undefined) => Promise<Record<string, unknown>>,
   ): Promise<Record<string, unknown>> {
     const saved: Record<string, unknown>[] = [];
     const notSaved: Record<string, unknown>[] = [];
-    for (const item of items) {
+    const ids = currentAssistant()?.itemIds;
+    for (const [i, item] of items.entries()) {
       try {
-        saved.push(await work(item));
+        saved.push(await work(item, ids?.[i]));
       } catch (err) {
         notSaved.push({ ...label(item), ...problemOf(err) });
       }

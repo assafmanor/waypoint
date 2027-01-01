@@ -47,6 +47,9 @@ export const STATUS_WORDS: Record<ApprovalViewStatus, string> = {
   stale:
     'The item was edited after the person was asked, so nothing changed. Read it again before asking again.',
   cancelled: 'No longer active. Nothing changed.',
+  saving: 'Approved, and being saved now. Check again in a moment before saying it is done.',
+  not_saved:
+    'Approved, but not all of it was saved. Tell the person which items have saved: false. Read the trip again before asking for those again.',
 };
 
 /** A request's items as the assistant may hear of them. A link to a document is left out, title
@@ -57,12 +60,13 @@ export const itemsForAssistant = (
 ): Record<string, unknown>[] =>
   items
     .filter(({ entityType }) => entityType !== ENTITY_TYPE.DOCUMENT_ATTACHMENT)
-    .map(({ entityType, entityId, title, action }) => ({
+    .map(({ entityType, entityId, title, action, saved }) => ({
       type: entityType,
       title: clean(title),
       action,
       // One that waits to be added has no row to look up yet.
       ...(action !== 'create' && { id: entityId }),
+      ...(saved !== undefined && { saved }),
     }));
 
 /** Bookings, fixed plans and deletions: whatever has to wait for the person's yes. */

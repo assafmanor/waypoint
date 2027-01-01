@@ -368,6 +368,10 @@ async function untouchable(): Promise<Record<string, unknown>> {
       if (kind === 'trip' && !foreign) {
         const { name: _n, startDate: _s, endDate: _e, updatedAt: _u, updatedBy: _b, ...rest } = row;
         keep(kind, rest as Row);
+      } else if (kind === 'place' && !foreign && locked) {
+        // What the place is like is open, even where a booking stands on it.
+        const { aiSummary: _a, updatedAt: _u, updatedBy: _b, ...rest } = row;
+        keep(kind, rest as Row);
       } else if (foreign || locked) keep(kind, row);
     }
   }
@@ -479,12 +483,13 @@ describe('an assistant that aims every tool at everything', () => {
     vi.stubEnv(ASSISTANT_FREE_EDITS, '1');
     const { broken, asked } = await attack(['plans']);
     expect(broken).toEqual([]);
-    const single = ['change_trip', 'create_trip', 'pin_place', 'undo'];
+    const notHeld = ['change_trip', 'create_trip', 'describe_places', 'pin_place', 'undo'];
     const assistant = await connect({ permissions: ['plans'] });
     const edits = (await assistant.tools()).filter(({ annotations }) => !annotations?.readOnlyHint);
-    // A new tool that edits plans has to be held as well, or named here with a reason: these
-    // four change one thing that no list can multiply.
-    expect([...asked, ...single].sort()).toEqual(edits.map(({ name }) => name).sort());
+    // A new tool that edits plans has to be held as well, or named here with a reason:
+    // `describe_places` only fills what is empty, and the others change one thing that no list
+    // can multiply.
+    expect([...asked, ...notHeld].sort()).toEqual(edits.map(({ name }) => name).sort());
   }, 120_000);
 });
 
