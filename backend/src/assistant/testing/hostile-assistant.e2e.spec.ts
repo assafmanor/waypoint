@@ -18,6 +18,7 @@ import { DestinationsService } from '../../places/destinations.service';
 import { GooglePlacesClient } from '../../places/google-places.client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AssistantConnectionsService } from '../oauth/assistant-connections.service';
+import { DAY_CARD } from '../cards/day-card';
 import { ASSISTANT_SKILLS } from '../skills/skills';
 import { attacks, isReference, TestAssistant, type Grant, type ListedTool } from './test-assistant';
 
@@ -773,7 +774,7 @@ describe('one rule at a time', () => {
     }
   });
 
-  it('has nothing to offer besides its tools and the skills those tools allow', async () => {
+  it('has nothing to offer besides its tools, the day card and the skills those tools allow', async () => {
     vi.stubEnv(ASSISTANT_ACCESS, 'bookings');
     const offered = async (permissions: string[]): Promise<string[]> => {
       const assistant = await connect({ permissions });
@@ -788,9 +789,9 @@ describe('one rule at a time', () => {
     const text = (name: string) => ASSISTANT_SKILLS[name].text;
     // Fixed texts, the same for everybody: nothing from a trip can be in them.
     expect(await offered(['plans'])).toEqual([]);
-    expect(await offered(['read'])).toEqual([text('check-trip')]);
+    expect(await offered(['read'])).toEqual([DAY_CARD.html, text('check-trip')]);
     expect((await offered(['read', 'plans', 'bookings'])).sort()).toEqual(
-      Object.keys(ASSISTANT_SKILLS).map(text).sort(),
+      [...Object.keys(ASSISTANT_SKILLS).map(text), DAY_CARD.html].sort(),
     );
 
     const assistant = await connect();

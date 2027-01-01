@@ -130,6 +130,18 @@ Added 2026-12-31, after Muse changed much of the owner's trip in under a minute 
 - **A tap previews, and only the preview's button leaves the page** (owner, same day: an edit screen was too much for "what changed?"). An opened line lists the items themselves, so up to 100 are sent; past that only counts are.
 - **The preview reads named fields only.** A confirmation code, a note's text or a field without a name is said to have changed, never shown.
 
+### The day card (2026-12-31)
+
+`backend/src/assistant/cards/`. `show_day` answers like `get_day` and names a page that the assistant's app draws in the chat (the MCP Apps extension).
+
+- **It is a tool of its own, not `get_day` with a card.** An app draws a card for every call, so an assistant planning a week would put seven in the chat.
+- **The card only draws the answer the assistant got.** The page is fixed and holds no trip, so what is hidden from assistants cannot be on it, and no second list of fields has to be kept private.
+- **View-only.** In Claude a card can call its connector's tools without a prompt. Its one button asks the app to open the day in Travelive, and `show_day` is closed to calls from the card.
+- **What people typed is set as text, never as HTML.** A plan's title could otherwise run code in the card.
+- **The plan stays in the answer as text**, for apps without cards. An assistant is told not to list it again only when its app declared cards on that same request.
+- **The page's address carries a number (`day-card-1`)**, because apps keep pages by address. Raise it when the page changes.
+- **Support (2026-12-31, from documentation, not tried):** Claude on web, desktop and phones; ChatGPT on the web, for business workspaces.
+
 ### Skills (2026-12-31)
 
 `backend/src/assistant/skills/`, over the official MCP skills extension.

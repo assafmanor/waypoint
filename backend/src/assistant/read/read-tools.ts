@@ -10,6 +10,7 @@ import {
 } from '@waypoint/shared';
 import { z } from 'zod';
 import { tripToday } from '../../common/trip-day.util';
+import { eventUrl } from '../../notifications/notify-copy';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   defineTool,
@@ -18,6 +19,8 @@ import {
   type AssistantToolSource,
 } from '../assistant-tool';
 import { assistantTrips, chooseTrip, tripQuestion, type AssistantTrip } from '../trip-choice';
+import { DAY_CARD } from '../cards/day-card';
+import { appUrl } from '../oauth/oauth-metadata';
 import { cleanerForTrips } from './clean-text';
 import { recentChanges } from './recent-changes';
 import { TripView } from './trip-view';
@@ -36,6 +39,13 @@ const trip = z
     'The trip’s id, name or destination. Leave it out unless the person said which trip: the current or only upcoming one is used.',
   );
 const NO_CHANGES = 'Reads only.';
+const oneDay = z.object({
+  trip,
+  date: z
+    .union([z.enum(['today', 'tomorrow']), z.iso.date()])
+    .default('today')
+    .describe('YYYY-MM-DD, or "today" or "tomorrow", which are read in the trip’s own timezone.'),
+});
 
 /** Every read an assistant has (ADR-0245). Each answer names its trip. */
 @Injectable()
@@ -63,19 +73,26 @@ export class AssistantReadTools implements AssistantToolSource {
       defineTool({
         name: 'get_day',
         title: 'One day’s plan',
-        description: `Everything planned for one day, with times, places, bookings, notes and tasks due. Times are the local time there. ${NO_CHANGES}`,
+        description: `Everything planned for one day, with times, places, bookings, notes and tasks due. Times are the local time there. For your own work, such as comparing days. When the person wants to see a day, use show_day. ${NO_CHANGES}`,
         permission: 'read',
-        input: z.object({
-          trip,
-          date: z
-            .union([z.enum(['today', 'tomorrow']), z.iso.date()])
-            .default('today')
-            .describe(
-              'YYYY-MM-DD, or "today" or "tomorrow", which are read in the trip’s own timezone.',
-            ),
-        }),
+        input: oneDay,
         run: (caller, input) =>
           this.about(caller, input.trip, (view) => this.day(view, input.date)),
+      }),
+      // Apart from `get_day` because an app draws a card for EVERY call: planning a week would
+      // put seven in the chat.
+      defineTool({
+        name: 'show_day',
+        title: 'Show a day',
+        description: `Shows the person one day’s plan as a card in the chat, and gives you the same facts as get_day. Use it when they ask what is planned for a day, such as "what are we doing tomorrow?". Call it once for that day. In an app without cards, write the plan out yourself. ${NO_CHANGES}`,
+        permission: 'read',
+        input: oneDay,
+        card: DAY_CARD,
+        run: (caller, input) =>
+          this.about(caller, input.trip, (view) => {
+            const day = this.day(view, input.date);
+            return { ...day, openInTravelive: appUrl(eventUrl(view.trip.id, day.date)) };
+          }),
       }),
       defineTool({
         name: 'search_trip',
@@ -209,7 +226,7 @@ export class AssistantReadTools implements AssistantToolSource {
     };
   }
 
-  private day(view: TripView, asked: string): Json {
+  private day(view: TripView, asked: string): Json & { date: string } {
     const today = tripToday(view.trip.timezone, new Date());
     const date = asked === 'today' ? today : asked === 'tomorrow' ? addDays(today, 1) : asked;
     return {
