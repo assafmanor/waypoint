@@ -8,7 +8,7 @@
 // merged `idx-head` row now (ADR-0100 Consequences), not here — this component
 // is content only.
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { type DocumentSummary } from '@waypoint/shared';
+import { type DocumentDraft, type DocumentSummary } from '@waypoint/shared';
 import { useTrip } from '../state/trip-state';
 import { useMode } from '../state/mode-state';
 import { usePendingUploads, useIsOffline } from '../lib/outbox';
@@ -40,10 +40,13 @@ import { Icon } from './Icon';
 
 export function DocumentsSection({
   initialDocumentId,
+  initialDraft,
   filter = DOCUMENT_TYPE_ALL,
   onFilterChange,
 }: {
   initialDocumentId?: string;
+  /** Opens the upload form filled in with this, once per arrival. */
+  initialDraft?: DocumentDraft;
   /** The type chip in force. **Owned by `IndexDocumentsView`, not here** (ADR-0052 §7): back
    *  must peel the filter before it leaves the screen (ADR-0102), and that has to be the same
    *  handler the header's back arrow runs — so the state lives with the one `useBackLayer`
@@ -77,6 +80,18 @@ export function DocumentsSection({
     // The id is the trigger, deliberately once — a fresh mount handles the next deep link,
     // exactly as `IndexBookingsView`'s does.
   }, [initialDocumentId]);
+  // A second link while this screen is open brings a new draft, so the draft is the trigger. A
+  // finished trip takes no documents, whatever the link says.
+  const [draft, setDraft] = useState<DocumentDraft | undefined>();
+  useEffect(() => {
+    if (!initialDraft || finished) return;
+    setDraft(initialDraft);
+    setUploading(true);
+  }, [initialDraft]);
+  const closeUpload = () => {
+    setUploading(false);
+    setDraft(undefined);
+  };
   const [managing, setManaging] = useState<DocumentSummary | null>(null);
   const [searchMode, setSearchMode] = useState(false);
   const [query, setQuery] = useState('');
@@ -248,7 +263,7 @@ export function DocumentsSection({
         </SearchOverlay>
       )}
 
-      {uploading && <DocumentUploadSheet tripId={trip.id} onClose={() => setUploading(false)} />}
+      {uploading && <DocumentUploadSheet tripId={trip.id} draft={draft} onClose={closeUpload} />}
       {viewing && (
         <DocumentViewer
           tripId={trip.id}

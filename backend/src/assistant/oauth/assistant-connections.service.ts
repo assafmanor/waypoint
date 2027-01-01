@@ -85,6 +85,7 @@ export class AssistantConnectionsService implements OnApplicationBootstrap, OnMo
         allTrips: input.allTrips,
         tripIds,
         secretsAllowed: input.secretsAllowed,
+        documentNamesAllowed: input.documentNamesAllowed && permissions.includes('read'),
       },
     });
 

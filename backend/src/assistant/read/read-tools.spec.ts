@@ -37,6 +37,7 @@ describe('assistant read tools (ADR-0245)', () => {
     allTrips: false,
     tripIds: trips,
     secretsAllowed: false,
+    documentNamesAllowed: true,
     ...over,
   });
   const run = async (name: string, input: Record<string, unknown> = {}, who = caller()) => {

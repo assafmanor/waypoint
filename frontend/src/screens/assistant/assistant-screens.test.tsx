@@ -299,6 +299,7 @@ describe('the permission page', () => {
       allTrips: true,
       tripIds: [],
       secretsAllowed: false,
+      documentNamesAllowed: true,
     });
   });
 
@@ -368,7 +369,11 @@ describe('the permission page', () => {
     await waitFor(() =>
       expect(grantAssistant).toHaveBeenCalledWith(
         'r1',
-        expect.objectContaining({ permissions: ['plans', 'bookings'], secretsAllowed: false }),
+        expect.objectContaining({
+          permissions: ['plans', 'bookings'],
+          secretsAllowed: false,
+          documentNamesAllowed: false,
+        }),
       ),
     );
   });

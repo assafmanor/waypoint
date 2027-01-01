@@ -18,7 +18,7 @@ import {
   type AssistantTool,
   type AssistantToolSource,
 } from '../assistant-tool';
-import { assistantTrips, chooseTrip, tripQuestion, type AssistantTrip } from '../trip-choice';
+import { assistantTrips, tripQuestion } from '../trip-choice';
 import { BOOKINGS_CARD } from '../cards/bookings-card';
 import { DAY_CARD } from '../cards/day-card';
 import { MAP_CARD } from '../cards/map-card';
@@ -27,7 +27,8 @@ import { appUrl } from '../oauth/oauth-metadata';
 import { cleanerForTrips } from './clean-text';
 import { mapAnswer } from './map-answer';
 import { recentChanges } from './recent-changes';
-import { TripView } from './trip-view';
+import type { TripView } from './trip-view';
+import { aboutTrip, NO_CHANGES, SHOWN, trip, withTrip } from './about-trip';
 
 type Json = Record<string, unknown>;
 
@@ -35,14 +36,6 @@ const MAX_RESULTS = 30;
 const DEFAULT_CHANGE_DAYS = 3;
 const MAX_CHANGE_DAYS = 30;
 
-const trip = z
-  .string()
-  .max(200)
-  .optional()
-  .describe(
-    'The trip’s id, name or destination. Leave it out unless the person said which trip: the current or only upcoming one is used.',
-  );
-const NO_CHANGES = 'Reads only.';
 const day = z
   .union([z.enum(['today', 'tomorrow']), z.iso.date()])
   .describe('YYYY-MM-DD, or "today" or "tomorrow", which are read in the trip’s own timezone.');
@@ -51,7 +44,6 @@ const bookingsAsked = z.object({
   trip,
   type: z.enum(Object.values(BOOKING_TYPE) as [BookingType, ...BookingType[]]).optional(),
 });
-const SHOWN = 'Call it once. In an app without cards, write the answer out yourself.';
 
 /** Every read an assistant has (ADR-0245). Each answer names its trip. */
 @Injectable()
@@ -74,7 +66,8 @@ export class AssistantReadTools implements AssistantToolSource {
         description: `One trip at a glance: every day with its plans, bookings that have no date, ideas not scheduled yet, open tasks, general notes and who is going. Start here for questions about the whole trip or about free days. Use get_day for addresses and notes. When the person wants to see the trip, use show_trip. ${NO_CHANGES}`,
         permission: 'read',
         input: z.object({ trip }),
-        run: (caller, input) => this.about(caller, input.trip, (view) => this.overview(view)),
+        run: (caller, input) =>
+          aboutTrip(this.prisma, caller, input.trip, (view) => this.overview(view)),
       }),
       defineTool({
         name: 'get_day',
@@ -83,7 +76,7 @@ export class AssistantReadTools implements AssistantToolSource {
         permission: 'read',
         input: oneDay,
         run: (caller, input) =>
-          this.about(caller, input.trip, (view) => this.day(view, input.date)),
+          aboutTrip(this.prisma, caller, input.trip, (view) => this.day(view, input.date)),
       }),
       // Apart from `get_day` because an app draws a card for EVERY call: planning a week would
       // put seven in the chat.
@@ -95,7 +88,7 @@ export class AssistantReadTools implements AssistantToolSource {
         input: oneDay,
         card: DAY_CARD,
         run: (caller, input) =>
-          this.about(caller, input.trip, (view) => {
+          aboutTrip(this.prisma, caller, input.trip, (view) => {
             const day = this.day(view, input.date);
             return { ...day, openInTravelive: appUrl(eventUrl(view.trip.id, day.date)) };
           }),
@@ -108,7 +101,7 @@ export class AssistantReadTools implements AssistantToolSource {
         input: z.object({ trip }),
         card: TRIP_CARD,
         run: (caller, input) =>
-          this.about(caller, input.trip, (view) => ({
+          aboutTrip(this.prisma, caller, input.trip, (view) => ({
             ...this.overview(view),
             openInTravelive: appUrl(tripUrl(view.trip.id)),
           })),
@@ -120,7 +113,7 @@ export class AssistantReadTools implements AssistantToolSource {
         permission: 'read',
         input: z.object({ trip, query: z.string().trim().min(1).max(200) }),
         run: (caller, input) =>
-          this.about(caller, input.trip, (view) => this.search(view, input.query)),
+          aboutTrip(this.prisma, caller, input.trip, (view) => this.search(view, input.query)),
       }),
       defineTool({
         name: 'list_bookings',
@@ -129,7 +122,7 @@ export class AssistantReadTools implements AssistantToolSource {
         permission: 'read',
         input: bookingsAsked,
         run: (caller, input) =>
-          this.about(caller, input.trip, (view) => this.bookings(view, input.type)),
+          aboutTrip(this.prisma, caller, input.trip, (view) => this.bookings(view, input.type)),
       }),
       defineTool({
         name: 'show_bookings',
@@ -139,7 +132,7 @@ export class AssistantReadTools implements AssistantToolSource {
         input: bookingsAsked,
         card: BOOKINGS_CARD,
         run: (caller, input) =>
-          this.about(caller, input.trip, (view) => ({
+          aboutTrip(this.prisma, caller, input.trip, (view) => ({
             ...this.bookings(view, input.type),
             openInTravelive: appUrl(bookingsUrl(view.trip.id)),
           })),
@@ -152,7 +145,7 @@ export class AssistantReadTools implements AssistantToolSource {
         input: z.object({ trip, date: day.optional() }),
         card: MAP_CARD,
         run: (caller, input) =>
-          this.about(caller, input.trip, async (view) => {
+          aboutTrip(this.prisma, caller, input.trip, async (view) => {
             const date = input.date && dateIn(view, input.date);
             return {
               ...(await mapAnswer(view, date)),
@@ -170,7 +163,7 @@ export class AssistantReadTools implements AssistantToolSource {
           days: z.number().int().min(1).max(MAX_CHANGE_DAYS).default(DEFAULT_CHANGE_DAYS),
         }),
         run: (caller, input) =>
-          this.withTrip(caller, input.trip, async (chosen) => {
+          withTrip(this.prisma, caller, input.trip, async (chosen) => {
             const since = new Date(Date.now() - input.days * 24 * 60 * 60 * 1000);
             const clean = await cleanerForTrips(this.prisma, [chosen.id]);
             return {
@@ -182,35 +175,6 @@ export class AssistantReadTools implements AssistantToolSource {
           }),
       }),
     ];
-  }
-
-  /** Runs `answer` on the trip that is meant, or answers with the question to ask. */
-  private async withTrip(
-    caller: AssistantCaller,
-    named: string | undefined,
-    answer: (trip: AssistantTrip) => Promise<Json>,
-  ): Promise<Json> {
-    const trips = await assistantTrips(this.prisma, caller);
-    const choice = chooseTrip(trips, named, new Date());
-    if (choice.kind === 'chosen') return answer(choice.trip);
-    return tripQuestion(
-      choice,
-      await cleanerForTrips(
-        this.prisma,
-        trips.map((t) => t.id),
-      ),
-    );
-  }
-
-  private about(
-    caller: AssistantCaller,
-    named: string | undefined,
-    answer: (view: TripView) => Json | Promise<Json>,
-  ): Promise<Json> {
-    return this.withTrip(caller, named, async (chosen) => {
-      const view = await TripView.load(this.prisma, caller, chosen);
-      return { trip: view.header(), ...(await answer(view)) };
-    });
   }
 
   private async listTrips(caller: AssistantCaller): Promise<Json> {

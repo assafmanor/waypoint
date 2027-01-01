@@ -222,6 +222,13 @@ describe('Index landing (ADR-0098)', () => {
     expect(within(viewer).getByText('דרכון של דנה')).toBeTruthy();
   });
 
+  it('?upload= opens the upload form filled in, and never again on the way back (ADR-0245)', () => {
+    render(wrap(<Index />, ['/?tab=index&focus=docs&upload=1&docName=Voucher']));
+    expect(screen.getByDisplayValue('Voucher')).toBeTruthy();
+    fireEvent.click(screen.getByText(t.docs.upload.cancel));
+    expect(screen.queryByDisplayValue('Voucher')).toBeNull();
+  });
+
   // A note whose host has since been deleted must land on the screen rather than on a
   // spinner over a document that is not there.
   it('?doc=<id> for a document that is gone opens the screen and nothing on top', () => {

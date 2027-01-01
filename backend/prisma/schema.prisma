@@ -786,22 +786,24 @@ enum ApprovalChannel {
 // One assistant a person connected. Revoking stamps `revokedAt` and keeps the row, because
 // the change log still names the assistant that made each change.
 model AssistantConnection {
-  id             String                @id @default(cuid())
-  userId         String
-  clientId       String // OAuth client id; several connections may share one
-  oauthGrantId   String?               @unique
-  name           String // as the assistant registered itself, so untrusted text
-  domain         String?
-  permissions    AssistantPermission[]
+  id                   String                @id @default(cuid())
+  userId               String
+  clientId             String // OAuth client id; several connections may share one
+  oauthGrantId         String?               @unique
+  name                 String // as the assistant registered itself, so untrusted text
+  domain               String?
+  permissions          AssistantPermission[]
   // Explicit rather than "an empty list means every trip": deleting the last chosen trip
   // would otherwise widen the connection to all of them.
-  allTrips       Boolean
-  tripIds        String[]
-  secretsAllowed Boolean               @default(false)
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
-  lastUsedAt     DateTime?
-  revokedAt      DateTime?
+  allTrips             Boolean
+  tripIds              String[]
+  secretsAllowed       Boolean               @default(false)
+  // Off for whoever connected while the permission page still said "never sees documents".
+  documentNamesAllowed Boolean               @default(false)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  lastUsedAt           DateTime?
+  revokedAt            DateTime?
 
   user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   requests  AssistantRequest[]

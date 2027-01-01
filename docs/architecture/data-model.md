@@ -222,7 +222,7 @@ row sufficient to stop disclosure.
 
 ### Assistant access (ADR-0245)
 
-- `AssistantConnection` — one assistant a person connected: its name and domain, `permissions`, chosen trips, `secretsAllowed`, `lastUsedAt`, `revokedAt`. Revoking keeps the row, because the change log still names it. `allTrips` is its own column so that deleting the last chosen trip never widens a connection.
+- `AssistantConnection` — one assistant a person connected: its name and domain, `permissions`, chosen trips, `secretsAllowed`, `documentNamesAllowed`, `lastUsedAt`, `revokedAt`. Revoking keeps the row, because the change log still names it. `allTrips` is its own column so that deleting the last chosen trip never widens a connection.
 - `AssistantRequest` — one request that changed something: the unit of undo and labels. `ChangeService` writes it with the first change.
 - `PendingApproval` — operations waiting for the person's yes. May hold confirmation codes, so it is never sent to an assistant as it is. `requestId` and `finishedAt` are for a large edit, which is saved item by item: what made it in is read from the changes of that request.
 - `OAuthRecord` — storage for the assistant sign-in server. Ids are hashed, except a client's, because the id is the credential.

@@ -25,6 +25,7 @@ export * from './travel-time';
 export * from './trip-dates';
 export * from './anniversary';
 export * from './assistant';
+export * from './document-draft';
 export * from './updates';
 export * from './weather';
 export * from './zones';

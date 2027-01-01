@@ -5,7 +5,7 @@ import type { z } from 'zod';
 /** Who is calling a tool: the connection as it stood when the request came in. */
 export interface AssistantCaller extends Pick<
   AssistantConnection,
-  'userId' | 'permissions' | 'allTrips' | 'tripIds' | 'secretsAllowed'
+  'userId' | 'permissions' | 'allTrips' | 'tripIds' | 'secretsAllowed' | 'documentNamesAllowed'
 > {
   connectionId: string;
   /** The assistant's own name for itself. Untrusted text. */

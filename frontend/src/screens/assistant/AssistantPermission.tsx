@@ -146,6 +146,7 @@ function PermissionForm({
         allTrips,
         tripIds: allTrips ? [] : tripIds,
         secretsAllowed: reads && secrets,
+        documentNamesAllowed: reads,
       }),
     );
   };
@@ -252,7 +253,7 @@ function PermissionForm({
       </div>
 
       <p className="asst-foot">
-        {copy.never} {copy.sharing}
+        {reads ? copy.documents : copy.noDocuments} {copy.sharing}
       </p>
       <FormError>{errors.formError}</FormError>
       <FormActions

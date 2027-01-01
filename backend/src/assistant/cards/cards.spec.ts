@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { showCard } from '../testing/show-card';
 import { BOOKINGS_CARD } from './bookings-card';
+import { ADD_DOCUMENT_CARD, DOCUMENTS_CARD } from './document-cards';
 import { MAP_CARD } from './map-card';
 import { TRIP_CARD } from './trip-card';
 
@@ -29,6 +30,8 @@ describe('the other cards (ADR-0245)', () => {
         days: [{ date: '2031-04-10', plans: [{ title: EVIL, date: '2031-04-10' }] }],
       },
     ],
+    [DOCUMENTS_CARD, { documents: [{ name: EVIL, type: 'ticket', for: [EVIL] }] }],
+    [ADD_DOCUMENT_CARD, { document: { name: EVIL, type: 'ticket', for: EVIL } }],
     [MAP_CARD, { stops: [{ number: EVIL, title: EVIL, place: { name: EVIL } }], notOnMap: [EVIL] }],
   ])(
     '$name never runs what people typed, and asks for nothing but its link',

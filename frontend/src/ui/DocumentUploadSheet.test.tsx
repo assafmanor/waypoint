@@ -10,7 +10,7 @@
 // which is what `{ queue: true }` below is, and why it is asserted rather than assumed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { DOCUMENT_TYPE, type DocumentType } from '@waypoint/shared';
+import { DOCUMENT_TYPE, type DocumentDraft, type DocumentType } from '@waypoint/shared';
 import { wrapNav } from '../test/nav-harness';
 
 // jsdom has no layout engine, so the form's focus-follows-into-view has nothing to call.
@@ -30,10 +30,19 @@ const createNote = vi.fn(
   },
 );
 const order: string[] = [];
+const attachDocument = vi.fn((_input: object, _opts?: object) => {
+  order.push('attach');
+  return Promise.resolve();
+});
 
 vi.mock('../state/trip-state', () => ({
   useTrip: () => ({
     trip: { id: 't1', timezone: 'Asia/Tokyo' },
+    bookings: [{ id: 'b1', title: 'Shinjuku Granbell', type: 'hotel' }],
+    events: [{ id: 'e1', title: 'סיור', icon: '🎟️' }],
+    attachmentVerbs: {
+      attachDocument: (input: object, opts?: object) => attachDocument(input, opts),
+    },
     noteVerbs: { createNote, updateNote: async () => {}, deleteNote: async () => {} },
   }),
 }));
@@ -134,5 +143,51 @@ describe('DocumentUploadSheet — notes written on the way', () => {
     save();
     expect(queueDocumentUpload).not.toHaveBeenCalled();
     expect(createNote).not.toHaveBeenCalled();
+  });
+});
+
+describe('DocumentUploadSheet — filled in by an assistant (ADR-0245)', () => {
+  beforeEach(() => {
+    order.length = 0;
+    queueDocumentUpload.mockClear();
+    attachDocument.mockClear();
+  });
+  afterEach(() => cleanup());
+
+  const open = (draft: DocumentDraft) =>
+    render(wrapNav(<DocumentUploadSheet tripId="t1" draft={draft} onClose={() => {}} />));
+  const draft = { type: DOCUMENT_TYPE.RESERVATION, title: 'שובר המלון', bookingId: 'b1' };
+
+  it('saves nothing until the person picks a file and uploads', () => {
+    open(draft);
+    save();
+    expect(queueDocumentUpload).not.toHaveBeenCalled();
+  });
+
+  it('uploads what was prepared, and attaches it behind the upload', async () => {
+    open(draft);
+    expect(screen.getByText('Shinjuku Granbell')).toBeTruthy();
+    pickFile();
+    save();
+    await waitFor(() => expect(order).toEqual(['upload', 'attach']));
+    const input = queueDocumentUpload.mock.calls[0][1];
+    expect(input).toMatchObject({ type: 'reservation', title: 'שובר המלון' });
+    expect(attachDocument).toHaveBeenCalledWith(
+      { documentId: input.id, bookingId: 'b1' },
+      { queue: true },
+    );
+  });
+
+  it('attaches to nothing once the person takes that off', async () => {
+    open(draft);
+    fireEvent.click(screen.getByLabelText(t.docs.upload.dontAttach));
+    pickFile();
+    save();
+    await waitFor(() => expect(order).toEqual(['upload']));
+  });
+
+  it('leaves out a booking this trip does not have', () => {
+    open({ bookingId: 'somewhere-else' });
+    expect(screen.queryByText(t.docs.upload.attachLabel)).toBeNull();
   });
 });

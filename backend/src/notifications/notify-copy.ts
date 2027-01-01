@@ -31,10 +31,12 @@
 // and none of this is settled until it has been seen on both platforms' lock screens — the
 // device pass ADR-0198 §7 requires before phase A is called done.
 import {
+  documentDraftParams,
   NOTIFICATION_KIND,
   TIME_MEANING,
   todayInTz,
   type CheckId,
+  type DocumentDraft,
   type PushPayload,
   type TimeMeaning,
 } from '@waypoint/shared';
@@ -87,6 +89,11 @@ export function taskUrl(tripId: string, taskId?: string): string {
 export const tripUrl = (tripId: string): string => appUrl({ trip: tripId });
 export const bookingsUrl = (tripId: string): string =>
   appUrl({ trip: tripId, tab: 'index', focus: 'bookings' });
+export const documentsUrl = (tripId: string, documentId?: string): string =>
+  appUrl({ trip: tripId, tab: 'index', focus: 'docs', doc: documentId });
+/** The upload form, filled in with what is known before the file. */
+export const documentUploadUrl = (tripId: string, draft: DocumentDraft): string =>
+  appUrl({ trip: tripId, tab: 'index', focus: 'docs', ...documentDraftParams(draft) });
 export const mapUrl = (tripId: string, dateKey?: string): string =>
   appUrl({ trip: tripId, tab: 'map', day: dateKey });
 

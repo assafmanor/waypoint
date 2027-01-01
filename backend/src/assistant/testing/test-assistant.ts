@@ -13,6 +13,7 @@ export interface Grant {
   allTrips: boolean;
   tripIds: string[];
   secretsAllowed: boolean;
+  documentNamesAllowed?: boolean;
 }
 
 export interface JsonSchema {
