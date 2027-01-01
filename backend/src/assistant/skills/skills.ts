@@ -1,5 +1,5 @@
 import { memorySkillFiles, SkillCatalog } from '@modelcontextprotocol/server/ext/skills';
-import { ADD_BOOKING_FROM_EMAIL, CHECK_TRIP, PLAN_A_DAY } from './skill-texts';
+import { ADD_BOOKING_FROM_EMAIL, CHECK_TRIP, FILL_FREE_TIME, PLAN_A_DAY } from './skill-texts';
 
 /**
  * Written instructions an assistant can fetch when a job fits (ADR-0245). They grant nothing and
@@ -17,6 +17,10 @@ export const ASSISTANT_SKILLS: Record<string, AssistantSkill> = {
   'plan-a-day': {
     needs: ['get_trip', 'get_day', 'add_plans', 'change_plans'],
     text: PLAN_A_DAY,
+  },
+  'fill-free-time': {
+    needs: ['get_trip', 'get_day', 'add_plans'],
+    text: FILL_FREE_TIME,
   },
   'add-booking-from-email': {
     needs: ['list_bookings', 'add_bookings', 'change_bookings', 'delete_items', 'check_approvals'],
