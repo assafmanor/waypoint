@@ -47,7 +47,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--memory-deep);
   cursor: pointer;
@@ -82,7 +82,7 @@
   }
 }
 .mem-beat-kicker {
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--memory-deep);
 }
@@ -93,7 +93,7 @@
   line-height: 1.1;
 }
 .mem-beat-when {
-  font-size: 14px;
+  font-size: var(--text-body);
   color: var(--chrome-ink-dim, var(--muted));
 }
 /* The StatTile's value, blown up: the same mono face, so it reads as the same number when it
@@ -110,7 +110,7 @@
   font-size: 22px;
 }
 .mem-beat-open {
-  font-size: 13px;
+  font-size: var(--text-secondary);
   color: var(--chrome-ink-dim, var(--muted));
 }
 .mem-beat .mem-faces-row > .wp-av {

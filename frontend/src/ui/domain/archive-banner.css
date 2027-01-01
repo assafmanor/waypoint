@@ -12,14 +12,14 @@
   border-radius: 12px;
   padding: 9px 12px;
   margin-bottom: 12px;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(
     --ink
   ); /* was #5f6577; --ink matches the banner's own ab-back ink and holds AA on --paper */
   font-weight: 600;
 }
 .archive-banner .ab-ic {
-  font-size: 14px;
+  font-size: var(--text-body);
 }
 .archive-banner .ab-main {
   min-width: 0;

@@ -14,7 +14,7 @@
   font-weight: 700;
 }
 .wp-stattile-l {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   color: var(--muted);
   margin-top: 3px;
   font-weight: 600;

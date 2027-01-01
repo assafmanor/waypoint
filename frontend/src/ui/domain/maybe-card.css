@@ -55,7 +55,7 @@
 }
 .wp-maybecard-title {
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: var(--text-body);
   margin-top: 6px;
   line-height: 1.15;
   /* Clamped so one long place name (a researched hotel carries its whole official
@@ -160,7 +160,7 @@
    comes out of the action line, which carried nothing, never out of the title. */
 .wp-maybecard.compact .wp-maybecard-title {
   margin-top: 0;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   line-height: 1.25;
 }
 .wp-maybecard.compact .wp-maybecard-meta {
@@ -190,7 +190,7 @@
   }
 }
 .wp-maybecard.more .wp-maybecard-title {
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   color: var(--cta);
 }
 .wp-maybecard.more .icon {

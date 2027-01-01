@@ -44,7 +44,7 @@
 }
 
 .route-field-hint {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   color: var(--muted);
   margin-block-start: -6px;
 }
@@ -126,7 +126,7 @@
    journey. `ValueToken`'s rule in reverse: ink so it reads as a value, no box so it does not
    read as tappable. */
 .rf-back-ends {
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   font-weight: 600;
   color: var(--muted);
 }
@@ -137,7 +137,7 @@
 /* What a mirrored return IS — one derived sentence, no control, the same voice as the rail's
    own `.jf-mirror`. */
 .rf-back-same {
-  font-size: 11.5px;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--muted);
 }

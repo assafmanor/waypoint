@@ -132,7 +132,7 @@
   image-orientation: from-image;
 }
 .file-preview-ext {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 800;
   font-family: var(--font-mono);
   letter-spacing: 0.5px;

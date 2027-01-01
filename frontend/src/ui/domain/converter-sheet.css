@@ -68,7 +68,7 @@
 }
 .cv-cur .code {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: var(--text-secondary);
   color: var(--muted);
 }
 
@@ -114,7 +114,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  font-size: 0.78rem;
+  font-size: var(--text-secondary);
   color: var(--muted);
 }
 .cv-rate .mono {

@@ -346,10 +346,10 @@
      it, and a reader who is reading rather than scanning. It is a ramp step and not a local
      number so the next reading surface takes the same size instead of picking its own. */
   --text-reading: 16px; /* prose on a surface that holds nothing else */
-  --text-body: 14.5px; /* default text */
-  --text-secondary: 13px; /* meta, descriptions (12–13) */
-  --text-caption: 11px; /* labels, hints */
-  --text-micro: 10.5px; /* tags, badges */
+  --text-body: 15px; /* default text */
+  --text-secondary: 13.5px; /* meta, descriptions */
+  --text-caption: 12.5px; /* labels, hints */
+  --text-micro: 12px; /* tags, badges: the smallest text in the app */
 
   /* Line-height ramp (unitless). Headings ride tight; body reads at normal. */
   --leading-tight: 1.1; /* display/board titles */

@@ -20,7 +20,7 @@
      holding is ⁦+1px⁩ (mockup `a-card-carries-its-own-source-v1.html`). The rules that give that
      space back live with the cards, beside the padding they reduce. */
   padding: 5px 13px 8px;
-  font-size: 0.68rem;
+  font-size: var(--text-caption);
   line-height: 1.4;
   color: var(--muted);
   /* A hairline, so the line reads as the card's foot rather than as one more fact in it.

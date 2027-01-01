@@ -53,7 +53,7 @@
 }
 
 .mem-day-when {
-  font-size: 11px;
+  font-size: var(--text-caption);
   font-weight: 700;
   color: var(--muted);
 }
@@ -62,13 +62,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 700;
   color: var(--ink);
 }
 
 .mem-day-marks {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   letter-spacing: 2px;
 }

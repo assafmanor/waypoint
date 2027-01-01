@@ -133,7 +133,7 @@
 .wp-dayhead-date span {
   margin-block-start: 4px;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
 }
 
@@ -148,7 +148,7 @@
 .wp-dayhead-now {
   margin-block-start: 4px;
   color: var(--amber-deep);
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-style: normal;
   font-weight: 700;
   letter-spacing: 0.02em;

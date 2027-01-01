@@ -5,7 +5,7 @@
    `e2e/done-chip-undo.spec.ts` find it by that name. */
 
 .wp-event-tag-done {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   /* --ok as INK (ADR-0240 §2): --ok written at 10px on its own tint read 3.03:1. */
   color: var(--ok-deep);

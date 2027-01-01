@@ -49,7 +49,7 @@
   align-items: baseline;
   gap: 4px;
   min-width: 0;
-  font-size: 0.78rem;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -71,7 +71,7 @@
   margin-inline-start: auto;
   flex: 0 0 auto;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--text-secondary);
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
@@ -102,14 +102,14 @@
   background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .wx-day .wd-d {
-  font-size: 0.69rem;
+  font-size: var(--text-caption);
   font-weight: 700;
 }
 /* **The place, and it is why the strip exists.** Muted and small, because it is context for the
    number above it — but never absent, since a forecast with no place is a weather app's answer
    rather than this app's. */
 .wx-day .wd-p {
-  font-size: 0.66rem;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--muted);
   max-width: 62px;
@@ -123,7 +123,7 @@
 }
 .wx-day .wd-t {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: var(--text-secondary);
   font-weight: 700;
 }
 /* A day the provider's horizon does not reach — and a day we simply hold nothing for, which

@@ -124,7 +124,7 @@
 }
 
 .wp-photoband.is-thumb figcaption span {
-  font-size: 9.5px;
+  font-size: var(--text-micro);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

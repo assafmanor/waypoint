@@ -218,9 +218,8 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 7px;
+  gap: 2px 5px;
   flex-wrap: wrap;
-  row-gap: 2px;
   text-align: start;
   white-space: nowrap;
 }
@@ -286,7 +285,7 @@
   outline-offset: 2px;
 }
 .wp-event-xmid {
-  font-size: 9px;
+  font-size: var(--text-micro);
 }
 /* The time's annotations: elapsed duration + the zone-shift pill (either or both).
    Peers on the when line now rather than a footnote stacked under the range —
@@ -294,7 +293,7 @@
 .wp-event-timemeta {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 /* The app's own separator between peer facts, riding the annotation group so a
    wrap puts the dot at the head of the second line rather than the tail of the
@@ -309,7 +308,7 @@
    the real span. Family, weight and hue are `.when-dur`'s (ADR-0179); this card keeps
    only its own density. */
 .wp-event-dur {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
 }
 /* **WHAT IS LEFT, ON THE ONE ROW THE MOMENT IS INSIDE** (ADR-0217 §3). `.wp-event-dur`'s own
    box — same family, same weight, same width — re-inked from `--muted` to `--amber-deep`,
@@ -324,7 +323,7 @@
    already spent on the clock. It never wraps — a grouped four-digit number broken across two
    lines reads as two numbers. */
 .wp-event-dist {
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -407,7 +406,7 @@
 /* Status tags. The hard/soft KIND chip is gone (ADR-0178 §4 — the lock says it, once);
    what stays is the settle/phase RECORD, which is a different fact (ADR-0043/0044). */
 .wp-event-tag-hard {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--amber-deep);
   background: rgba(233, 166, 60, 0.14);
@@ -418,7 +417,7 @@
   gap: 3px;
 }
 .wp-event-tag-soft {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -426,7 +425,7 @@
   border-radius: 6px;
 }
 .wp-event-tag-phase {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--muted);
   background: color-mix(in srgb, var(--ink) 5%, transparent);

@@ -4,7 +4,7 @@
    margins, so those tweaks stay at the surface and the pill itself is one rule. */
 .wp-tzshift {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--amber-deep);
   background: rgba(233, 166, 60, 0.14);

@@ -49,7 +49,7 @@
 .fx-face .asof {
   margin-inline-start: auto;
   flex: 0 0 auto;
-  font-size: 0.72rem;
+  font-size: var(--text-caption);
   color: var(--muted);
   text-align: end;
 }

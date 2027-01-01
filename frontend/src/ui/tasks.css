@@ -404,7 +404,7 @@
 .field .tsk-kid-in {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--text-secondary);
   border: 0;
   background: none;
   padding-inline: 0;
@@ -562,7 +562,7 @@
   background: none;
   padding: 6px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-secondary);
   color: var(--muted);
   cursor: pointer;
 }
@@ -636,7 +636,7 @@
    the field is a `<textarea>` and someone who typed a list meant the line breaks. */
 .tsk-open-body {
   padding: 2px 14px 8px;
-  font-size: 12.5px;
+  font-size: var(--text-secondary);
   line-height: var(--leading-normal);
   color: var(--muted);
   white-space: pre-wrap;

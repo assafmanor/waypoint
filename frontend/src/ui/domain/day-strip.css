@@ -36,7 +36,7 @@
   background: color-mix(in srgb, var(--chrome-ink) 20%, transparent);
 }
 .wp-monthdiv span {
-  font-size: 9.5px;
+  font-size: var(--text-micro);
   font-weight: 700;
   color: var(--chrome-ink-dim);
   white-space: nowrap;
@@ -66,7 +66,7 @@
   cursor: pointer;
 }
 .wp-daypill .l {
-  font-size: 10px;
+  font-size: var(--text-micro);
   font-weight: 700;
   line-height: 1;
   opacity: 0.8;
