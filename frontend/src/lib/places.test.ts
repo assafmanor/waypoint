@@ -509,6 +509,32 @@ describe('currentDestination — where you are, and where a journey is taking yo
     expect(now?.inTransit).toBe(true);
   });
 
+  // ADR-0227 §B, which reached Home alone: a hard same-day hire outranked the lunch you are at.
+  it('a SAME-DAY car hire yields to what you are actually doing', () => {
+    const at2 = (time: string) => `2026-09-12T${time}:00Z`;
+    const hire = event({
+      id: 'ev-hire',
+      placeId: 'pl-kef3',
+      icon: '🚗',
+      category: EVENT_CATEGORY.TRANSPORT,
+      kind: EVENT_KIND.HARD,
+      date: '2026-09-12',
+      startsAt: at2('09:00'),
+      endsAt: at2('18:00'),
+    });
+    const lunch = event({
+      id: 'ev-lunch2',
+      placeId: 'pl-hotel3',
+      category: EVENT_CATEGORY.FOOD,
+      date: '2026-09-12',
+      startsAt: at2('12:00'),
+      endsAt: at2('13:00'),
+    });
+    expect(currentDestination([hire, lunch], [], PL, at(at2('12:20')))?.event.id).toBe('ev-lunch2');
+    // Alone it is still not where you are: you drove off the lot at nine.
+    expect(currentDestination([hire], [], PL, at(at2('12:20')))).toBeUndefined();
+  });
+
   // …and the exemption is a journey's alone: a stay's span runs to check-out, so it would
   // read `עכשיו` for three days straight and drown whatever you are actually doing.
   it('still keeps an ambient STAY out of the now slot', () => {

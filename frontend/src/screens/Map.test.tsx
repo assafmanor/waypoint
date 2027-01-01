@@ -1843,6 +1843,51 @@ describe('MapView (Phase 3, ADR-0109/0110)', () => {
       expect(tagsOn('museum')).not.toContain(t.map.happeningNow);
     });
 
+    // Two plans saved at ONE place: the tag was right about the place and sat beside the
+    // later plan's time, so a 22:00 bar read `עכשיו` at 19:37.
+    const seedTwoVisits = () => {
+      setSimulatedNow(Date.parse(`${ACTIVE_DATE}T13:54:00Z`));
+      tripPlaces = [place('square', true), place('museum', true)];
+      tripEvents = [
+        event({
+          id: 'ramen',
+          title: 'ramen',
+          placeId: 'square',
+          category: 'food',
+          startsAt: `${ACTIVE_DATE}T13:30:00Z`,
+          endsAt: `${ACTIVE_DATE}T15:00:00Z`,
+        }),
+        event({
+          id: 'bar',
+          title: 'bar',
+          placeId: 'square',
+          category: 'food',
+          startsAt: `${ACTIVE_DATE}T16:00:00Z`,
+          endsAt: `${ACTIVE_DATE}T16:45:00Z`,
+        }),
+      ];
+    };
+
+    it.each(['day', 'all days'])('the tagged row names the visit in progress (%s)', (scope) => {
+      seedTwoVisits();
+      render(wrap(<MapView />));
+      if (scope === 'all days') tapAllDays();
+      expect(tagsOn('square')).toContain(t.map.happeningNow);
+      expect(tagsOn('square')).toContain('ramen');
+      expect(tagsOn('square')).not.toContain('bar');
+      // The bar is also the trip's next stop, and a row makes one live claim.
+      expect(tagsOn('square')).not.toContain(t.map.nextStop);
+    });
+
+    it('once the first visit ends, the row names the next one', () => {
+      seedTwoVisits();
+      setSimulatedNow(Date.parse(`${ACTIVE_DATE}T15:10:00Z`));
+      render(wrap(<MapView />));
+      expect(tagsOn('square')).toContain('bar');
+      expect(tagsOn('square')).toContain(t.map.nextStop);
+      expect(tagsOn('square')).not.toContain(t.map.happeningNow);
+    });
+
     it('all-days scope says it too — being in progress is not a property of the scope', () => {
       seedLunch();
       render(wrap(<MapView />));
