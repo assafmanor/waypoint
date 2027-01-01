@@ -1631,7 +1631,7 @@ export const t = {
     },
     upload: {
       title: 'העלאת מסמך',
-      subtitle: 'מוצפן מקצה לקצה',
+      subtitle: 'מוצפן',
       typeLabel: 'סוג',
       fileLabel: 'קובץ',
       pickHint: (mb: number) => `תמונה או PDF · עד ${mb}MB`,
