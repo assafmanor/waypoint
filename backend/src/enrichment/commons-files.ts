@@ -1,4 +1,4 @@
-// **A photograph OF the place, found with no Wikidata item** (ADR-0166 §24).
+// **A photograph OF the place, found with no Wikidata item** (ADR-0166 §25).
 //
 // Commons holds geotagged photographs of plenty of places nobody wrote an item for. A file's
 // coordinate is where the photographer stood and a file's title is whatever the uploader typed,
@@ -68,8 +68,8 @@ export async function photoNamedForPlace(
   const telling = tellingWords(name);
   if (telling.length === 0) return null;
 
-  // Everything geotagged nearby, named here rather than by Commons' text search: that one matches
-  // the spelling it is given, and the saved `Sigoldugljufur` is the uploader's `Sigöldugljúfur`.
+  // Listed by location and compared here, so it is our folding that decides whether the saved
+  // `Mulagljufur` is the uploader's `Múlagljúfur`, not a search index's.
   const url = new URL(API);
   url.searchParams.set('action', 'query');
   url.searchParams.set('format', 'json');

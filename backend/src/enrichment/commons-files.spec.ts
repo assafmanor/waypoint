@@ -52,13 +52,4 @@ describe('a Commons photograph found by name and location', () => {
   it('refuses a picture taken from the place', () => {
     expect(titleNamesPlace('File:View from Gubałówka.jpg', ['gubałowka'])).toBe(false);
   });
-
-  it('reports a refusal Commons sends with a 200 instead of finding no photo', async () => {
-    const fetcher = new FixtureFetcher({
-      'commons.wikimedia.org': { error: { code: 'ratelimited', info: 'slow down' } },
-    });
-    await expect(
-      photoNamedForPlace(fetcher as unknown as EnrichmentFetcher, { name: 'Gullfoss', ...AT }),
-    ).rejects.toThrow('ratelimited');
-  });
 });

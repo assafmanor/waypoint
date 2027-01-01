@@ -54,6 +54,13 @@ describe('CommonsProvider', () => {
     expect(fetcher.requested).toEqual([]);
   });
 
+  it('leaves the slot empty when the source that names the photo could not be read', async () => {
+    const { provider: p, fetcher } = provider({});
+    const place = { name: 'Gullfoss', lat: 64.3271, lng: -20.1199, identityUnknown: true };
+    expect(await p.match(place)).toBeNull();
+    expect(fetcher.requested).toEqual([]);
+  });
+
   it('has nothing to match with no P18 and no coordinates (§12.5)', async () => {
     const { provider: p } = provider({});
     // teamLab Planets has both articles and no image claim — the normal absent case.

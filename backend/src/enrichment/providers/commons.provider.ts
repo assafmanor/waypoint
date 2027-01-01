@@ -96,6 +96,9 @@ export class CommonsProvider implements EnrichmentProvider {
   }
 
   private async matchByLocation(identity: PlaceIdentity): Promise<ProviderMatch | null> {
+    // The item may name a better photo; it just could not be read. Filling the slot now would keep
+    // that one out for the whole life of an image.
+    if (identity.identityUnknown) return null;
     const found = await photoNamedForPlace(this.fetcher, identity);
     if (!found) return null;
     this.logger.debug(

@@ -21,7 +21,6 @@ import { EnrichmentScheduler } from './enrichment.scheduler';
 import { EnrichmentService } from './enrichment.service';
 import { EnrichmentImagePipeline } from './image-pipeline';
 import { EnrichmentFetcher } from './outbound-fetch';
-import { StagingProbe } from './staging-probe';
 import { CommonsProvider } from './providers/commons.provider';
 import { WikidataProvider } from './providers/wikidata.provider';
 import { WikipediaProvider } from './providers/wikipedia.provider';
@@ -41,7 +40,6 @@ import { WikipediaProvider } from './providers/wikipedia.provider';
     // imports this module for the scheduler.
     MembershipGuard,
     PlacesThrottlerGuard,
-    StagingProbe,
     EnrichmentFetcher,
     EnrichmentImagePipeline,
     WikidataProvider,

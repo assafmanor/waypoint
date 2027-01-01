@@ -46,6 +46,8 @@ export interface PlaceIdentity {
    *  launder itself into a confidence-1 photograph, which is precisely the "confidently
    *  wrong" failure §Context 3 is about. */
   identityConfidence?: number;
+  /** An identity source threw this pass, so a missing id is unknown rather than absent. */
+  identityUnknown?: boolean;
 }
 
 /**
