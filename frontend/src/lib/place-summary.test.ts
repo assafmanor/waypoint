@@ -53,4 +53,30 @@ describe('placeSummary (ADR-0167 §5)', () => {
     // A place we looked up and found only a photo for — a real, measured state.
     expect(placeSummary(fields(undefined))).toBeUndefined();
   });
+
+  describe('what an assistant wrote (ADR-0166 §25)', () => {
+    const aiSummary = {
+      text: 'מרחצאות תרמיים.',
+      lang: 'he',
+      sources: ['https://www.termy.example/a'],
+    };
+
+    it('fills in where no source has a summary, and says where it came from', () => {
+      expect(placeSummary({}, { aiSummary })).toEqual({
+        text: aiSummary.text,
+        lang: 'he',
+        ai: { sources: [{ url: 'https://www.termy.example/a', site: 'termy.example' }] },
+      });
+    });
+
+    it('gives way to a real source, in any language', () => {
+      const s = placeSummary(fields({ en: variant('en', 'Thermal baths.') }), { aiSummary });
+      expect(s?.text).toBe('Thermal baths.');
+      expect(s?.ai).toBeUndefined();
+    });
+
+    it('is gone once it was removed', () => {
+      expect(placeSummary({}, { aiSummary: null })).toBeUndefined();
+    });
+  });
 });

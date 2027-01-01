@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AssistantAuthGuard } from './assistant-auth.guard';
 import { BOOKINGS_CARD } from './cards/bookings-card';
 import { DAY_CARD } from './cards/day-card';
+import { DOCUMENTS_CARD } from './cards/document-cards';
 import { MAP_CARD } from './cards/map-card';
 import { TRIP_CARD } from './cards/trip-card';
 import { ASSISTANT_SKILLS } from './skills/skills';
@@ -66,6 +67,7 @@ describe('/mcp', () => {
             allTrips: true,
             tripIds: [],
             secretsAllowed: false,
+            documentNamesAllowed: true,
           };
           return true;
         });
@@ -99,6 +101,8 @@ describe('/mcp', () => {
         'show_bookings',
         'show_map',
         'recent_changes',
+        'list_documents',
+        'show_documents',
       ]);
       for (const tool of tools) expect(tool.annotations.readOnlyHint).toBe(true);
 
@@ -183,6 +187,7 @@ describe('/mcp', () => {
           show_trip: TRIP_CARD,
           show_bookings: BOOKINGS_CARD,
           show_map: MAP_CARD,
+          show_documents: DOCUMENTS_CARD,
         };
         expect(drawn.map((tool: { name: string }) => tool.name)).toEqual(Object.keys(cards));
         for (const { name, _meta } of drawn) {

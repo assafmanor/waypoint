@@ -16,6 +16,7 @@
 // theirs. `DocumentsSection` is told the filter and reports changes; it keeps the
 // chips, because it is the half that knows the counts.
 import { useState } from 'react';
+import type { DocumentDraft } from '@waypoint/shared';
 import { useBackLayer, type BackResult } from '../state/nav-state';
 import { DOCUMENT_TYPE_ALL, type DocumentTypeFilter } from '../lib/documents';
 import { IndexBackRow } from './IndexBackRow';
@@ -26,11 +27,14 @@ import { Icon } from './Icon';
 export function IndexDocumentsView({
   onClose,
   initialDocumentId,
+  initialDraft,
 }: {
   onClose: () => void;
   /** Opened straight onto this document's viewer, for a note that points at it
    *  (ADR-0153 §8's way-in amendment) — the same shape the bookings screen already has. */
   initialDocumentId?: string;
+  /** Opened straight onto the upload form, filled in with this (ADR-0245). */
+  initialDraft?: DocumentDraft;
 }) {
   const [filter, setFilter] = useState<DocumentTypeFilter>(DOCUMENT_TYPE_ALL);
 
@@ -61,6 +65,7 @@ export function IndexDocumentsView({
       />
       <DocumentsSection
         initialDocumentId={initialDocumentId}
+        initialDraft={initialDraft}
         filter={filter}
         onFilterChange={setFilter}
       />

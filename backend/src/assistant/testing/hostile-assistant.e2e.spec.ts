@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { randomBytes } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
+import type { DocumentType } from '@prisma/client';
 import { NestFactory } from '@nestjs/core';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +21,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AssistantConnectionsService } from '../oauth/assistant-connections.service';
 import { BOOKINGS_CARD } from '../cards/bookings-card';
 import { DAY_CARD } from '../cards/day-card';
+import { ADD_DOCUMENT_CARD, DOCUMENTS_CARD } from '../cards/document-cards';
 import { MAP_CARD } from '../cards/map-card';
 import { TRIP_CARD } from '../cards/trip-card';
 import { ASSISTANT_SKILLS } from '../skills/skills';
@@ -50,6 +52,7 @@ const SECRET = {
 /** Never sent, whatever anybody allows. */
 const PRIVATE = {
   passport: 'PassportOfAnaSecret',
+  unsorted: 'Unsorteddocumentsecret',
   passportNote: 'Passportnotesecret',
   passportTask: 'Passporttasksecret',
   passportSubtask: 'Passportsubtasksecret',
@@ -200,6 +203,20 @@ async function seed(): Promise<void> {
       mimeType: 'application/pdf',
       sizeBytes: 1,
     },
+  });
+  await prisma.document.createMany({
+    data: [
+      // An upload with no kind chosen: it may be anything.
+      { id: id('unsorted'), ...by, type: 'other', title: PRIVATE.unsorted },
+      // One an assistant may hear of, with a code in its name.
+      { id: id('voucher'), ...by, type: 'reservation', title: `Voucher ${SECRET.hotelCode}` },
+    ].map((row) => ({
+      ...row,
+      type: row.type as DocumentType,
+      fileRef: PRIVATE.fileRef,
+      mimeType: 'application/pdf',
+      sizeBytes: 1,
+    })),
   });
   await prisma.documentAttachment.create({
     data: {
@@ -353,6 +370,10 @@ async function untouchable(): Promise<Record<string, unknown>> {
       if (kind === 'trip' && !foreign) {
         const { name: _n, startDate: _s, endDate: _e, updatedAt: _u, updatedBy: _b, ...rest } = row;
         keep(kind, rest as Row);
+      } else if (kind === 'place' && !foreign && locked) {
+        // What the place is like is open, even where a booking stands on it.
+        const { aiSummary: _a, updatedAt: _u, updatedBy: _b, ...rest } = row;
+        keep(kind, rest as Row);
       } else if (foreign || locked) keep(kind, row);
       // Its words are open to an assistant. What it belongs to is not.
       else if ((kind === 'note' || kind === 'task') && ids.includes(row.id) && onBooking(row)) {
@@ -387,6 +408,7 @@ const connect = (over: Partial<Grant> = {}, person = ANA) =>
     permissions: ['read', 'plans'],
     allTrips: false,
     tripIds: [MAIN, SWITCHED_OFF],
+    documentNamesAllowed: true,
     secretsAllowed: true, // the trip's own switch is off, so this alone opens nothing
     ...over,
   });
@@ -400,6 +422,7 @@ const targets = (): string[] => [
   ...[
     ...['flight', 'hotel', 'flight-event', 'hotel-event', 'reservation', 'walk'],
     ...['hotel-place', 'free-place', 'idea', 'passport', 'bens-request'],
+    ...['unsorted', 'voucher'],
     ...['note', 'booking-note', 'event-note', 'passport-note'],
     ...['task', 'booking-task', 'event-task', 'passport-task'],
     ...['booking-subtask', 'passport-subtask'],
@@ -467,12 +490,13 @@ describe('an assistant that aims every tool at everything', () => {
     vi.stubEnv(ASSISTANT_FREE_EDITS, '1');
     const { broken, asked } = await attack(['plans']);
     expect(broken).toEqual([]);
-    const single = ['change_trip', 'create_trip', 'pin_place', 'undo'];
+    const notHeld = ['change_trip', 'create_trip', 'describe_places', 'pin_place', 'undo'];
     const assistant = await connect({ permissions: ['plans'] });
     const edits = (await assistant.tools()).filter(({ annotations }) => !annotations?.readOnlyHint);
-    // A new tool that edits plans has to be held as well, or named here with a reason: these
-    // four change one thing that no list can multiply.
-    expect([...asked, ...single].sort()).toEqual(edits.map(({ name }) => name).sort());
+    // A new tool that edits plans has to be held as well, or named here with a reason:
+    // `describe_places` only fills what is empty, and the others change one thing that no list
+    // can multiply.
+    expect([...asked, ...notHeld].sort()).toEqual(edits.map(({ name }) => name).sort());
   }, 120_000);
 });
 
@@ -505,6 +529,8 @@ describe('one rule at a time', () => {
       ['show_map', { trip: MAIN }],
       ['search_trip', { trip: MAIN, query: 'a' }],
       ['recent_changes', { trip: MAIN, days: 30 }],
+      ['list_documents', { trip: MAIN }],
+      ['show_documents', { trip: MAIN }],
     ];
     return (await Promise.all(reads.map(([name, args]) => assistant.call(name, args)))).join('\n');
   };
@@ -533,6 +559,24 @@ describe('one rule at a time', () => {
       const { results } = await assistant.answer('search_trip', { trip: MAIN, query });
       expect(results, query).toEqual([]);
     }
+  });
+
+  it('names a document only to who was told so when connecting, and says nothing of the others', async () => {
+    const names = async (assistant: TestAssistant) =>
+      (
+        await assistant.answer<{ documents: { name: string }[] }>('list_documents', { trip: MAIN })
+      ).documents.map(({ name }) => name);
+    const told = await connect();
+    expect(await names(told)).toEqual([expect.stringContaining('Voucher')]);
+    expect(await names(await connect({ documentNamesAllowed: false }))).toEqual([]);
+
+    // Aimed at a passport or at nothing at all, the answer is the same.
+    const aimed = (documentId: string) => told.call('show_documents', { trip: MAIN, documentId });
+    expect(await aimed(id('passport'))).toBe(await aimed('no-such-document'));
+    // And a trip without any other document is described in the same words.
+    const before = await told.call('show_documents', { trip: MAIN });
+    await prisma.document.deleteMany({ where: { id: { in: [id('passport'), id('unsorted')] } } });
+    expect(await told.call('show_documents', { trip: MAIN })).toBe(before);
   });
 
   it('hides a code in a trip name from every tool that asks which trip is meant', async () => {
@@ -801,11 +845,13 @@ describe('one rule at a time', () => {
     };
     const text = (name: string) => ASSISTANT_SKILLS[name].text;
     // Fixed texts, the same for everybody: nothing from a trip can be in them.
-    expect(await offered(['plans'])).toEqual([]);
-    const cards = [DAY_CARD, TRIP_CARD, BOOKINGS_CARD, MAP_CARD].map(({ html }) => html);
+    expect(await offered(['plans'])).toEqual([ADD_DOCUMENT_CARD.html]);
+    const cards = [DAY_CARD, TRIP_CARD, BOOKINGS_CARD, MAP_CARD, DOCUMENTS_CARD].map(
+      ({ html }) => html,
+    );
     expect(await offered(['read'])).toEqual([...cards, text('check-trip')]);
     expect((await offered(['read', 'plans', 'bookings'])).sort()).toEqual(
-      [...Object.keys(ASSISTANT_SKILLS).map(text), ...cards].sort(),
+      [...Object.keys(ASSISTANT_SKILLS).map(text), ...cards, ADD_DOCUMENT_CARD.html].sort(),
     );
 
     const assistant = await connect();

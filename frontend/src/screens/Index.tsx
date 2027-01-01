@@ -32,6 +32,7 @@ import {
   INDEX_FOCUS,
   TASK_PARAM,
 } from '../state/nav-state';
+import { DOCUMENT_DRAFT_PARAMS, readDocumentDraft, type DocumentDraft } from '@waypoint/shared';
 import { DOT_SEPARATOR } from '../constants';
 import { t } from '../i18n/he';
 
@@ -65,6 +66,8 @@ export function Index() {
   /** The same shape one kind over: `?doc=<id>` opens the documents screen with that document
    *  open, which is where a note about it sends you (ADR-0153 §8's way-in amendment). */
   const [pendingDocumentId, setPendingDocumentId] = useState<string | undefined>();
+  /** A new document an assistant prepared: the documents screen opens its upload form on it. */
+  const [pendingDraft, setPendingDraft] = useState<DocumentDraft | undefined>();
 
   // Home's quick-access deep-links (ADR-0050): ?booking=<id> opens the bookings
   // screen with that booking's detail on top; ?focus=docs opens the documents
@@ -76,7 +79,8 @@ export function Index() {
     const docId = params.get(DOCUMENT_PARAM);
     const taskId = params.get(TASK_PARAM);
     const focus = params.get(FOCUS_PARAM);
-    if (!id && !docId && !taskId && !focus) return;
+    const draft = readDocumentDraft(params);
+    if (!id && !docId && !taskId && !focus && !draft) return;
     if (id) {
       setPendingBookingId(id);
       setView('bookings');
@@ -85,7 +89,8 @@ export function Index() {
       setPendingDocumentId(docId);
       setView('documents');
     }
-    if (focus === INDEX_FOCUS.DOCS) {
+    if (focus === INDEX_FOCUS.DOCS || draft) {
+      setPendingDraft(draft);
       setView('documents');
     }
     // The Trip Home band's rows and its overflow row both land here (ADR-0188 §6) — the
@@ -109,6 +114,7 @@ export function Index() {
     next.delete(DOCUMENT_PARAM);
     next.delete(TASK_PARAM);
     next.delete(FOCUS_PARAM);
+    for (const name of DOCUMENT_DRAFT_PARAMS) next.delete(name);
     setParams(next, { replace: true });
   }, [params, setParams]);
 
@@ -123,6 +129,7 @@ export function Index() {
   };
   const openDocuments = () => {
     setPendingDocumentId(undefined);
+    setPendingDraft(undefined);
     setView('documents');
   };
   const backToLanding = () => setView('landing');
@@ -137,7 +144,11 @@ export function Index() {
   if (view === 'documents') {
     return (
       <div className="index">
-        <IndexDocumentsView onClose={backToLanding} initialDocumentId={pendingDocumentId} />
+        <IndexDocumentsView
+          onClose={backToLanding}
+          initialDocumentId={pendingDocumentId}
+          initialDraft={pendingDraft}
+        />
       </div>
     );
   }

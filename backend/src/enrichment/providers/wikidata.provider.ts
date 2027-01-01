@@ -49,6 +49,7 @@ import {
   type ProximityConfidence,
 } from '../match';
 import { nearbyWikidataItems, wikipediaSearchItems } from '../geosearch';
+import { fetchMediaWiki } from '../mediawiki';
 import { EnrichmentFetcher } from '../outbound-fetch';
 
 const API = 'https://www.wikidata.org/w/api.php';
@@ -729,7 +730,7 @@ export class WikidataProvider implements EnrichmentProvider {
     url.searchParams.set('language', 'he');
     url.searchParams.set('type', 'item');
     url.searchParams.set('limit', String(SEARCH_LIMIT));
-    const body = await this.fetcher.fetchJson<WbSearchResponse>(url.toString());
+    const body = await fetchMediaWiki<WbSearchResponse>(this.fetcher, url.toString());
     return body.search ?? [];
   }
 
@@ -749,7 +750,7 @@ export class WikidataProvider implements EnrichmentProvider {
     url.searchParams.set('props', props);
     url.searchParams.set('sitefilter', SITE_FILTER);
     url.searchParams.set('languages', NAME_LANGUAGES);
-    const body = await this.fetcher.fetchJson<WbEntitiesResponse>(url.toString());
+    const body = await fetchMediaWiki<WbEntitiesResponse>(this.fetcher, url.toString());
     return Object.values(body.entities ?? {});
   }
 
@@ -764,7 +765,7 @@ export class WikidataProvider implements EnrichmentProvider {
     url.searchParams.set('props', 'labels|aliases|claims|sitelinks');
     url.searchParams.set('sitefilter', SITE_FILTER);
     url.searchParams.set('languages', 'he|en');
-    const body = await this.fetcher.fetchJson<WbEntitiesResponse>(url.toString());
+    const body = await fetchMediaWiki<WbEntitiesResponse>(this.fetcher, url.toString());
     return body.entities?.[qid] ?? null;
   }
 }

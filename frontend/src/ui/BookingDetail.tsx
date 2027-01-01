@@ -216,7 +216,7 @@ export function BookingDetail({
             <PlaceKnowledge
               density={KNOWLEDGE_DENSITY.DECIDING}
               image={knowledgeEnrichment?.image}
-              summary={placeSummary(knowledgeEnrichment)}
+              summary={placeSummary(knowledgeEnrichment, navPlace)}
               onFullPicture={() =>
                 knowledgeEnrichment?.image && setFullPicture(knowledgeEnrichment.image)
               }

@@ -186,4 +186,32 @@ describe('PlaceKnowledge', () => {
     expect(prose.getAttribute('dir')).toBe('auto');
     expect(prose.querySelector('.map-sum-lang')).toBeNull();
   });
+
+  describe('a summary an AI wrote (ADR-0166 §25)', () => {
+    const ai = { sources: [{ url: 'https://termy.example/a', site: 'termy.example' }] };
+    const written = { text: 'מרחצאות תרמיים.', lang: 'he', ai };
+
+    // The one thing that may never be missing, whatever room the host gives it.
+    it.each(Object.values(KNOWLEDGE_DENSITY))('says so at "%s"', (density) => {
+      const { container } = render(<PlaceKnowledge density={density} summary={written} />);
+      expect(container.textContent).toContain(t.map.know.byAi);
+    });
+
+    it('links its sources and can be removed, where there is room', () => {
+      const onRemoveSummary = vi.fn();
+      render(
+        <PlaceKnowledge
+          density={KNOWLEDGE_DENSITY.EXPANDED}
+          summary={written}
+          onRemoveSummary={onRemoveSummary}
+        />,
+      );
+      expect(screen.getByRole('link', { name: 'termy.example' })).toHaveProperty(
+        'href',
+        'https://termy.example/a',
+      );
+      fireEvent.click(screen.getByRole('button', { name: t.map.know.removeSummary }));
+      expect(onRemoveSummary).toHaveBeenCalledOnce();
+    });
+  });
 });

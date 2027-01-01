@@ -622,6 +622,12 @@ export const t = {
       // The hero opens the full-screen zoomable preview (ADR-0062's one permitted zoom). Named
       // for what the tap does, since the picture itself carries no label.
       fullPicture: 'תמונה מלאה',
+      byAi: 'נכתב ב-AI',
+      byAiSources: 'נכתב ב-AI לפי',
+      removeSummary: 'הסרה',
+      removeTitle: 'להסיר את התיאור?',
+      removeBody: 'התיאור יוסר לכל הקבוצה.',
+      removeConfirm: 'הסרת התיאור',
     },
     // A pin that is in view but not in this day (ADR-0121 §6). Its row is not in
     // the sheet, so tapping it is the only way to learn what it is: the tap
@@ -1638,6 +1644,8 @@ export const t = {
       fileRequired: 'צריך לבחור קובץ',
       titleLabel: 'שם',
       titlePlaceholder: 'שם לזיהוי המסמך',
+      attachLabel: 'מצורף אל',
+      dontAttach: 'לא לצרף',
       save: 'העלאה',
       saving: 'מעלה…',
       queued: 'ממתין להעלאה',

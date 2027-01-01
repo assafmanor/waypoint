@@ -232,7 +232,12 @@ export class EnrichmentService {
 
     for (const provider of this.providersToMatch(wanted)) {
       const match = await this.matchSafely(provider, running, failed);
-      if (!match) continue;
+      if (!match) {
+        if (this.registry.identityProviders().includes(provider) && failed.has(provider.id)) {
+          running = { ...running, identityUnknown: true };
+        }
+        continue;
+      }
       matches.set(provider.id, match);
       if (match.settled) running = mergeSettled(running, match.settled);
     }
