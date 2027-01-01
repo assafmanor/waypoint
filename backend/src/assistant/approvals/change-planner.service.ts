@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
+  BOOKING_TYPE,
+  BOOKING_TYPE_ICON,
+  BOOKING_TYPE_TO_CATEGORY,
   bookingEventFields,
   carriesRoute,
   createBookingSchema,
   ENTITY_TYPE,
   EVENT_KIND,
+  hasSpanSchedule,
   routeTitle,
   titlesFromRoute,
   updateEventSchema,
@@ -39,6 +43,7 @@ import type { DeletableType, PlannedChange, PlannedItem } from './approval-plan'
 import { attachedTo } from './attached';
 import { bookingSeed, mentionsTime } from './booking-times';
 
+const MAX_ROOM_LENGTH = 60;
 const { type, provider, flightNumber, gate, confirmationCode } = createBookingSchema.shape;
 
 const placeFields = {
@@ -64,6 +69,7 @@ const factFields = {
   provider: provider.describe('The airline, hire company or site it was booked with.'),
   confirmationCode: confirmationCode.describe('Only one the person gave you.'),
 };
+const room = z.string().trim().min(1).max(MAX_ROOM_LENGTH);
 
 export const newBookingInput = z.object({
   type,
@@ -75,15 +81,22 @@ export const newBookingInput = z.object({
   ...factFields,
   flightNumber: flightNumber.describe('The number of the flight, train or line.'),
   gate,
+  room: room.optional().describe('Hotels only.'),
   ...placeFields,
   ...timeFields,
 });
 export const bookingChangeInput = z.object({
   bookingId: idInput,
+  type: type
+    .optional()
+    .describe(
+      'Only to correct what kind of booking it is. A journey or car hire then needs from and to. What the new kind has no place for is removed, and the person is shown that.',
+    ),
   title: titleInput.optional(),
   ...factFields,
   flightNumber: flightNumber.nullable().describe('null clears it'),
   gate: gate.nullable().describe('null clears it'),
+  room: room.nullable().optional().describe('Hotels only. null clears it'),
   ...placeFields,
   ...timeFields,
 });
@@ -157,6 +170,7 @@ export class ChangePlannerService {
   async addBooking(draft: Draft, input: NewBooking): Promise<void> {
     const { trip } = draft;
     assertPlaces(input.type, input);
+    assertRoom(input.type, input.room);
     if (carriesRoute(input.type) && !(input.from && input.to)) {
       throw new ToolProblem('This needs both places: from and to.');
     }
@@ -172,6 +186,7 @@ export class ChangePlannerService {
       flightNumber: input.flightNumber?.trim() || undefined,
       gate: input.gate?.trim() || undefined,
       confirmationCode: input.confirmationCode?.trim() || undefined,
+      ...(input.room && { details: { room: input.room } }),
     } as Booking;
     // With no places yet, so that bad times are refused before a lookup, which costs money.
     bookingSeed(base, input, undefined, trip.evidence);
@@ -201,34 +216,61 @@ export class ChangePlannerService {
     const booking = draft.before.bookings.find(({ id }) => id === change.bookingId);
     if (!booking) throw new ToolProblem('There is no such booking in this trip.');
     const event = draft.before.events.find(({ bookingId }) => bookingId === booking.id);
-    assertPlaces(booking.type, change);
-    if (change.title && titlesFromRoute(booking.type)) {
+    const kind = change.type ?? booking.type;
+    const switched = kind !== booking.type;
+    assertPlaces(kind, change);
+    assertRoom(kind, change.room);
+    if (switched) assertSwitch(booking, kind, change, event);
+    if (change.title && titlesFromRoute(kind)) {
       throw new ToolProblem('A journey is named by its route. Change from or to instead.');
     }
     if (change.startDate) assertInTrip(trip, change.startDate);
-    if (mentionsTime(change)) bookingSeed(booking, change, event, trip.evidence);
+    if (mentionsTime(change)) bookingSeed({ ...booking, type: kind }, change, event, trip.evidence);
 
     const places = await this.bookingPlaces(draft, change);
     const moved = Object.keys(places).length > 0;
     const text = (value: string | null | undefined) =>
       value === undefined ? undefined : (value?.trim() ?? '');
     const patch: UpdateBookingInput = {
+      type: change.type,
       title:
-        change.title ?? (moved ? routeOf({ ...booking, ...places }, trip.evidence) : undefined),
+        change.title ??
+        (moved || switched
+          ? routeOf({ ...booking, ...places, type: kind }, trip.evidence)
+          : undefined) ??
+        (switched && titlesFromRoute(booking.type)
+          ? nameOf(places.placeId, trip.evidence) || undefined
+          : undefined),
       provider: text(change.provider),
       confirmationCode: text(change.confirmationCode),
       flightNumber: text(change.flightNumber),
       gate: text(change.gate),
+      ...(change.room !== undefined && { details: withRoom(booking.details, change.room) }),
+      ...(switched && switchedFields(booking, kind, change)),
       ...places,
     };
     const next = { ...booking, ...withoutUndefined(patch) } as Booking;
+    if (switched && titlesFromRoute(booking.type) && !titlesFromRoute(kind) && !patch.title) {
+      throw new ToolProblem('This booking was named by its route, so it now needs a title.');
+    }
 
     let seed: BookingEventSeed | undefined;
-    if (mentionsTime(change) || (moved && event)) {
+    if (mentionsTime(change) || ((moved || switched) && event)) {
       seed = bookingSeed(next, change, event, trip.evidence);
     } else if (event && next.title !== booking.title) {
       // Only an update that carries the schedule also renames the event (ADR-0053).
       seed = scheduleOf(event);
+    }
+    if (seed && event && switched) {
+      const ownIcon = event.icon && event.icon !== BOOKING_TYPE_ICON[booking.type];
+      seed = {
+        ...seed,
+        category: BOOKING_TYPE_TO_CATEGORY[kind],
+        icon: ownIcon ? event.icon : BOOKING_TYPE_ICON[kind],
+        // Opening hours of a reception or a counter mean nothing to another kind of booking.
+        startWindowEnd: null,
+        endWindowStart: null,
+      };
     }
     const eventId = event?.id ?? randomUUID();
     const nextEvent = !seed
@@ -247,7 +289,7 @@ export class ChangePlannerService {
       { type: 'booking', booking: next, event: nextEvent },
       sides(draft),
       // "Nothing would change" would tell an assistant that it guessed a hidden code.
-      change.confirmationCode ? ['confirmationCode'] : [],
+      (['confirmationCode', 'room'] as const).filter((field) => change[field]),
     );
     if (!view) throw new ToolProblem('Nothing would change.');
     draft.steps.push({
@@ -488,6 +530,50 @@ function assertPlaces(
       ? 'A journey or a car hire has two places, from and to, and not place.'
       : 'This has one place. Use place, not from and to.',
   );
+}
+
+function assertRoom(bookingType: Booking['type'], room: string | null | undefined): void {
+  if (room && bookingType !== BOOKING_TYPE.HOTEL) throw new ToolProblem('Only a stay has a room.');
+}
+
+/** What the new kind needs and the booking does not have. */
+function assertSwitch(
+  booking: Booking,
+  kind: Booking['type'],
+  { from, to, endTime }: BookingChange,
+  event: TripEvent | undefined,
+): void {
+  const hasRoute = (from || booking.fromPlaceId) && (to || booking.toPlaceId);
+  if (carriesRoute(kind) && !hasRoute) {
+    throw new ToolProblem('This kind of booking needs both places: from and to.');
+  }
+  if (hasSpanSchedule(booking.type) && !hasSpanSchedule(kind) && event?.endDate && !endTime) {
+    throw new ToolProblem('This kind of booking ends the day it starts. Give its endTime as well.');
+  }
+}
+
+/** What the app's own form clears when a booking becomes another kind. */
+function switchedFields(
+  booking: Booking,
+  kind: Booking['type'],
+  change: BookingChange,
+): UpdateBookingInput {
+  const { wifi: _wifi, room: _room, ...kept } = booking.details ?? {};
+  const numbered = titlesFromRoute(kind);
+  return {
+    ...(carriesRoute(kind)
+      ? { placeId: null }
+      : { fromPlaceId: null, toPlaceId: null, endDisplayTimezone: null }),
+    ...(!numbered && !change.flightNumber && { flightNumber: '' }),
+    ...(!numbered && !change.gate && { gate: '' }),
+    ...(booking.type === BOOKING_TYPE.HOTEL && { details: kept }),
+  };
+}
+
+/** `details` is replaced whole on an update, so the rest of it is sent back. */
+function withRoom(details: Booking['details'], room: string | null): Booking['details'] {
+  const { room: _, ...rest } = details ?? {};
+  return room ? { ...rest, room } : rest;
 }
 
 const nameOf = (id: string | undefined, { places }: ZoneEvidence): string =>

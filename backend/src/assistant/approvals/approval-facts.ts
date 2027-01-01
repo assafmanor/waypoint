@@ -15,6 +15,7 @@ import {
   type TripEvent,
   type ZoneEvidence,
 } from '@waypoint/shared';
+import { bookingWifi } from '../read/clean-text';
 import { dayAndClock } from './approval-copy';
 import type { DeletableType } from './approval-plan';
 
@@ -118,6 +119,9 @@ function factsOf(subject: Subject | undefined, evidence: ZoneEvidence): Facts {
     add('flightNumber', booking.flightNumber);
     add('gate', booking.gate);
     add('confirmationCode', booking.confirmationCode);
+    add('room', booking.details?.room as string | undefined);
+    const wifi = bookingWifi(booking.details);
+    add('wifi', wifi && [wifi.network, wifi.password].filter(Boolean).join(' · '));
   }
   return facts;
 }

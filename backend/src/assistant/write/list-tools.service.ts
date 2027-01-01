@@ -24,11 +24,12 @@ import {
   tripInput,
   urlInput,
 } from './inputs';
-import { BOOKING_PROBLEM, ToolProblem } from './tool-problem';
+import { ToolProblem } from './tool-problem';
 import { assertNothingHidden, WriteTripService, type WriteTrip } from './write-trip.service';
 
 const hostInput = {
   eventId: idInput.optional().describe('Attaches it to this plan.'),
+  bookingId: idInput.optional().describe('Attaches it to this booking.'),
   ideaId: idInput.optional().describe('Attaches it to this idea.'),
   placeId: idInput.optional().describe('Attaches it to this place.'),
 };
@@ -177,8 +178,6 @@ export class ListToolsService implements AssistantToolSource {
     if (!task || task.parent?.documentId)
       throw new ToolProblem('There is no such task in this trip.');
     assertAnyChange({ title, details, dueDate, dueTime, important, done });
-    assertNotOnBooking(trip, task);
-    if (task.parent) assertNotOnBooking(trip, task.parent);
     assertNothingHidden(trip, task.title, title);
     assertNothingHidden(trip, task.body, details);
     return task;
@@ -233,7 +232,6 @@ export class ListToolsService implements AssistantToolSource {
     });
     if (!note) throw new ToolProblem('There is no such note in this trip.');
     assertAnyChange({ title, text, url });
-    assertNotOnBooking(trip, note);
     assertNothingHidden(trip, note.title, title);
     assertNothingHidden(trip, note.body, text);
     assertNothingHidden(trip, note.url, url);
@@ -271,25 +269,24 @@ function assertAnyChange(fields: Record<string, unknown>): void {
   }
 }
 
-/** The lock knows a note or task by its own booking. One that hangs on the booking's event is
- *  part of that booking to the people reading it, so it is turned away here. */
-function assertNotOnBooking(
-  trip: WriteTrip,
-  { bookingId, eventId }: { bookingId?: string | null; eventId?: string | null },
-): void {
-  const event = eventId && trip.evidence.events.find(({ id }) => id === eventId);
-  if (bookingId || (event && event.bookingId)) throw new ToolProblem(BOOKING_PROBLEM);
+export interface HostInput {
+  eventId?: string;
+  bookingId?: string;
+  ideaId?: string;
+  placeId?: string;
 }
 
 export function hostOf(
   trip: WriteTrip,
-  { eventId, ideaId, placeId }: { eventId?: string; ideaId?: string; placeId?: string },
-): { eventId?: string; maybeItemId?: string; placeId?: string } {
-  if ([eventId, ideaId, placeId].filter(Boolean).length > 1) {
-    throw new ToolProblem('Attach it to one thing only: a plan, an idea or a place.');
+  { eventId, bookingId, ideaId, placeId }: HostInput,
+): { eventId?: string; bookingId?: string; maybeItemId?: string; placeId?: string } {
+  if ([eventId, bookingId, ideaId, placeId].filter(Boolean).length > 1) {
+    throw new ToolProblem('Attach it to one thing only: a plan, a booking, an idea or a place.');
   }
-  assertNotOnBooking(trip, { eventId });
-  return { eventId, maybeItemId: ideaId, placeId };
+  // A booking and its plan are one thing to people, and the app attaches to the booking.
+  const booked = trip.evidence.events.find(({ id }) => id === eventId)?.bookingId;
+  if (booked) return { bookingId: booked };
+  return { eventId, bookingId, maybeItemId: ideaId, placeId };
 }
 
 export function deadline(

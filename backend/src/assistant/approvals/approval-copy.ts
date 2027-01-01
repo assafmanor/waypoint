@@ -47,6 +47,8 @@ const FIELD: Record<string, string> = {
   flightNumber: 'מספר',
   gate: 'שער',
   confirmationCode: 'קוד אישור',
+  room: 'חדר',
+  wifi: 'WiFi',
   body: 'תוכן',
   url: 'קישור',
   dueAt: 'תאריך יעד',
@@ -103,8 +105,8 @@ export function itemLines(item: ApprovalItem, { clean, showSecrets }: BoxOptions
 
   const value = (field: ApprovalField, raw: string | null, side: 'before' | 'after') => {
     if (raw === null || raw === '') return '-';
-    // The new code came from the assistant, so showing it back tells it nothing.
-    if (field.field === 'confirmationCode') return side === 'after' || showSecrets ? raw : HIDDEN;
+    // A new one came from the assistant, so showing it back tells it nothing.
+    if (SECRET_FIELDS.has(field.field)) return side === 'after' || showSecrets ? raw : HIDDEN;
     if (field.field === 'type') return TYPE[raw as BookingType] ?? raw;
     if (WORDS[field.field]?.[raw]) return WORDS[field.field][raw];
     if (field.field === 'kind') return raw === 'hard' ? 'קשיח' : 'גמיש';
@@ -123,6 +125,7 @@ export function itemLines(item: ApprovalItem, { clean, showSecrets }: BoxOptions
   return [tag ? `${title} · ${tag}` : title, ...lines].join('\n');
 }
 
+const SECRET_FIELDS = new Set(['confirmationCode', 'room', 'wifi']);
 const END_FIELDS = new Set(['endsAt', 'endWindowStart']);
 
 function labelOf({ bookingType }: ApprovalItem, field: string): string {
