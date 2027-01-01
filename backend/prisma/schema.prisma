@@ -424,6 +424,9 @@ model Place {
   // survive deleting the idea it was written through — and it is why the map's category pills
   // are no longer a control with nowhere to write.
   category         EventCategory?
+  // Written by a member's own AI assistant (ADR-0166 §25), as `aiSummarySchema`. Here and not on
+  // `PlaceEnrichment`, which every trip shares.
+  aiSummary        Json?
   rating           Float? // Google aggregate rating 0–5 (ADR-0109 §9)
   userRatingsTotal Int? // count behind `rating`
   createdAt        DateTime       @default(now())

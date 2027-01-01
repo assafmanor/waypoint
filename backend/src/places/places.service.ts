@@ -171,6 +171,7 @@ export class PlacesService {
               icon: input.icon,
               nickname: input.nickname,
               category: input.category,
+              aiSummary: input.aiSummary ?? undefined,
               // Present only on an undo restoring a row we cached ourselves (ADR-0157 §4);
               // every ordinary create leaves them undefined and Google fills them on enrich.
               rating: input.rating,
@@ -235,6 +236,7 @@ export class PlacesService {
             // old label in force, which is the one thing a cleared field must not do.
             ...(input.nickname !== undefined && { nickname: input.nickname || null }),
             ...(input.category !== undefined && { category: input.category }),
+            ...(input.aiSummary !== undefined && { aiSummary: input.aiSummary ?? Prisma.DbNull }),
             ...(input.rating !== undefined && { rating: input.rating }),
             ...(input.userRatingsTotal !== undefined && {
               userRatingsTotal: input.userRatingsTotal,

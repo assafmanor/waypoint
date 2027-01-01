@@ -1135,6 +1135,7 @@ async function reverseRest(deps: VerbDeps, desc: UndoDescriptor): Promise<void> 
         lat: place.lat,
         lng: place.lng,
         icon: place.icon,
+        aiSummary: place.aiSummary,
         // Google's numbers, restorable only because `createPlaceSchema` accepts them —
         // nothing else could hand them back without paying for a second Details call.
         rating: place.rating,

@@ -99,7 +99,7 @@ Added 2026-12-31, after Muse changed much of the owner's trip in under a minute 
 - **It is not one transaction**, unlike a booking change, since the tools read outside one. It is claimed first, so two taps run once, and goes back to waiting if nothing could be saved.
 - **It runs without a grant**, so a yes to a large edit never opens a booking. It therefore needs only `plans`, and so does `check_approvals`.
 - **The count is in memory.** A restart starts it again, and a second server instance would keep its own.
-- **`change_trip`, `create_trip`, `pin_place` and `undo` are not counted**: each changes one thing. The attack test fails for a new editing tool that is neither held nor named there.
+- **`change_trip`, `create_trip`, `pin_place` and `undo` are not counted**: each changes one thing. Neither is `describe_places`, which only fills a place that has no description ([0166](0166-place-enrichment-is-a-multi-source-pipe.md) §25). The attack test fails for a new editing tool that is neither held nor named there.
 - Refused: a preview that the assistant confirms by calling again. It cannot tell a person's yes from an assistant that did not ask.
 
 ### How a request is undone

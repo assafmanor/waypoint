@@ -250,6 +250,7 @@ function sample(name: string, schema: JsonSchema, base: { trip: string; date: st
   if (/time$/i.test(name)) return '10:00';
   if (name === 'country') return 'JP';
   if (schema.type === 'boolean') return true;
+  if (schema.items) return [sample(name, schema.items, base)];
   if (schema.type === 'number' || schema.type === 'integer') return 1;
   if (schema.properties) {
     return Object.fromEntries(

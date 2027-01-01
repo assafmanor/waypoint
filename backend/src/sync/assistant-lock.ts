@@ -162,7 +162,8 @@ export class AssistantLock {
  *
  * `since` re-reads the earlier rows by id even if they stopped qualifying, so turning a hard
  * event soft shows up as a change instead of an absence. Places are ONLY re-read: a place that
- * newly qualifies was picked, not edited.
+ * newly qualifies was picked, not edited. Their description is left open: it says what the
+ * place is, and nothing about what was booked.
  */
 async function protectedRows(
   tx: Tx,
@@ -212,6 +213,7 @@ async function protectedRows(
   add(
     ENTITY_TYPE.PLACE,
     await tx.place.findMany({
+      omit: { aiSummary: true, updatedAt: true, updatedBy: true },
       where: since
         ? { tripId, id: { in: earlier(ENTITY_TYPE.PLACE) } }
         : {

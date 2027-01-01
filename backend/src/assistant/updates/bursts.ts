@@ -341,7 +341,7 @@ function untoldFields(net: Net): UpdateField[] {
   }
   const named = raw.map((field): UpdateField => {
     if (field === 'confirmationCode') return field;
-    return field === 'body' || field === 'url' ? 'text' : 'other';
+    return ['body', 'url', 'aiSummary'].includes(field) ? 'text' : 'other';
   });
   return [...new Set(named)];
 }
