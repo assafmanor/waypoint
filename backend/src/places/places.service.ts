@@ -307,6 +307,11 @@ export class PlacesService {
     return results;
   }
 
+  /** What a place is called in English. The app's own answers are in Hebrew where Google has it. */
+  englishDetails(googlePlaceId: string): Promise<PlaceDetails> {
+    return this.google.placeDetails(googlePlaceId, undefined, 'en');
+  }
+
   /**
    * Enrich-on-pick (create-or-link), the cost floor (ADR-0108 §3). Dedup-before-spend:
    * a place already enriched in this trip returns its cached row with **zero** Google
