@@ -1,6 +1,6 @@
 // TEMPORARY, staging only: removed before merge.
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { photoNamedForPlace, tellingWords } from './commons-files';
+import { haversineMeters } from '@waypoint/shared';
 import { EnrichmentFetcher } from './outbound-fetch';
 
 const CASES: [string, number, number][] = [
@@ -21,14 +21,9 @@ const CASES: [string, number, number][] = [
   ['Stútur crater', 64.01304, -19.04078],
   ['Sigöldugljúfur', 64.1627, -19.14087],
   ['Eldhraun Lava Field', 63.74587, -18.16104],
-  ['Skogafoss Bistro Bar', 63.52717, -19.51117],
-  ['Osteria da Fortunata - Pantheon', 41.89929, 12.47645],
   ["All'Antico Vinaio", 41.89996, 12.47648],
   ['Polana Rozrywkowo', 49.28472, 19.89225],
   ['Alpaki Gubałówka mini zoo', 49.30574, 19.92949],
-  ['Arctic Adventures Silfra Fissure', 64.25628, -21.11614],
-  ['Jökulsárlón Glacier Lagoon Boat Tours and Cafe', 64.04855, -16.17927],
-  ['Dworzec Autobusowy', 49.30084, 19.96259],
   // Places that have an item too, so the picks can be judged against a known subject.
   ['Gullfoss', 64.3271, -20.1199],
   ['Kirkjufell', 64.9416, -23.3069],
@@ -48,25 +43,66 @@ export class StagingProbe implements OnModuleInit {
 
   private async run(): Promise<void> {
     for (const [name, lat, lng] of CASES) {
-      const seen: string[] = [];
-      const spy = {
-        fetchJson: async (url: string) => {
-          const body = await this.fetcher.fetchJson<{
-            query?: { pages?: Record<string, { title?: string }> };
-          }>(url);
-          seen.push(...Object.values(body.query?.pages ?? {}).map((page) => page.title ?? '?'));
-          return body;
+      const bare = name.replace(/\(.*?\)|[-–'"]/g, ' ').trim();
+      const short = bare.split(/\s+/)[0];
+      const searches: Record<string, Record<string, string>> = {
+        // Everything geotagged beside the pin, whatever it is called.
+        near: {
+          generator: 'geosearch',
+          ggsnamespace: '6',
+          ggscoord: `${lat}|${lng}`,
+          ggsradius: '1000',
+          ggslimit: '50',
         },
-      } as unknown as EnrichmentFetcher;
-      try {
-        const found = await photoNamedForPlace(spy, { name, lat, lng });
-        this.logger.log(
-          `PROBE ${JSON.stringify({ name, words: tellingWords(name), pick: found?.filename ?? null, d: found && Math.round(found.distanceMeters), seen: seen.slice(0, 8) })}`,
-        );
-      } catch (err) {
-        this.logger.log(`PROBE ${JSON.stringify({ name, error: (err as Error).message })}`);
+        name5km: {
+          generator: 'search',
+          gsrnamespace: '6',
+          gsrlimit: '20',
+          gsrsearch: `nearcoord:5km,${lat},${lng} ${bare}`,
+        },
+        first5km: {
+          generator: 'search',
+          gsrnamespace: '6',
+          gsrlimit: '20',
+          gsrsearch: `nearcoord:5km,${lat},${lng} ${short}`,
+        },
+        anywhere: {
+          generator: 'search',
+          gsrnamespace: '6',
+          gsrlimit: '20',
+          gsrsearch: bare,
+        },
+      };
+      for (const [kind, params] of Object.entries(searches)) {
+        const url = new URL('https://commons.wikimedia.org/w/api.php');
+        const all = { action: 'query', format: 'json', prop: 'coordinates', colimit: 'max' };
+        for (const [k, v] of Object.entries({ ...all, ...params })) url.searchParams.set(k, v);
+        try {
+          const body = await this.fetcher.fetchJson<{
+            query?: {
+              pages?: Record<
+                string,
+                { title: string; coordinates?: { lat: number; lon: number }[] }
+              >;
+            };
+          }>(url.toString());
+          const files = Object.values(body.query?.pages ?? {}).map((page) => {
+            const at = page.coordinates?.[0];
+            const d = at
+              ? Math.round(haversineMeters({ lat, lng }, { lat: at.lat, lng: at.lon }))
+              : '-';
+            return `${page.title.slice(5, 65)}@${d}`;
+          });
+          this.logger.log(
+            `PROBE2 ${JSON.stringify({ name, kind, n: files.length, files: files.slice(0, kind === 'near' ? 14 : 8) })}`,
+          );
+        } catch (err) {
+          this.logger.log(
+            `PROBE2 ${JSON.stringify({ name, kind, error: (err as Error).message })}`,
+          );
+        }
+        await new Promise((resolve) => setTimeout(resolve, 300));
       }
-      await new Promise((resolve) => setTimeout(resolve, 500));
     }
   }
 }
