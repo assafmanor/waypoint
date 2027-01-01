@@ -247,13 +247,13 @@ describe('/mcp', () => {
       it.each([
         ['off', ['read', 'plans', 'bookings'], []],
         ['read', ['read', 'plans', 'bookings'], ['check-trip']],
-        ['plans', ['read', 'plans', 'bookings'], ['check-trip', 'plan-a-day']],
+        ['plans', ['read', 'plans', 'bookings'], ['check-trip', 'fill-free-time', 'plan-a-day']],
         ['bookings', ['read'], ['check-trip']],
         ['bookings', ['plans', 'bookings'], []],
         [
           'bookings',
           ['read', 'plans', 'bookings'],
-          ['add-booking-from-email', 'check-trip', 'plan-a-day'],
+          ['add-booking-from-email', 'check-trip', 'fill-free-time', 'plan-a-day'],
         ],
       ])('with access %s and permissions %j, offers %j', async (access, permissions, names) => {
         vi.stubEnv(ASSISTANT_ACCESS, access);
