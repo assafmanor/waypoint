@@ -11,6 +11,7 @@ const logout = vi.fn().mockResolvedValue(undefined);
 const login = vi.fn();
 const setTripId = vi.fn();
 const GONE = new Error('gone');
+const REFUSED = new Error('500');
 
 vi.mock('../../state/auth-state', () => ({
   useAuth: () => ({ me: { user: { email: 'noam@example.com' } }, login, logout }),
@@ -24,6 +25,7 @@ vi.mock('../../lib/approval-api', () => ({
   fetchApproval,
   answerApproval,
   isApprovalGoneError: (err: unknown) => err === GONE,
+  isApprovalRefusedError: (err: unknown) => err === REFUSED,
 }));
 
 const { default: AssistantApproval } = await import('./AssistantApproval');
@@ -164,6 +166,50 @@ describe('a waiting change', () => {
     fireEvent.click(await screen.findByRole('button', { name: copy.yes.update }));
     expect((await screen.findByRole('alert')).textContent).toBe(copy.failed);
     expect(button(copy.yes.update).disabled).toBe(false);
+  });
+
+  it('says nothing changed when the server could not save it, and allows another try', async () => {
+    answerApproval.mockRejectedValue(REFUSED);
+    render(page());
+    fireEvent.click(await screen.findByRole('button', { name: copy.yes.update }));
+    expect((await screen.findByRole('alert')).textContent).toBe(copy.notSaved.retry);
+    expect(button(copy.yes.update).disabled).toBe(false);
+  });
+
+  it('shows what really happened when only the answer was lost', async () => {
+    answerApproval.mockRejectedValue(new TypeError('network'));
+    render(page());
+    const yes = await screen.findByRole('button', { name: copy.yes.update });
+    fetchApproval.mockResolvedValue(view({ status: 'approved' }));
+    fireEvent.click(yes);
+    await screen.findByText(copy.approved.now);
+  });
+
+  it('names what was not saved, apart from what was', async () => {
+    answerApproval.mockResolvedValue(
+      view({
+        status: 'not_saved',
+        items: [
+          { ...PLAN, title: 'נשמר', saved: true },
+          { ...PLAN, entityId: 'e2', title: 'נפל', saved: false },
+        ],
+      }),
+    );
+    render(page());
+    fireEvent.click(await screen.findByRole('button', { name: copy.yes.update }));
+    await screen.findByText(copy.notSaved.some);
+    expect(screen.queryByText(copy.approved.now)).toBeNull();
+    expect(text()).toContain(copy.notSaved.someBody(1, 2));
+    const all = text();
+    expect(all.indexOf(copy.notSaved.list)).toBeLessThan(all.indexOf('נפל'));
+    expect(all.indexOf('נפל')).toBeLessThan(all.lastIndexOf(copy.notSaved.savedList));
+  });
+
+  it('waits while it is being saved, then shows the outcome', async () => {
+    fetchApproval.mockResolvedValueOnce(view({ status: 'saving' }));
+    fetchApproval.mockResolvedValue(view({ status: 'approved' }));
+    render(page());
+    await screen.findByText(copy.approved.before, {}, { timeout: 4000 });
   });
 
   it('shows a field it has no word for instead of hiding it', async () => {

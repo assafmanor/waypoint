@@ -93,7 +93,7 @@ export class ListToolsService implements AssistantToolSource {
             this.trips.forEach(
               input.tasks,
               ({ title }) => ({ title }),
-              (task) => this.addTask(trip, caller.userId, task),
+              (task, id) => this.addTask(trip, caller.userId, task, id),
             ),
           ),
       }),
@@ -126,7 +126,7 @@ export class ListToolsService implements AssistantToolSource {
             this.trips.forEach(
               input.notes,
               ({ title }) => ({ title }),
-              (note) => this.addNote(trip, caller.userId, note),
+              (note, id) => this.addNote(trip, caller.userId, note, id),
             ),
           ),
       }),
@@ -153,8 +153,10 @@ export class ListToolsService implements AssistantToolSource {
     trip: WriteTrip,
     userId: string,
     task: z.output<typeof newTaskInput>,
+    id: string | undefined,
   ): Promise<Record<string, unknown>> {
     const saved = await this.tasks.create(trip.id, userId, {
+      id,
       title: task.title,
       body: task.details,
       ...deadline(trip, task.dueDate, task.dueTime),
@@ -208,9 +210,11 @@ export class ListToolsService implements AssistantToolSource {
     trip: WriteTrip,
     userId: string,
     note: z.output<typeof newNoteInput>,
+    id: string | undefined,
   ): Promise<Record<string, unknown>> {
     assertHasContent(note);
     const saved = await this.notes.create(trip.id, userId, {
+      id,
       title: note.title,
       body: note.text,
       url: note.url,

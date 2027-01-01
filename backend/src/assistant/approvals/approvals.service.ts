@@ -42,6 +42,8 @@ type Tx = Prisma.TransactionClient;
 type Channel = 'assistant' | 'page';
 
 const WAIT_MS = 24 * 60 * 60 * 1000;
+/** A run still unfinished after this was cut off, most likely by a restart. */
+const SAVING_MS = 2 * 60 * 1000;
 /** Each one is a question somebody has to read. */
 const MAX_WAITING = 20;
 
@@ -233,19 +235,22 @@ export class ApprovalsService {
    *  grant, so the booking lock holds whatever the person approved. */
   private async runCall(row: Row, { tool, input }: HeldCall, via: Channel): Promise<void> {
     const { tripId, userId, connectionId } = row;
+    const requestId = randomUUID();
+    const plan = planOf(row);
     const { count } = await this.prisma.pendingApproval.updateMany({
       where: { ...answerable(), id: row.id, trip: { assistantsAllowed: true } },
-      data: { status: 'approved', answeredAt: new Date(), answeredVia: via },
+      data: { status: 'approved', answeredAt: new Date(), answeredVia: via, requestId },
     });
     if (count === 0) return;
     const connection = await this.prisma.assistantConnection.findUniqueOrThrow({
       where: { id: connectionId },
     });
     const assistantName = connection.name;
-    const context = { connectionId, assistantName, userId, requestId: randomUUID(), tool };
+    const itemIds = plan.items.map(({ view }) => view.entityId);
+    const context = { connectionId, assistantName, userId, requestId, tool, itemIds };
     try {
       const result = await runAsAssistant(context, async () => {
-        const ids = await this.savePlaces(tripId, userId, planOf(row).newPlaces);
+        const ids = await this.savePlaces(tripId, userId, plan.newPlaces);
         const caller = { ...connection, connectionId, assistantName };
         return this.heldTools.run(tool, caller, { ...withSavedPlaces(input, ids), trip: tripId });
       });
@@ -258,10 +263,29 @@ export class ApprovalsService {
       // whether the trip moved on.
       await this.prisma.pendingApproval.updateMany({
         where: { id: row.id, status: 'approved' },
-        data: { status: 'pending', answeredAt: null, answeredVia: null },
+        data: { status: 'pending', answeredAt: null, answeredVia: null, requestId: null },
       });
       throw err;
     }
+    // Outside the `try`: failing here must not reopen a request that did change the trip.
+    await this.prisma.pendingApproval.update({
+      where: { id: row.id },
+      data: { finishedAt: new Date() },
+    });
+  }
+
+  /** What an approved large edit did not save, by item id. Read from the change log, which is
+   *  written with each item, so it holds even when a restart cut the run short. */
+  private async notSaved(row: Row): Promise<Set<string>> {
+    const { status, requestId, tripId } = row;
+    if (status !== 'approved' || !requestId) return new Set();
+    const ids = planOf(row).items.map(({ view }) => view.entityId);
+    const saved = await this.prisma.change.findMany({
+      where: { tripId, assistantRequestId: requestId, entityId: { in: ids } },
+      select: { entityId: true },
+    });
+    const done = new Set(saved.map(({ entityId }) => entityId));
+    return new Set(ids.filter((id) => !done.has(id)));
   }
 
   private async savePlaces(
@@ -331,6 +355,11 @@ export class ApprovalsService {
   }
 
   private async statusOf(row: Row): Promise<ApprovalViewStatus> {
+    if (row.status === 'approved') {
+      if ((await this.notSaved(row)).size === 0) return 'approved';
+      const running = !row.finishedAt && Date.now() - row.answeredAt!.getTime() < SAVING_MS;
+      return running ? 'saving' : 'not_saved';
+    }
     if (row.status !== 'pending') return row.status;
     if (row.expiresAt.getTime() <= Date.now()) return 'expired';
     if (
@@ -363,9 +392,20 @@ export class ApprovalsService {
       requestedAt: row.createdAt.toISOString(),
       expiresAt: row.expiresAt.toISOString(),
       answeredAt: row.answeredAt?.toISOString() ?? null,
-      items:
-        status === 'stale' ? await this.outdated(row, plan) : plan.items.map(({ view }) => view),
+      items: await this.itemsOf(row, plan, status),
     };
+  }
+
+  private async itemsOf(
+    row: Row,
+    plan: StoredPlan,
+    status: ApprovalViewStatus,
+  ): Promise<ApprovalItem[]> {
+    if (status === 'stale') return this.outdated(row, plan);
+    const items = plan.items.map(({ view }) => view);
+    if (status !== 'not_saved') return items;
+    const missing = await this.notSaved(row);
+    return items.map((item) => ({ ...item, saved: !missing.has(item.entityId) }));
   }
 
   private async outdated(row: Row, plan: StoredPlan): Promise<ApprovalItem[]> {

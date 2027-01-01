@@ -6,6 +6,7 @@ import {
   answerApproval,
   fetchApproval,
   isApprovalGoneError,
+  isApprovalRefusedError,
   type ApprovalAnswer,
 } from '../../lib/approval-api';
 import {
@@ -30,6 +31,7 @@ import { AssistantScreen } from './AssistantScreen';
 import './approval.css';
 
 const copy = assistantCopy.approval;
+const SAVING_RECHECK_MS = 2000;
 
 type State = { step: 'loading' | 'failed' | 'gone' } | { step: 'ready'; view: ApprovalView };
 
@@ -63,6 +65,13 @@ export default function AssistantApproval() {
     if (!pending) return;
     return observeVisibility({ onResume: () => void load() });
   }, [pending, load]);
+
+  const saving = state.step === 'ready' && state.view.status === 'saving';
+  useEffect(() => {
+    if (!saving) return;
+    const timer = setInterval(() => void load(), SAVING_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [saving, load]);
 
   const view = state.step === 'ready' ? state.view : null;
   return (
@@ -120,18 +129,21 @@ function Question({
   onGone: () => void;
 }) {
   const [sending, setSending] = useState<ApprovalAnswer | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const words = wordsFor(view);
   const now = getNow();
 
   const send = async (answer: ApprovalAnswer) => {
     setSending(answer);
-    setFailed(false);
+    setFailed(null);
     try {
       onAnswered(await answerApproval(view.id, answer));
     } catch (err) {
       if (isApprovalGoneError(err)) return onGone();
-      setFailed(true);
+      const now = await fetchApproval(view.id).catch(() => null);
+      if (now && now.status !== 'pending') return onAnswered(now);
+      const unchanged = now && isApprovalRefusedError(err);
+      setFailed(unchanged ? copy.notSaved.retry : copy.failed);
       setSending(null);
     }
   };
@@ -149,7 +161,7 @@ function Question({
         {copy.until(whenLabel(view.expiresAt, now))}
       </p>
       {offline && <StatusBanner tone="offline">{copy.offlineAsk}</StatusBanner>}
-      <FormError>{failed && copy.failed}</FormError>
+      <FormError>{failed}</FormError>
       <FormActions
         primary={{
           label: copy.yes[words],
@@ -300,25 +312,30 @@ function Answered({ view, justAnswered }: { view: ApprovalView; justAnswered: bo
             body={copy.approvedBody(whenLabel(view.answeredAt ?? view.requestedAt, now))}
             action={action}
           />
-          <div className="set-sec-title">{copy.approvedList}</div>
-          {view.items.map((item) => (
-            <section key={`${item.entityType}:${item.entityId}`} className="set-card appr-item">
-              <ItemHead item={item} tag={item.action === 'delete' ? copy.wasDeleted : undefined} />
-              {item.action !== 'delete' && (
-                <dl className="appr-facts">
-                  {item.fields.map((field) => (
-                    <Fact
-                      key={field.field}
-                      label={fieldLabel(item, field.field)}
-                      value={showValue(item, field, field.after)}
-                    />
-                  ))}
-                </dl>
-              )}
-            </section>
-          ))}
+          <Outcome title={copy.approvedList} items={view.items} />
         </>
       );
+    case 'saving':
+      return <LoadingState label={copy.saving} />;
+    case 'not_saved': {
+      const saved = view.items.filter((item) => item.saved);
+      return (
+        <>
+          <EmptyState
+            icon={<Icon name="warn" />}
+            title={saved.length > 0 ? copy.notSaved.some : copy.notSaved.all}
+            body={
+              saved.length > 0
+                ? copy.notSaved.someBody(saved.length, view.items.length)
+                : copy.notSaved.allBody
+            }
+            action={action}
+          />
+          <Outcome title={copy.notSaved.list} items={view.items.filter((item) => !item.saved)} />
+          {saved.length > 0 && <Outcome title={copy.notSaved.savedList} items={saved} />}
+        </>
+      );
+    }
     case 'stale':
       return (
         <>
@@ -363,6 +380,31 @@ function Answered({ view, justAnswered }: { view: ApprovalView; justAnswered: bo
         />
       );
   }
+}
+
+/** What an approval did, or did not do, to each item. */
+function Outcome({ title, items }: { title: string; items: ApprovalItem[] }) {
+  return (
+    <>
+      <div className="set-sec-title">{title}</div>
+      {items.map((item) => (
+        <section key={`${item.entityType}:${item.entityId}`} className="set-card appr-item">
+          <ItemHead item={item} tag={item.action === 'delete' ? copy.wasDeleted : undefined} />
+          {item.action !== 'delete' && (
+            <dl className="appr-facts">
+              {item.fields.map((field) => (
+                <Fact
+                  key={field.field}
+                  label={fieldLabel(item, field.field)}
+                  value={showValue(item, field, field.after)}
+                />
+              ))}
+            </dl>
+          )}
+        </section>
+      ))}
+    </>
+  );
 }
 
 function StaleItem({ item, now }: { item: ApprovalItem; now: number }) {

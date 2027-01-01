@@ -669,6 +669,18 @@ describe('changes that wait for approval (ADR-0245)', () => {
         (await prisma.pendingApproval.findUniqueOrThrow({ where: { id: view.id } })).answeredVia,
       ).toBe('assistant');
     });
+
+    it('says that nothing was saved when saving fails, and keeps the request open', async () => {
+      const { id } = await hotel();
+      const view = await ask('change_bookings', { changes: [{ bookingId: id, provider: 'X' }] });
+      const broken = vi.spyOn(bookings, 'update').mockRejectedValueOnce(new Error('down'));
+      const yes = { kind: 'elicit', action: 'accept', content: { answer: 'approve' } };
+      const answer = await box.answer(caller, 'change_bookings', view.id, yes as never);
+      broken.mockRestore();
+      expect(answer).toMatchObject({ status: 'pending' });
+      expect(answer.message).toContain('could not save');
+      expect((await approvals.read(USER, view.id)).status).toBe('pending');
+    });
   });
 
   it('asks nothing until every place and time is settled', async () => {
