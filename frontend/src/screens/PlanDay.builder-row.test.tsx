@@ -19,7 +19,7 @@
 // options; both are tested where they live. This is about the row.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { EVENT_KIND, EVENT_STATUS, type TripEvent } from '@waypoint/shared';
+import { EVENT_KIND, EVENT_STATUS, iconForCategory, type TripEvent } from '@waypoint/shared';
 import { useMemo, type ReactElement } from 'react';
 import { BuilderRow } from './PlanDay';
 import { wrapNav } from '../test/nav-harness';
@@ -400,6 +400,11 @@ describe('the badge photo (ADR-0219 §1)', () => {
     const { container } = row(A);
     expect(photoImg(container)).toBeNull();
     expect(container.querySelector('.bld-bd')!.hasAttribute('data-photo')).toBe(false);
+  });
+
+  it('wears its category’s glyph when none was stored, as on a plan an assistant added', () => {
+    const { container } = row({ ...A, category: 'nature' });
+    expect(container.querySelector('.bld-bd')!.textContent).toBe(iconForCategory('nature'));
   });
 });
 

@@ -3,6 +3,7 @@
 // morning, as the plan face that turns into the board. Two hosts reading one derivation is
 // the rule ADR-0193 §2 set for the hero's numbers, extended to its tier and its clock.
 import type { Trip, TripEvent, ZoneEvidence } from '@waypoint/shared';
+import { eventDisplayIcon } from './glance';
 import { daysUntilStart, tripToday } from './mode';
 import { eventZones, liveZone, liveZoneContext } from './places';
 import {
@@ -59,7 +60,7 @@ export function prepHeroFacts(input: {
       // The event's own zone, the way every other surface prints a clock (ADR-0107 §2).
       const zones = eventZones(first, liveZoneContext(now.getTime(), zoneEvidence));
       eve.title = first.title;
-      eve.icon = first.icon;
+      eve.icon = eventDisplayIcon(first);
       eve.time = formatTime(first.startsAt!, zones.startZone);
     }
   }

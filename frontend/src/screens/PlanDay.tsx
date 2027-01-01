@@ -176,7 +176,7 @@ import {
 } from '../lib/day-entries';
 import { nowLinePlacement } from '../lib/now-line';
 import { NOW_POSTURE, NowMarker } from '../ui/domain/NowMarker';
-import { ambientSpanLabel, dayBookendStays, isStayRow } from '../lib/glance';
+import { ambientSpanLabel, dayBookendStays, eventDisplayIcon, isStayRow } from '../lib/glance';
 import { autoIsolate } from '../lib/bidi';
 import { bookingWhen } from '../lib/booking-journey';
 import { edgeSentence } from '../lib/transitions';
@@ -1114,7 +1114,7 @@ export function PlanDay() {
           key={e.id}
           compact
           className="skipped-card"
-          icon={e.icon}
+          icon={eventDisplayIcon(e)}
           title={e.title}
           meta={parkedTag(e, bookings)}
           // **A tap opens the card's sheet** (ADR-0231 §2, F2, amending ADR-0116 §5a): a parked
@@ -2145,7 +2145,7 @@ export function ResolveSheet({
           {softMovers.map((e) => (
             <button key={e.id} className="resolve-mover" onClick={() => chooseMover(e)}>
               <span className="ic" aria-hidden="true">
-                {e.icon}
+                {eventDisplayIcon(e)}
               </span>
               <span className="nm">{e.title}</span>
               <span className="tm" dir="auto">
@@ -2160,7 +2160,7 @@ export function ResolveSheet({
           {hardAnchors.map((e) => (
             <div key={e.id} className="resolve-mover anchor">
               <span className="ic" aria-hidden="true">
-                {e.icon}
+                {eventDisplayIcon(e)}
               </span>
               <span className="nm">{e.title}</span>
               <span className="anchor-note">
@@ -2937,7 +2937,7 @@ export function BuilderRow({
           trip is a browsable archive (ADR-0040) and looking at a place changes
           nothing. */}
       <PlaceBadge className="bld-bd" onShowOnMap={onShowOnMap} photoUrl={photoUrl}>
-        {event.icon}
+        {eventDisplayIcon(event)}
       </PlaceBadge>
       {/* **THE ROW'S TAP IS A READ NOW, NOT AN EDIT** (ADR-0174 §4). It opened `EventForm`
           — so reading an event meant opening its editor and scrolling past a category grid,
