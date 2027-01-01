@@ -112,14 +112,25 @@ export interface DayMoment {
  * **A settled reference is never "next"**, the same rule `until` follows one field up: what a
  * human has closed cannot be the thing you are heading for.
  *
+ * **What is happening now outranks what is next.** Its start has passed, so the rule above
+ * alone skipped it and put the row's `עכשיו` beside a later visit's time. The caller says which
+ * event that is (`currentDestination`), because this must not become a second answer to "now".
+ *
  * Falls back to the day's first moment with no clock to reason with — this is the one place in
  * the file that reads one, and it stays optional so the pure derivations above cannot.
  */
-export function relevantMoment(day: DayUsage, nowMs?: number): DayMoment | undefined {
+export function relevantMoment(
+  day: DayUsage,
+  nowMs?: number,
+  nowEventId?: string,
+): DayMoment | undefined {
   const moments = day.moments ?? [];
   if (moments.length <= 1 || nowMs == null) return moments[0];
   const clocked = moments.filter((m) => m.at != null);
   if (clocked.length === 0) return moments[0];
+  // The last of its moments: a loop ride has both ends here, and mid-ride you are heading back.
+  const current = nowEventId ? clocked.filter((m) => m.eventId === nowEventId).pop() : undefined;
+  if (current) return current;
   return clocked.find((m) => !m.settled && m.at! > nowMs) ?? clocked[clocked.length - 1];
 }
 
@@ -685,6 +696,9 @@ export interface PlaceOrderContext {
    *  resolve events, which then rank every clocked moment as known — the behaviour this
    *  had before the two questions were told apart. */
   eventById?: (id: string) => TripEvent | undefined;
+  /** The event in progress (`currentDestination`), so a place visited more than once today
+   *  names the visit you are on. See {@link relevantMoment}. */
+  nowEventId?: string;
   /** `useMode().phase`. A finished trip (`'past'`) orders as if there were no clock:
    *  see {@link listClock}. */
   phase?: TripPhase;
@@ -713,7 +727,10 @@ export function isDayUsagePast(day: DayUsage, nowMs: number, today?: string): bo
 /** What resolving a place's day needs: the scope, plus the clock where the caller
  *  already holds one. Omitting the clock is a real choice, not a shortcut — see
  *  {@link placeDay}. */
-export type PlaceDayContext = Pick<PlaceOrderContext, 'onDate' | 'nowMs' | 'today' | 'phase'>;
+export type PlaceDayContext = Pick<
+  PlaceOrderContext,
+  'onDate' | 'nowMs' | 'today' | 'phase' | 'nowEventId'
+>;
 
 /** The `DayUsage` a place is read as in this context. `undefined` when it has no day
  *  at all — day-scoped, that is a place not in this day (the map's ghost tier).
@@ -766,7 +783,7 @@ export function placeMetaDay(usage: PlaceUsage, ctx: PlaceDayContext): DayUsage 
   // `נחיתה · 02:00` under `מה שלפנינו` — true about the place, and naming the wrong half of it.
   // The pointers themselves are untouched: ordering and block placement still read the earliest,
   // and only what the row SAYS moves.
-  const moment = relevantMoment(day, ctx.nowMs);
+  const moment = relevantMoment(day, ctx.nowMs, ctx.nowEventId);
   return moment && moment !== day.moments?.[0]
     ? { ...day, at: moment.at, eventId: moment.eventId, edge: moment.edge }
     : day;

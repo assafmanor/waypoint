@@ -1183,13 +1183,14 @@ export function MapView() {
   // off `currentDestination`, which asks `deriveNow`: the board's own resolver, so
   // the two surfaces cannot call the same lunch `עכשיו` and `מה שלפנינו` at once.
   // Trip mode only, for the same reason `nextStopId` is: a live "now" says nothing
-  // while you're planning. The two are mutually exclusive per place — `eventPhase`
-  // is `now` or `upcoming`, never both — so no row and no pin ever carries both cues.
+  // while you're planning. An EVENT is never both; a place with two visits can be, and the
+  // row and the pin then say `עכשיו`.
   const nowStop = useMemo(() => {
     if (mode !== 'trip') return undefined;
     return currentDestination(events, bookings, places, nowMs);
   }, [mode, events, bookings, places, nowMs]);
   const nowStopId = nowStop?.place.id;
+  const nowEventId = nowStop?.event.id;
   /** **Where the journey you are inside is taking you**, or `undefined` when "now" is a place
    *  you are standing in (`currentDestination`'s `inTransit`). A plain string rather than the
    *  object, so the amber leg's memo below can depend on it without rebuilding on every tick. */
@@ -1259,8 +1260,8 @@ export function MapView() {
     dawnMs,
   };
   const orderIndex = useMemo(
-    () => buildPinOrderIndex(dayScoped, { ...dayStopCtx, nowMs: nowRef.current }),
-    [dayScoped, scopedDate, placeById, orderMinute, dawnMs],
+    () => buildPinOrderIndex(dayScoped, { ...dayStopCtx, nowMs: nowRef.current, nowEventId }),
+    [dayScoped, scopedDate, placeById, orderMinute, nowEventId, dawnMs],
   );
   /** **The day's stops, in order** — what the card's track steps through (ADR-0182 §1).
    *  Clock-free by construction, so it is NOT keyed on `orderMinute`: a tick must not
@@ -1284,7 +1285,7 @@ export function MapView() {
   // `planning` silenced every outcome mark on the one trip whose outcomes are the point.
   const pinCtx: PinContext = finished
     ? { onDate: scopedDate, nowMs, today, finished: { eventById: eventLookup } }
-    : { onDate: scopedDate, nowMs, today, planning: mode === 'plan' };
+    : { onDate: scopedDate, nowMs, today, nowEventId, planning: mode === 'plan' };
   const pinTier = (usage: PlaceUsage): PinTier => placePinTier(usage, pinCtx);
 
   // Built every render (it is cheap), then memoized on its own CONTENT below: the
@@ -1645,11 +1646,11 @@ export function MapView() {
         // **The leg you are ON outranks the stop past it** — see `amberLegIndex`.
         transitPlaceId: transitStopId,
         nextStopPlaceId: orderedRoute.find(({ pin }) => pin.nextStop)?.pin.placeId,
-        eventById: eventLookup,
         nowMs: nowRef.current,
+        nowEventId,
       },
     );
-  }, [orderedRoute, allDays, eventLookup, orderMinute, transitStopId]);
+  }, [orderedRoute, allDays, orderMinute, transitStopId, nowEventId]);
 
   // **What kind of trip this is** (ADR-0206 §Z2), derived rather than stored. Not a constant: a
   // hardcoded `walking` drew footpath routes over legs the trip drives, which is a wrong line
@@ -2784,6 +2785,7 @@ export function MapView() {
     nowMs,
     today,
     phase,
+    nowEventId,
   });
 
   const dayMeta = (
@@ -3087,6 +3089,11 @@ export function MapView() {
       // happens there to have an outcome about.
       const usageDay = placeMetaDay(usage, metaCtx(opts));
       const outcome = usageDay?.prominence === 'ambient' ? undefined : usageDay?.outcome;
+      // A row shows one visit's time, so a live word has to be about THAT visit: the same place
+      // can be happening now, next, and again tomorrow.
+      const isNow = nowStopId === usage.placeId && usageDay?.eventId === nowEventId;
+      const isNextStop =
+        nextStopId === usage.placeId && !isNow && usageDay?.date === nextStop?.event.date;
       const selected = selectedId === usage.placeId;
       // The density, which is `selected` everywhere but inside the card's track — see
       // `revealed` above. `selected` still decides the CHROME (the ink border, the ring,
@@ -3103,8 +3110,8 @@ export function MapView() {
           ambient={prominence === 'ambient'}
           behind={blockOf(usage) === PLACE_BLOCK.behind}
           outcome={outcome}
-          isNextStop={nextStopId === usage.placeId}
-          isNow={nowStopId === usage.placeId}
+          isNextStop={isNextStop}
+          isNow={isNow}
           day={day}
           time={time}
           what={what}

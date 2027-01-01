@@ -960,6 +960,13 @@ describe('the stay bookends the day, and wears no number for it', () => {
       ).toBe(0);
     });
 
+    it('a tap during the first visit means that visit, and "next" still means the other', () => {
+      const { route } = twiceVisited();
+      const during = { nowMs: Date.parse(at2('09:30')), nowEventId: 'm' };
+      expect(amberLegIndex(route, { selectedPlaceId: 'gate', ...during })).toBe(0);
+      expect(amberLegIndex(route, { nextStopPlaceId: 'gate', ...during })).toBe(1);
+    });
+
     it('answers the same way for the NEXT stop as for a selection', () => {
       const { route } = twiceVisited();
       expect(
@@ -1277,6 +1284,11 @@ describe('the pin number is the day sequence, and nothing renumbers it (§6)', (
       const n = numbersAt(at(DAY, '15:11'));
       expect(n.get('talbaz')).toBe(2);
       expect(n.get('airport')).toBe(3);
+    });
+
+    it('keeps the number of the visit in progress until it ends', () => {
+      const during = { nameOf, onDate: DAY, nowMs: at(DAY, '02:30'), nowEventId: 'land' };
+      expect(buildPinOrderIndex([...twice().values()], during).get('airport')).toBe(1);
     });
 
     // Once everything has passed it names the last stop it made, which is what the row says.

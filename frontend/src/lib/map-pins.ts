@@ -80,7 +80,7 @@ export type PinTier = (typeof PIN_TIER)[keyof typeof PIN_TIER];
 /** What the tier + number are resolved against. A subset of `PlaceOrderContext`,
  *  because the tier needs the clock (ahead/behind) but the NUMBER must not — plus the
  *  one thing the clock alone cannot decide: whether being past MEANS anything here. */
-export type PinContext = Pick<PlaceOrderContext, 'onDate' | 'nowMs' | 'today'> & {
+export type PinContext = Pick<PlaceOrderContext, 'onDate' | 'nowMs' | 'today' | 'nowEventId'> & {
   /** Plan mode. The clock still resolves which day a place is read as, but nothing is
    *  demoted for having passed (ADR-0130 §2): you are arranging a day's shape, and a
    *  faded stop is one you are least able to see while doing it. The screen decides
@@ -797,14 +797,14 @@ export function buildDayStopSequence(
 export function stopIndexOf(
   route: readonly DayStop[],
   placeId: string,
-  ctx: { eventById?: DayStopContext['eventById']; nowMs?: number } = {},
+  ctx: Pick<PlaceOrderContext, 'nowMs' | 'nowEventId'> = {},
 ): number {
   const mine = route
     .map((stop, index) => ({ stop, index }))
     .filter(({ stop }) => stop.usage.placeId === placeId);
   if (mine.length === 0) return -1;
   if (mine.length === 1) return mine[0]!.index;
-  const naming = relevantMoment(mine[0]!.stop.day, ctx.nowMs);
+  const naming = relevantMoment(mine[0]!.stop.day, ctx.nowMs, ctx.nowEventId);
   if (!naming) return mine[0]!.index;
   const at = mine.find(
     ({ stop }) =>
@@ -837,13 +837,16 @@ export function amberLegIndex(
      *  defect, a map that still reads as the layover you took off from. */
     transitPlaceId?: string;
     nextStopPlaceId?: string;
-    eventById?: DayStopContext['eventById'];
-    nowMs?: number;
-  },
+  } & Pick<PlaceOrderContext, 'nowMs' | 'nowEventId'>,
 ): number {
   if (route.length < 2) return -1;
   const askedPlaceId = ctx.selectedPlaceId ?? ctx.transitPlaceId ?? ctx.nextStopPlaceId;
-  let asked = askedPlaceId ? stopIndexOf(route, askedPlaceId, ctx) : -1;
+  // Asked about the NEXT stop, the visit in progress is not the answer even at the same place.
+  const askingNext = !ctx.selectedPlaceId && !ctx.transitPlaceId;
+  const nowEventId = askingNext ? undefined : ctx.nowEventId;
+  let asked = askedPlaceId
+    ? stopIndexOf(route, askedPlaceId, { nowMs: ctx.nowMs, nowEventId })
+    : -1;
   if (asked < 0) return -1;
   // **The leg INTO a stop arrives at its entry peer** (ADR-0225 §3/§5): asking about the
   // second place of a two-place stop must not spend the amber on the tether between them,
@@ -857,9 +860,9 @@ export function amberLegIndex(
 
 export function buildPinOrderIndex(
   usages: readonly PlaceUsage[],
-  ctx: DayStopContext & { nowMs?: number },
+  ctx: DayStopContext & Pick<PlaceOrderContext, 'nowMs' | 'nowEventId'>,
 ): Map<string, number> {
-  const { onDate, nowMs } = ctx;
+  const { onDate, nowMs, nowEventId } = ctx;
   if (!onDate) return new Map();
   // The one derivation, read rather than repeated (ADR-0182 §1). Only stops that carry a
   // number are candidates; the tail never had one and never will.
@@ -868,7 +871,7 @@ export function buildPinOrderIndex(
   // moment `placeMetaDay` puts on its row. This is the only line the clock reaches.
   const index = new Map<string, number>();
   for (const { usage, day } of numbered) {
-    const naming = relevantMoment(day, nowMs);
+    const naming = relevantMoment(day, nowMs, nowEventId);
     const at = numbered.find(
       (stop) =>
         stop.usage.placeId === usage.placeId &&

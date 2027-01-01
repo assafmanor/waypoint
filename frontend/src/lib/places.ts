@@ -6,7 +6,7 @@ import {
   carriesRoute,
   titlesFromRoute,
   eventDurationUnit,
-  isAmbient,
+  eventMidSpan,
   isJourney,
   type Booking,
   type MaybeItem,
@@ -1039,14 +1039,10 @@ export interface CurrentDestination {
  * with no middle (ADR-0107 session-102's precedent — a screen deriving its own
  * answer instead of reading the shared one).
  *
- * **An ambient stay is filtered out before the question is asked**, exactly as
- * Home filters it: a stay's span runs to check-out, so it would read "now" for
- * three days straight and drown whatever you are actually doing. The hotel stays
- * the day's backdrop (ADR-0054). **A journey is exempt from that filter for the same
- * reason Home exempts it** (`scheduleEvents`): a red-eye has an `endDate`, so it is
- * `isMultiDay` and therefore ambient — and dropping it here means the tab stops seeing
- * the flight the moment it takes off. Ambient says how a span RENDERS across days; what
- * its middle IS is the journey you are inside.
+ * **A held span is filtered out before the question is asked**, exactly as Home filters
+ * it (`scheduleEvents`, ADR-0227 §B): a stay or a car hire runs for hours or days, so it
+ * would read "now" throughout and drown whatever you are actually doing. A journey is not
+ * held, so an overnight flight stays in however many dates it crosses.
  *
  * **Mid-journey the place is the DESTINATION** (the rule session 215 settled for the
  * board's own now-point, `midSpanEventId`): the authority rule answers the origin, which
@@ -1064,7 +1060,7 @@ export function currentDestination(
   nowMs: number,
 ): CurrentDestination | undefined {
   const { now } = deriveNow(
-    events.filter((e) => !(isAmbient(e) && !isJourney(e))),
+    events.filter((e) => eventMidSpan(e)?.kind !== 'held'),
     new Date(nowMs),
   );
   if (!now) return undefined;
