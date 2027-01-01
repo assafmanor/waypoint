@@ -1,5 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { BOOKING_TYPE, EVENT_KIND, TRAVEL_MODE, TRAVEL_MODES } from '@waypoint/shared';
+import {
+  BOOKING_TYPE,
+  EVENT_KIND,
+  TRAVEL_MODE,
+  TRAVEL_MODES,
+  iconForCategory,
+} from '@waypoint/shared';
 import {
   SHARE_DAYPART_ORDER,
   SHARE_DETAIL_LEVEL,
@@ -619,6 +625,10 @@ function displayZones(
   });
 }
 
+/** A plan an assistant added has a category and no stored icon. */
+const sharedGlyph = (event: { icon: string | null; category: string | null }) =>
+  event.icon ?? (event.category ? iconForCategory(event.category as EventCategory) : null);
+
 function sharedTimeOf(
   event: ShareEventRow,
   zones: { start: string; end: string },
@@ -881,7 +891,7 @@ export class SharingProjectionService {
       );
       const row: SharedListRow = stripUndefined({
         title: event.title,
-        icon: event.icon,
+        icon: sharedGlyph(event),
         category: event.category as EventCategory | null,
         placeName: facts.placeName,
         caption: facts.caption,
@@ -1732,7 +1742,7 @@ export class SharingProjectionService {
     const daypart = shareDaypart(event.startsAt, zone.start);
     const base: SharedEvent = {
       title: event.title,
-      icon: event.icon,
+      icon: sharedGlyph(event),
       // Prisma types both of these as plain strings — the enum lives in the schema, not in
       // the generated client — so the cast is where the column's domain is re-asserted, the
       // same shape `journeyLookup` uses for `leg.mode`.

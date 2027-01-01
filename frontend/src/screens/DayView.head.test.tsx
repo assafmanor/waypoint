@@ -19,6 +19,7 @@ import {
   EVENT_KIND,
   EVENT_SOURCE,
   EVENT_STATUS,
+  iconForCategory,
   type Booking,
   type DeliveredEnrichmentFields,
   type Place,
@@ -26,6 +27,7 @@ import {
   type TripEvent,
 } from '@waypoint/shared';
 import { setSimulatedNow } from '../lib/useClock';
+import { DEFAULT_EVENT_ICON } from '../constants';
 import { t } from '../i18n/he';
 import { wrapNav } from '../test/nav-harness';
 import { MapScopeProvider } from '../state/map-scope-state';
@@ -348,5 +350,23 @@ describe('what the retired strip carried (ADR-0219 §4)', () => {
     // Trip mode's posture: the settle pair is here, because ADR-0164 counts this row in
     // `נותרו היום` until somebody answers.
     expect(rows[0].querySelector('.wp-settle')).toBeTruthy();
+  });
+});
+
+// A plan an assistant adds stores a category and no glyph, and its place often has no photo.
+describe('a row with no stored icon', () => {
+  const badge = () => document.querySelector('.day-swipe > .day-page .wp-event-badge')!;
+
+  it('wears its category’s glyph', () => {
+    tripPlaces = [HAIFOSS];
+    tripEvents = [ev('spa', { category: 'nature', placeId: HAIFOSS.id })];
+    show();
+    expect(badge().textContent).toBe(iconForCategory('nature'));
+  });
+
+  it('wears the generic glyph with no category either', () => {
+    tripEvents = [ev('plain')];
+    show();
+    expect(badge().textContent).toBe(DEFAULT_EVENT_ICON);
   });
 });

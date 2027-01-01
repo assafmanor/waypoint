@@ -236,7 +236,8 @@ export function EventForm({
   const storedIcon = chosenIcon(
     event?.icon ?? (maybeItem ? ideaGlyph(maybeItem, places) : undefined),
   );
-  const initialIcon = storedIcon ?? DEFAULT_EVENT_ICON;
+  const initialIcon =
+    storedIcon ?? (initialCategory ? iconForCategory(initialCategory) : DEFAULT_EVENT_ICON);
   // Against the CATEGORY's glyph, which is the derivation this form actually runs on a
   // category change. A booked transport event badged with its finer booking-type glyph
   // (🚆 where `transport` derives ✈️) therefore reads as chosen — correctly: only an

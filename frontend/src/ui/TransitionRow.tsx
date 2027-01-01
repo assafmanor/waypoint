@@ -10,9 +10,9 @@
 // but only when a caller supplies `onNavigate` (Trip mode, live day, and the
 // booking has a mappable location). Plan mode has no live "now", so it passes
 // none; a read-only past day, or a location-less booking, passes none too.
-import { CATEGORY_DEFAULT_ICON, edgeMeaning, type Booking } from '@waypoint/shared';
+import { edgeMeaning, type Booking } from '@waypoint/shared';
 import { SettleControl } from './domain/SettleControl';
-import { chosenIcon, DEFAULT_EVENT_ICON } from '../constants';
+import { eventDisplayIcon } from '../lib/glance';
 import { ZoneShiftPill } from './ZoneShiftPill';
 import { TitleLabel } from './TitleLabel';
 import { PlaceBadge } from './domain/PlaceBadge';
@@ -98,9 +98,7 @@ export function TransitionRow({
   // Falls back to the parsed endpoint, which is what this row has always shown.
   const endPlaceId = booking && (edge === 'end' ? booking.toPlaceId : booking.fromPlaceId);
   const title = placeLabelOf(placeLabels, endPlaceId, endpoint || undefined) ?? event.title;
-  const icon =
-    chosenIcon(event.icon) ??
-    (event.category != null ? CATEGORY_DEFAULT_ICON[event.category] : DEFAULT_EVENT_ICON);
+  const icon = eventDisplayIcon(event);
   // **What this edge's clock says is `edgeTimePhrase`'s** (`lib/transitions.ts`), not this
   // row's — the ambient strip above the list says the same fact now, and one edge saying two
   // things on one screen is the defect that would follow from writing it twice. Both bounds

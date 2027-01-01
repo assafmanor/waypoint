@@ -4,6 +4,7 @@ import { NotFoundException } from '@nestjs/common';
 import {
   NARRATIVE_TENSE,
   EVENT_CATEGORY,
+  iconForCategory,
   NO_SENSITIVE_FIELDS,
   SHARE_DAY_KIND,
   SHARE_DAY_SUMMARY_KIND,
@@ -2139,6 +2140,8 @@ describe('SharingProjectionService', () => {
       const [first] = page.groups[0].rows;
       expect(first.placeName).toBe('Tsukiji Outer Market');
       expect(first.mapUrl).toContain('Tsukiji');
+      // None of these rows stored a glyph: a category still gives one (ADR-0219).
+      expect(first.icon).toBe(iconForCategory(EVENT_CATEGORY.FOOD));
     });
 
     it('carries no clock, address line, day or anything operational', async () => {

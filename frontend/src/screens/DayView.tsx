@@ -195,7 +195,7 @@ import {
   type JourneyRowProps,
 } from '../ui/domain/DayJoinRow';
 import { CODE_PREFIX, DELAY_STEP_MINUTES, MS_PER_MINUTE, SHELF_POOL_CAP } from '../constants';
-import { ambientSpanLabel, dayBookendStays, isStayRow } from '../lib/glance';
+import { ambientSpanLabel, dayBookendStays, eventDisplayIcon, isStayRow } from '../lib/glance';
 import { autoIsolate } from '../lib/bidi';
 import { edgeSentence, edgeSettleProps } from '../lib/transitions';
 import { t } from '../i18n/he';
@@ -2001,7 +2001,7 @@ export function DayView() {
                       key={e.id}
                       compact
                       className="skipped-card"
-                      icon={e.icon}
+                      icon={eventDisplayIcon(e)}
                       title={e.title}
                       meta={parkedTag(e, bookings)}
                       onShowOnMap={eventShowOnMap(e, bookings, places, showPlaceOnMap)}
@@ -2480,7 +2480,7 @@ function ItemNode({ item, depth, ctx }: { item: TimeItem; depth: number; ctx: Da
 
   const card = (
     <EventCard
-      icon={e.icon}
+      icon={eventDisplayIcon(e)}
       photoUrl={photo && apiAssetUrl(photo.url)}
       // No route in reach: the stored title may still BE one, so it goes through
       // `TitleLabel` rather than out raw. `titleText` stays the plain string.

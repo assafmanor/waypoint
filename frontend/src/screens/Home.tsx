@@ -102,6 +102,7 @@ import {
   buildDayGlance,
   countsNights,
   dayBookendStays,
+  eventDisplayIcon,
 } from '../lib/glance';
 import { deriveHeroBooking } from '../lib/hero-booking';
 import {
@@ -546,7 +547,7 @@ export function Home({ onNavigate }: { onNavigate?: (tab: TabId) => void }) {
     return {
       key,
       title: <EventTitle event={p.event} bookings={bookings} places={places} />,
-      icon: p.event.icon,
+      icon: eventDisplayIcon(p.event),
       // `קשיח` on a flight you are sitting inside is true and useless — the label slot
       // says what you are doing instead (`כרגע · בדרך`).
       kind: isMidSpan ? undefined : p.event.kind === EVENT_KIND.HARD ? 'hard' : 'soft',
@@ -1601,7 +1602,7 @@ export function Home({ onNavigate }: { onNavigate?: (tab: TabId) => void }) {
           label: transitWords.label,
           // The event's own glyph rides the rail. Nothing else in the app knows what
           // mode this is, and the user may re-badge it.
-          mark: transitEvent.icon,
+          mark: eventDisplayIcon(transitEvent),
           arriving,
           endTime: transitEvent.endsAt
             ? formatTime(transitEvent.endsAt, transitZones?.endZone ?? tz)
@@ -1630,7 +1631,7 @@ export function Home({ onNavigate }: { onNavigate?: (tab: TabId) => void }) {
     const z = zonesOf(e);
     return {
       key: e.id,
-      icon: e.icon,
+      icon: eventDisplayIcon(e),
       title: <EventTitle event={e} bookings={bookings} places={places} />,
       until: e.endsAt ? formatTime(e.endsAt, z?.endZone ?? tz) : undefined,
       shift: z?.deltaMinutes,
@@ -1648,7 +1649,7 @@ export function Home({ onNavigate }: { onNavigate?: (tab: TabId) => void }) {
     const zones = eventZones(p.event, zoneCtx);
     return {
       key: p.event.id,
-      icon: p.event.icon,
+      icon: eventDisplayIcon(p.event),
       title: <EventTitle event={p.event} bookings={bookings} places={places} />,
       time: p.event.startsAt
         ? clockRange(
@@ -1661,7 +1662,7 @@ export function Home({ onNavigate }: { onNavigate?: (tab: TabId) => void }) {
   const boardNext: BoardNext | null = shownNext
     ? {
         title: <EventTitle event={shownNext} bookings={bookings} places={places} />,
-        icon: shownNext.icon,
+        icon: eventDisplayIcon(shownNext),
         labelKey: nextLabelKey,
         // A window reads as its range; everything else is the one clock it always was.
         time: nextTimeText,
@@ -1764,7 +1765,7 @@ export function Home({ onNavigate }: { onNavigate?: (tab: TabId) => void }) {
             // `<div>`, so nothing announces a control that cannot open.
             onRebuff={liftable ? undefined : (el) => playBeat(el, BEAT.REBUFF)}
             clock={formatTime(now, tz)}
-            nowIcon={boardNowEvent?.icon}
+            nowIcon={boardNowEvent && eventDisplayIcon(boardNowEvent)}
             nowTitle={
               boardNowEvent ? (
                 <EventTitle event={boardNowEvent} bookings={bookings} places={places} />
@@ -1811,7 +1812,7 @@ export function Home({ onNavigate }: { onNavigate?: (tab: TabId) => void }) {
           // `<div>`, so nothing announces a control that cannot open.
           onRebuff={liftable ? undefined : (el) => playBeat(el, BEAT.REBUFF)}
           clock={formatTime(now, tz)}
-          nowIcon={boardNowEvent?.icon}
+          nowIcon={boardNowEvent && eventDisplayIcon(boardNowEvent)}
           nowTitle={
             boardNowEvent ? (
               <EventTitle event={boardNowEvent} bookings={bookings} places={places} />

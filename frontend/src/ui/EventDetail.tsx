@@ -32,6 +32,7 @@ import {
 import type { ZoneContext } from '../lib/places';
 import { formatDayDate, formatDayTime, formatTime } from '../lib/time';
 import { apiAssetUrl } from '../lib/api-asset';
+import { eventDisplayIcon } from '../lib/glance';
 import { placeSummary } from '../lib/place-summary';
 import { DetailSheet } from './DetailSheet';
 import { KNOWLEDGE_DENSITY, PlaceKnowledge } from './domain/PlaceKnowledge';
@@ -105,7 +106,7 @@ export function EventDetail({
     <>
       <DetailSheet
         ariaLabel={event.title}
-        badge={event.icon}
+        badge={eventDisplayIcon(event)}
         // The stored title may BE a route, so it goes out through the same component the row
         // uses rather than as raw text.
         title={<EventTitle event={event} bookings={bookings} places={places} />}

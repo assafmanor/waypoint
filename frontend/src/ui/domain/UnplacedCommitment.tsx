@@ -22,12 +22,12 @@
 // is settled, so a host with no way to say `נכנסנו` leaves that number stuck all evening.
 // `SettleControl`'s `compact` density is the one this wants — and it is the density
 // `TransitionRow` picked for this exact row shape, which is one more thing the two now share.
-import { CATEGORY_DEFAULT_ICON, TIME_MEANING, type Booking } from '@waypoint/shared';
+import { TIME_MEANING, type Booking } from '@waypoint/shared';
 import { PlaceBadge } from './PlaceBadge';
 import { SettleControl } from './SettleControl';
 import { edgeSettleProps, transitionLabel } from '../../lib/transitions';
 import { isoToTimeInput } from '../../lib/time';
-import { chosenIcon, DEFAULT_EVENT_ICON } from '../../constants';
+import { eventDisplayIcon } from '../../lib/glance';
 import { t } from '../../i18n/he';
 import type { UnplacedRow } from '../../lib/day-entries';
 
@@ -63,9 +63,7 @@ export function UnplacedCommitment({
 }) {
   const { event } = row;
   const booking = event.bookingId ? bookings.find((b) => b.id === event.bookingId) : undefined;
-  const icon =
-    chosenIcon(event.icon) ??
-    (event.category != null ? CATEGORY_DEFAULT_ICON[event.category] : DEFAULT_EVENT_ICON);
+  const icon = eventDisplayIcon(event);
   const label = row.labelKey ? transitionLabel(row.labelKey) : undefined;
   return (
     <div className="transition-row">
