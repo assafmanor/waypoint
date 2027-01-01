@@ -248,8 +248,9 @@ export const ENRICHMENT_MISS_TTL_MS = {
  *  value keeps its own TTL. Not a counter to tidy up: lowering it silently re-trusts misses.
  *
  *  2 — Hebrew definite article, location-qualified labels, local-language names, the
- *      `thumb.wikimedia.org` allowlist (2026-09-28). */
-export const ENRICHMENT_PIPELINE_VERSION = 2;
+ *      `thumb.wikimedia.org` allowlist (2026-09-28).
+ *  3 — Commons photographs found by name and location, with no Wikidata item (2027-01-01). */
+export const ENRICHMENT_PIPELINE_VERSION = 3;
 
 /** How soon an `unavailable` miss is retried — long enough not to hammer a rate limiter
  *  from every snapshot read, short enough that a 429 costs an hour instead of a month. */

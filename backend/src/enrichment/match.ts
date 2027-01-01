@@ -410,6 +410,12 @@ const withoutHebrewArticle = (token: string): string =>
     ? token.slice(1)
     : token;
 
+/** A name's comparable words, for a matcher that needs to know WHICH words are there rather than
+ *  how much two names overlap (`commons-files.ts`). */
+export const nameWords = (name: string): string[] => [
+  ...tokenize(transliterate(stripParenthetical(name))),
+];
+
 /** 0–1 proximity credit: full inside `MATCH_NEAR_METERS`, decaying linearly to nothing at
  *  `MATCH_FAR_METERS`. */
 export function proximityScore(distanceMeters: number): number {

@@ -15,7 +15,7 @@
 //  - **It does not store.** A provider stays pure (§5.3): this returns the bucket's URL plus
 //    the facts about it, and the orchestrator materializes the bytes through the
 //    subject-agnostic image pipeline.
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   ENRICHMENT_FIELD,
   ENRICHMENT_IMAGE_NOMINAL_WIDTH_PX,
@@ -33,6 +33,7 @@ import {
   type ProviderMatch,
   type ProviderValue,
 } from '../enrichment.provider';
+import { COMMONS_FILE_CONFIDENCE, photoNamedForPlace } from '../commons-files';
 import { EnrichmentFetcher } from '../outbound-fetch';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
@@ -73,8 +74,8 @@ export class CommonsProvider implements EnrichmentProvider {
   constructor(private readonly fetcher: EnrichmentFetcher) {}
 
   /**
-   * Matched entirely on the `P18` filename Wikidata settled — an exact pointer, so there is
-   * no fuzzy matching here at all and no second chance to pick the wrong file.
+   * Matched on the `P18` filename Wikidata settled — an exact pointer, with no second chance to
+   * pick the wrong file — and only without one by name and location (`commons-files.ts`).
    *
    * The confidence is **inherited**, not claimed: reaching the file is exact, but the item
    * that named it may itself have been matched by name and proximity, and a photograph must
@@ -82,7 +83,7 @@ export class CommonsProvider implements EnrichmentProvider {
    */
   async match(identity: PlaceIdentity): Promise<ProviderMatch | null> {
     const filename = identity.commonsFilename;
-    if (!filename) return null;
+    if (!filename) return this.matchByLocation(identity);
 
     return {
       ref: filename,
@@ -92,6 +93,24 @@ export class CommonsProvider implements EnrichmentProvider {
       settled: { commonsFilename: filename },
     };
   }
+
+  private async matchByLocation(identity: PlaceIdentity): Promise<ProviderMatch | null> {
+    const found = await photoNamedForPlace(this.fetcher, identity);
+    if (!found) return null;
+    this.logger.debug(
+      `commons photo for ${JSON.stringify(identity.name)}: ${JSON.stringify(found.filename)} ` +
+        `d=${Math.round(found.distanceMeters)}m`,
+    );
+    return {
+      ref: found.filename,
+      method: MATCH_METHOD.NAME_PROXIMITY,
+      confidence: COMMONS_FILE_CONFIDENCE,
+      evidence: { label: found.filename, distanceMeters: found.distanceMeters },
+      // `fetch` reads the file's name from `ref`, so nothing is settled for later providers.
+    };
+  }
+
+  private readonly logger = new Logger(CommonsProvider.name);
 
   async fetch(
     match: ProviderMatch,
