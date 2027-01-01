@@ -189,11 +189,13 @@ export class PlaceFinderService {
         (wide && isInside(result, extent, trip.destinationCountryCode)),
     );
     // Across a whole country an exact name proves little: the one called just "Khinkali House"
-    // is no likelier than its namesakes, so only a lone result is clear. With the size unknown,
-    // nothing is.
+    // is no likelier than its namesakes, so only a lone result is clear, and only when it carries
+    // the whole name: "Narikala Hill" is not the fortress. With the size unknown, nothing is.
     const sizeKnown = center === undefined || extent !== undefined;
     const clearNear =
-      sizeKnown && (!wide || near.length === 1) ? clearMatch(near, name) : undefined;
+      sizeKnown && (!wide || (near.length === 1 && couldBe(near[0], name, true)))
+        ? clearMatch(near, name)
+        : undefined;
     const clear = clearNear ?? (anywhere ? clearMatch(results, name) : undefined);
     if (clear) return clear;
 
@@ -347,8 +349,9 @@ const HEBREW = /\p{Script=Hebrew}/u;
 
 /** False when the names can be compared and share no telling word. Google answers in Hebrew
  *  where it can, and a name in another alphabet proves nothing either way. The area does not
- *  count: any café in Shibuya shares "Shibuya" with the one that was asked for. */
-function couldBe(result: LocatedResult, asked: string): boolean {
+ *  count: any café in Shibuya shares "Shibuya" with the one that was asked for.
+ *  @param wholeName when one shared word is too little and every telling word must be there. */
+function couldBe(result: LocatedResult, asked: string, wholeName = false): boolean {
   const name = asked.split(',')[0];
   const found = result.primaryText;
   const comparable = [LATIN, HEBREW].some((script) => script.test(name) && script.test(found));
@@ -356,5 +359,7 @@ function couldBe(result: LocatedResult, asked: string): boolean {
   const area = new Set(words(result.secondaryText ?? ''));
   const telling = words(name).filter((word) => !area.has(word));
   const foundWords = new Set(words(found));
-  return (telling.length > 0 ? telling : words(name)).some((word) => foundWords.has(word));
+  const needed = telling.length > 0 ? telling : words(name);
+  const isFound = (word: string) => foundWords.has(word);
+  return wholeName ? needed.every(isFound) : needed.some(isFound);
 }
