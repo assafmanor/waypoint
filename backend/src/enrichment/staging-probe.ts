@@ -1,6 +1,6 @@
 // TEMPORARY, staging only: removed before merge.
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { haversineMeters } from '@waypoint/shared';
+import { photoNamedForPlace } from './commons-files';
 import { EnrichmentFetcher } from './outbound-fetch';
 
 const CASES: [string, number, number][] = [
@@ -43,66 +43,17 @@ export class StagingProbe implements OnModuleInit {
 
   private async run(): Promise<void> {
     for (const [name, lat, lng] of CASES) {
-      const bare = name.replace(/\(.*?\)|[-–'"]/g, ' ').trim();
-      const short = bare.split(/\s+/)[0];
-      const searches: Record<string, Record<string, string>> = {
-        // Everything geotagged beside the pin, whatever it is called.
-        near: {
-          generator: 'geosearch',
-          ggsnamespace: '6',
-          ggscoord: `${lat}|${lng}`,
-          ggsradius: '1000',
-          ggslimit: '50',
-        },
-        name5km: {
-          generator: 'search',
-          gsrnamespace: '6',
-          gsrlimit: '20',
-          gsrsearch: `nearcoord:5km,${lat},${lng} ${bare}`,
-        },
-        first5km: {
-          generator: 'search',
-          gsrnamespace: '6',
-          gsrlimit: '20',
-          gsrsearch: `nearcoord:5km,${lat},${lng} ${short}`,
-        },
-        anywhere: {
-          generator: 'search',
-          gsrnamespace: '6',
-          gsrlimit: '20',
-          gsrsearch: bare,
-        },
-      };
-      for (const [kind, params] of Object.entries(searches)) {
-        const url = new URL('https://commons.wikimedia.org/w/api.php');
-        const all = { action: 'query', format: 'json', prop: 'coordinates', colimit: 'max' };
-        for (const [k, v] of Object.entries({ ...all, ...params })) url.searchParams.set(k, v);
+      for (let attempt = 1; attempt <= 3; attempt++) {
         try {
-          const body = await this.fetcher.fetchJson<{
-            query?: {
-              pages?: Record<
-                string,
-                { title: string; coordinates?: { lat: number; lon: number }[] }
-              >;
-            };
-          }>(url.toString());
-          const files = Object.values(body.query?.pages ?? {}).map((page) => {
-            const at = page.coordinates?.[0];
-            const d = at
-              ? Math.round(haversineMeters({ lat, lng }, { lat: at.lat, lng: at.lon }))
-              : '-';
-            return `${page.title.slice(5, 65)}@${d}`;
-          });
-          this.logger.log(
-            `PROBE2 ${JSON.stringify({ name, kind, n: files.length, files: files.slice(0, kind === 'near' ? 14 : 8) })}`,
-          );
+          const found = await photoNamedForPlace(this.fetcher, { name, lat, lng });
+          this.logger.log(`PROBE3 ${JSON.stringify({ name, attempt, found })}`);
+          break;
         } catch (err) {
-          this.logger.log(
-            `PROBE2 ${JSON.stringify({ name, kind, error: (err as Error).message })}`,
-          );
+          this.logger.log(`PROBE3 ${JSON.stringify({ name, attempt, error: String(err) })}`);
+          await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
         }
-        await new Promise((resolve) => setTimeout(resolve, 300));
       }
+      await new Promise((resolve) => setTimeout(resolve, 300));
     }
   }
 }

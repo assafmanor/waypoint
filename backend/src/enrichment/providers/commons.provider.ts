@@ -34,6 +34,7 @@ import {
   type ProviderValue,
 } from '../enrichment.provider';
 import { COMMONS_FILE_CONFIDENCE, photoNamedForPlace } from '../commons-files';
+import { fetchMediaWiki } from '../mediawiki';
 import { EnrichmentFetcher } from '../outbound-fetch';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
@@ -162,7 +163,7 @@ export class CommonsProvider implements EnrichmentProvider {
     // the answer and `thumbwidth` is what the bytes actually are.
     url.searchParams.set('iiurlwidth', String(ENRICHMENT_IMAGE_NOMINAL_WIDTH_PX));
 
-    const body = await this.fetcher.fetchJson<ImageInfoResponse>(url.toString());
+    const body = await fetchMediaWiki<ImageInfoResponse>(this.fetcher, url.toString());
     const pages = Object.values(body.query?.pages ?? {});
     // A missing file comes back as a page with `missing: ''` (and often id `-1`) rather than
     // an error, so "no image" reads as a normal absence here too.

@@ -16,6 +16,7 @@
 // and a query service with its own etiquette. This is one ordinary API call to a host the
 // fetcher already trusts.
 import { haversineMeters, type LatLng } from '@waypoint/shared';
+import { fetchMediaWiki } from './mediawiki';
 import { EnrichmentFetcher } from './outbound-fetch';
 
 /** The wikis asked, in order, and only until one answers. English first for **recall**: it has
@@ -156,7 +157,7 @@ async function textSearch(
   url.searchParams.set('prop', 'pageprops|coordinates');
   url.searchParams.set('ppprop', 'wikibase_item');
 
-  const body = await fetcher.fetchJson<GeoSearchResponse>(url.toString());
+  const body = await fetchMediaWiki<GeoSearchResponse>(fetcher, url.toString());
   return Object.values(body.query?.pages ?? {}).flatMap((page) => {
     const qid = page.pageprops?.wikibase_item;
     if (!qid) return [];
@@ -196,7 +197,7 @@ async function search(
   url.searchParams.set('prop', 'pageprops|coordinates');
   url.searchParams.set('ppprop', 'wikibase_item');
 
-  const body = await fetcher.fetchJson<GeoSearchResponse>(url.toString());
+  const body = await fetchMediaWiki<GeoSearchResponse>(fetcher, url.toString());
   const pages = Object.values(body.query?.pages ?? {});
   return pages
     .flatMap((page) => {

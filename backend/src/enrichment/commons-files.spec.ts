@@ -4,14 +4,10 @@ import type { EnrichmentFetcher } from './outbound-fetch';
 import { FixtureFetcher } from './providers/fixtures';
 
 const AT = { lat: 64.1627, lng: -19.1409 };
-const file = (title: string, over: { lat?: number; mime?: string; width?: number } = {}) => ({
-  title: `File:${title}`,
-  coordinates: [{ lat: over.lat ?? AT.lat, lon: AT.lng }],
-  imageinfo: [{ width: over.width ?? 4000, mime: over.mime ?? 'image/jpeg' }],
-});
+const file = (title: string, dist = 50) => ({ title: `File:${title}`, dist });
 const search = (name: string, ...files: ReturnType<typeof file>[]) => {
   const fetcher = new FixtureFetcher({
-    'commons.wikimedia.org': { query: { pages: { ...files } } },
+    'commons.wikimedia.org': { query: { geosearch: files } },
   });
   const found = photoNamedForPlace(fetcher as unknown as EnrichmentFetcher, { name, ...AT });
   return { found, fetcher };
@@ -21,20 +17,18 @@ describe('a Commons photograph found by name and location', () => {
   it('takes the nearest photo whose title names the place', async () => {
     const { found, fetcher } = search(
       'Sigöldugljúfur',
-      file('Sigoldugljufur canyon 1.jpg', { lat: AT.lat + 0.004 }),
-      file('Sigöldugljúfur 2.jpg', { lat: AT.lat + 0.001 }),
+      file('Sigoldugljufur canyon 1.jpg', 400),
+      file('Sigöldugljúfur 2.jpg', 100),
     );
     expect((await found)?.filename).toBe('Sigöldugljúfur 2.jpg');
-    expect(decodeURIComponent(fetcher.requested[0])).toContain('nearcoord:1000m,64.1627,-19.1409');
+    expect(decodeURIComponent(fetcher.requested[0])).toContain('gscoord=64.1627|-19.1409');
   });
 
-  it('refuses a nearby photo of something else, a diagram, a thumbnail and a far one', async () => {
+  it('refuses a nearby photo of something else, and a diagram', async () => {
     const { found } = search(
       'Sigöldugljúfur',
       file('Frostastaðavatn.jpg'),
-      file('Sigöldugljúfur.png', { mime: 'image/png' }),
-      file('Sigöldugljúfur small.jpg', { width: 200 }),
-      file('Sigöldugljúfur far.jpg', { lat: AT.lat + 0.02 }),
+      file('Sigöldugljúfur.png'),
     );
     expect(await found).toBeNull();
   });
@@ -57,5 +51,14 @@ describe('a Commons photograph found by name and location', () => {
 
   it('refuses a picture taken from the place', () => {
     expect(titleNamesPlace('File:View from Gubałówka.jpg', ['gubałowka'])).toBe(false);
+  });
+
+  it('reports a refusal Commons sends with a 200 instead of finding no photo', async () => {
+    const fetcher = new FixtureFetcher({
+      'commons.wikimedia.org': { error: { code: 'ratelimited', info: 'slow down' } },
+    });
+    await expect(
+      photoNamedForPlace(fetcher as unknown as EnrichmentFetcher, { name: 'Gullfoss', ...AT }),
+    ).rejects.toThrow('ratelimited');
   });
 });

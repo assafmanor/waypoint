@@ -4,20 +4,20 @@
 // coordinate is where the photographer stood and a file's title is whatever the uploader typed,
 // so neither is a claim about the subject by itself. Both together are: the title says the
 // place's name AND the camera was beside it.
-import { haversineMeters } from '@waypoint/shared';
 import type { PlaceIdentity } from './enrichment.provider';
 import { nameWords } from './match';
+import { fetchMediaWiki } from './mediawiki';
 import type { EnrichmentFetcher } from './outbound-fetch';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
 
 /** Camera to pin. A canyon or a waterfall is photographed from across it. */
 const SEARCH_RADIUS_M = 1000;
-const SEARCH_LIMIT = 20;
+/** The API's ceiling. In a city centre this many photos end a street or two away. */
+const SEARCH_LIMIT = 500;
 /** Under the 0.9 the day's large photo and the trip book ask for, so these fill a row's badge and
  *  the place's own card and never speak for a whole day. */
 export const COMMONS_FILE_CONFIDENCE = 0.7;
-const MIN_WIDTH_PX = 600;
 /** One short word is usually a common noun somewhere (`Marsz`, `Oratio`, `The Garage`). */
 const MIN_LONE_WORD_LENGTH = 7;
 
@@ -26,7 +26,7 @@ const MIN_LONE_WORD_LENGTH = 7;
 const LANDFORM_WORDS = new Set(
   (
     'the of and waterfall waterfalls crater canyon gorge lake river beach cave valley glacier ' +
-    'geyser volcano mountain hot spring springs thermal viewpoint lava field'
+    'geyser volcano mountain hot spring springs thermal viewpoint over lava field'
   ).split(' '),
 );
 
@@ -35,17 +35,8 @@ const ELSEWHERE_WORDS = new Set(
   'from near towards toward road way map plan sign logo parking z od widok mapa'.split(' '),
 );
 
-interface FileSearchResponse {
-  query?: {
-    pages?: Record<
-      string,
-      {
-        title?: string;
-        coordinates?: { lat?: number; lon?: number }[];
-        imageinfo?: { width?: number; mime?: string }[];
-      }
-    >;
-  };
+interface FileGeoSearchResponse {
+  query?: { geosearch?: { title?: string; dist?: number }[] };
 }
 
 export interface CommonsPhoto {
@@ -77,31 +68,23 @@ export async function photoNamedForPlace(
   const telling = tellingWords(name);
   if (telling.length === 0) return null;
 
+  // Everything geotagged nearby, named here rather than by Commons' text search: that one matches
+  // the spelling it is given, and the saved `Sigoldugljufur` is the uploader's `Sigöldugljúfur`.
   const url = new URL(API);
   url.searchParams.set('action', 'query');
   url.searchParams.set('format', 'json');
-  url.searchParams.set('generator', 'search');
-  url.searchParams.set('gsrnamespace', '6');
-  url.searchParams.set('gsrlimit', String(SEARCH_LIMIT));
-  url.searchParams.set(
-    'gsrsearch',
-    `filetype:bitmap nearcoord:${SEARCH_RADIUS_M}m,${lat},${lng} ${telling.join(' ')}`,
-  );
-  url.searchParams.set('prop', 'imageinfo|coordinates');
-  url.searchParams.set('iiprop', 'size|mime');
-  url.searchParams.set('colimit', 'max');
+  url.searchParams.set('list', 'geosearch');
+  url.searchParams.set('gsnamespace', '6');
+  url.searchParams.set('gscoord', `${lat}|${lng}`);
+  url.searchParams.set('gsradius', String(SEARCH_RADIUS_M));
+  url.searchParams.set('gslimit', String(SEARCH_LIMIT));
 
-  const body = await fetcher.fetchJson<FileSearchResponse>(url.toString());
-  const photos = Object.values(body.query?.pages ?? {}).flatMap((page): CommonsPhoto[] => {
-    const at = page.coordinates?.[0];
-    const info = page.imageinfo?.[0];
-    if (!page.title || at?.lat == null || at.lon == null) return [];
+  const body = await fetchMediaWiki<FileGeoSearchResponse>(fetcher, url.toString());
+  const photos = (body.query?.geosearch ?? []).flatMap(({ title, dist }): CommonsPhoto[] => {
     // A JPEG is a photograph; logos, maps and diagrams are PNG, GIF and SVG.
-    if (info?.mime !== 'image/jpeg' || (info.width ?? 0) < MIN_WIDTH_PX) return [];
-    if (!titleNamesPlace(page.title, telling)) return [];
-    const distanceMeters = haversineMeters({ lat, lng }, { lat: at.lat, lng: at.lon });
-    if (distanceMeters > SEARCH_RADIUS_M) return [];
-    return [{ filename: page.title.replace(/^File:/, ''), distanceMeters }];
+    if (!title || dist == null || !/\.jpe?g$/i.test(title)) return [];
+    if (!titleNamesPlace(title, telling)) return [];
+    return [{ filename: title.replace(/^File:/, ''), distanceMeters: dist }];
   });
   return photos.sort((a, b) => a.distanceMeters - b.distanceMeters)[0] ?? null;
 }
