@@ -291,10 +291,14 @@ export class GooglePlacesClient {
 
   /** Terminating Place Details call (spends one Pro-tier SKU, ADR-0108 §3). The
    *  same `sessionToken` as the searches closes the session so those bill at $0. */
-  async placeDetails(googlePlaceId: string, sessionToken?: string): Promise<PlaceDetails> {
+  async placeDetails(
+    googlePlaceId: string,
+    sessionToken?: string,
+    languageCode = PLACES_LANGUAGE_CODE,
+  ): Promise<PlaceDetails> {
     const url = new URL(`${PLACE_DETAILS_BASE}/${encodeURIComponent(googlePlaceId)}`);
     if (sessionToken) url.searchParams.set('sessionToken', sessionToken);
-    url.searchParams.set('languageCode', PLACES_LANGUAGE_CODE);
+    url.searchParams.set('languageCode', languageCode);
     url.searchParams.set('regionCode', PLACES_REGION_CODE);
     const body = await this.get<PlaceDetailsResponse>(url.toString(), {
       headers: {
