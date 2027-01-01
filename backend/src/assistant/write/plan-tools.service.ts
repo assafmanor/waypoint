@@ -88,7 +88,7 @@ export class PlanToolsService implements AssistantToolSource {
             this.trips.forEach(
               input.plans,
               (plan) => ({ title: plan.title, ideaId: plan.ideaId }),
-              (plan) => this.addEvent(trip, caller.userId, plan),
+              (plan, id) => this.addEvent(trip, caller.userId, plan, id),
             ),
           ),
       }),
@@ -124,7 +124,7 @@ export class PlanToolsService implements AssistantToolSource {
             this.trips.forEach(
               input.ideas,
               ({ title }) => ({ title }),
-              (idea) => this.addIdea(trip, caller.userId, idea),
+              (idea, id) => this.addIdea(trip, caller.userId, idea, id),
             ),
           ),
       }),
@@ -164,6 +164,7 @@ export class PlanToolsService implements AssistantToolSource {
     trip: WriteTrip,
     userId: string,
     plan: z.output<typeof newEventInput>,
+    id: string | undefined,
   ): Promise<Record<string, unknown>> {
     assertInTrip(trip, plan.date);
     assertNewTimes(plan);
@@ -174,6 +175,7 @@ export class PlanToolsService implements AssistantToolSource {
     const found = plan.place && (await this.finder.find(trip, userId, plan.place));
     const placeId = found?.place.id ?? idea?.placeId ?? undefined;
     const event = await this.events.create(trip.id, userId, {
+      id,
       title,
       date: plan.date,
       ...newEventTimes(plan, placeId, trip.evidence),
@@ -253,10 +255,12 @@ export class PlanToolsService implements AssistantToolSource {
     trip: WriteTrip,
     userId: string,
     { title, category, place, day }: z.output<typeof newIdeaInput>,
+    id: string | undefined,
   ): Promise<Record<string, unknown>> {
     if (day) assertInTrip(trip, day);
     const found = place && (await this.finder.find(trip, userId, place));
     const idea = await this.ideas.create(trip.id, userId, {
+      id,
       title,
       category,
       targetDate: day,

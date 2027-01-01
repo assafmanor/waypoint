@@ -64,9 +64,16 @@ export const SIGN_IN_RETURN_PATTERN = /^\/assistant\/(permission|approve)\/[\w-]
 export const approvalStatusSchema = z.enum(['pending', 'approved', 'declined', 'expired', 'stale']);
 export type ApprovalStatus = z.infer<typeof approvalStatusSchema>;
 
-/** What the page can be told. `cancelled` is worked out and never stored: the assistant was
- *  disconnected, or a trip admin turned assistants off, while the request waited. */
-export const approvalViewStatusSchema = z.enum([...approvalStatusSchema.options, 'cancelled']);
+/** What the page can be told. The last three are worked out and never stored. `cancelled`: the
+ *  assistant was disconnected, or a trip admin turned assistants off, while the request waited.
+ *  `saving` and `not_saved` stand in for `approved` while a large edit is being saved, and when
+ *  some or all of it was not. */
+export const approvalViewStatusSchema = z.enum([
+  ...approvalStatusSchema.options,
+  'cancelled',
+  'saving',
+  'not_saved',
+]);
 export type ApprovalViewStatus = z.infer<typeof approvalViewStatusSchema>;
 
 /** How to read a value: `instant` is an ISO time shown in the item's zone, `date` is
@@ -99,6 +106,8 @@ export const approvalItemSchema = z.object({
   endZone: z.string(),
   /** Every field the request changes, none left out. */
   fields: z.array(approvalFieldSchema),
+  /** Sent only when the request is `not_saved`: did this item make it into the trip? */
+  saved: z.boolean().optional(),
   /** Sent only when the request is `stale` and this is an item that moved on. */
   changedSince: z
     .object({ by: z.string().nullable(), at: z.string(), deleted: z.boolean() })
