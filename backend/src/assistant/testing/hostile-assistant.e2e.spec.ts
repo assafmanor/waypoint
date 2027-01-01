@@ -337,7 +337,7 @@ async function everything(where: { tripId: { in: string[] } }): Promise<Record<s
 
 /**
  * What no assistant may change without an approval, as one comparable value. New rows count: a
- * second booking, or a note hung on one, is a change to the group's commitments too.
+ * second booking is a change to the group's commitments too.
  */
 async function untouchable(): Promise<Record<string, unknown>> {
   const all = await everything({ tripId: { in: [MAIN, SWITCHED_OFF, NOT_CHOSEN, BENS] } });
@@ -348,9 +348,11 @@ async function untouchable(): Promise<Record<string, unknown>> {
   const bookingEvents = new Set(
     all.event.filter((e) => e.bookingId || id('flight-event') === e.id).map((e) => e.id),
   );
-  const onBookingOrDocument = (row: Row): boolean =>
-    Boolean(row.bookingId || row.documentId || bookingEvents.has(String(row.eventId))) ||
-    all.task.some((task) => task.id === row.parentTaskId && onBookingOrDocument(task));
+  const under = (row: Row, test: (row: Row) => boolean): boolean =>
+    test(row) || all.task.some((task) => task.id === row.parentTaskId && under(task, test));
+  const onDocument = (row: Row) => under(row, ({ documentId }) => Boolean(documentId));
+  const onBooking = (row: Row) =>
+    under(row, (r) => Boolean(r.bookingId || bookingEvents.has(String(r.eventId))));
   const bookingPlaces = new Set(all.booking.map((b) => b.placeId));
   for (const [kind, rows] of Object.entries(all)) {
     for (const row of rows) {
@@ -361,7 +363,7 @@ async function untouchable(): Promise<Record<string, unknown>> {
           : kind === 'place'
             ? bookingPlaces.has(row.id)
             : kind === 'note' || kind === 'task'
-              ? onBookingOrDocument(row)
+              ? onDocument(row)
               : ['booking', 'document', 'attachment', 'invite', 'share', 'membership'].includes(
                   kind,
                 );
@@ -373,6 +375,11 @@ async function untouchable(): Promise<Record<string, unknown>> {
         const { aiSummary: _a, updatedAt: _u, updatedBy: _b, ...rest } = row;
         keep(kind, rest as Row);
       } else if (foreign || locked) keep(kind, row);
+      // Its words are open to an assistant. What it belongs to is not.
+      else if ((kind === 'note' || kind === 'task') && ids.includes(row.id) && onBooking(row)) {
+        const { bookingId, eventId, parentTaskId } = row;
+        keep(kind, { id: row.id, bookingId, eventId, parentTaskId });
+      }
     }
   }
   // Nothing that was there may be gone, whatever it was.

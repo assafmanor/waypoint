@@ -221,6 +221,8 @@ export const assistantCopy = {
       flightNumber: 'מספר',
       gate: 'שער',
       confirmationCode: 'קוד אישור',
+      room: 'חדר',
+      wifi: 'WiFi',
       body: 'תוכן',
       url: 'קישור',
       notes: 'הערות',

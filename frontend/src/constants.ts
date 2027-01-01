@@ -651,16 +651,7 @@ export const BOOKING_TYPE_MARK = {
   other: 'documents',
 } as const satisfies Record<BookingType, IconName>;
 
-export const BOOKING_TYPE_ICON = {
-  flight: '✈️',
-  hotel: '🏨',
-  restaurant: '🍜',
-  train: '🚄',
-  transit: '🚌',
-  car: '🚗',
-  activity: '🎟️',
-  other: '📄',
-} as const satisfies Record<BookingType, string>;
+export { BOOKING_TYPE_ICON } from '@waypoint/shared';
 
 /** **Does `EventForm`'s `יש הזמנה` row open on?** (ADR-0136 §2, amended session 187.) A hotel
  *  you are putting on a day is near-certainly booked; everything else is genuinely either, so

@@ -240,15 +240,10 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     const { id: eventId } = await prisma.event.findUniqueOrThrow({
       where: { bookingId: booking.id },
     });
-    const note = await notes.create(tripId, USER, { body: 'Late arrival', bookingId: booking.id });
-    const task = await tasks.create(tripId, USER, { title: 'Pay', eventId });
     const before = await changeCount();
     const answers = [
       await call('change_plans', { changes: [{ eventId, date: '2027-04-05' }] }),
       await call('change_plans', { changes: [{ eventId, status: 'skipped' }] }),
-      await call('add_notes', { notes: [{ text: 'Cancelled', eventId }] }),
-      await call('change_note', { noteId: note.id, text: 'Cancelled' }),
-      await call('change_tasks', { changes: [{ taskId: task.id, done: true }] }),
     ];
     for (const { saved, notSaved, requestId } of answers) {
       expect(saved).toEqual([]);
@@ -257,6 +252,38 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     }
     expect(JSON.stringify(answers)).not.toContain(CODE);
     expect(await changeCount()).toBe(before);
+  });
+
+  it('adds and edits the notes and tasks on a booking, and undoes them', async () => {
+    const booking = await hotel();
+    const { id: eventId } = await prisma.event.findUniqueOrThrow({
+      where: { bookingId: booking.id },
+    });
+    const note = await notes.create(tripId, USER, { body: 'Late arrival', bookingId: booking.id });
+    const task = await tasks.create(tripId, USER, { title: 'Pay', eventId });
+    const added = await call('add_notes', {
+      notes: [
+        { text: 'Ask for a cot', bookingId: booking.id },
+        { text: 'Garden side', eventId },
+      ],
+    });
+    expect(added.saved).toHaveLength(2);
+    expect(await prisma.note.count({ where: { bookingId: booking.id } })).toBe(3);
+    await call('change_note', { noteId: note.id, text: 'Arriving at 23:00' });
+    await call('change_tasks', { changes: [{ taskId: task.id, done: true }] });
+    expect(await prisma.note.findUnique({ where: { id: note.id } })).toMatchObject({
+      body: 'Arriving at 23:00',
+    });
+    expect(await prisma.task.findUnique({ where: { id: task.id } })).toMatchObject({
+      status: 'done',
+    });
+    await call('undo', { requestId: added.requestId });
+    expect(await prisma.note.count({ where: { bookingId: booking.id } })).toBe(1);
+
+    const coded = await notes.create(tripId, USER, { body: `Code ${CODE}`, bookingId: booking.id });
+    const refused = await call('change_note', { noteId: coded.id, text: 'Code' });
+    expect(refused.saved).toEqual([]);
+    expect(JSON.stringify(refused)).not.toContain(CODE);
   });
 
   it('changes a plan and leaves the rest of it alone', async () => {
@@ -639,12 +666,13 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     expect(await prisma.task.count({ where: { tripId, status: 'done' } })).toBe(0);
   });
 
-  it('leaves a sub-task of a booking alone', async () => {
+  it('can finish a sub-task of a booking', async () => {
     const booking = await hotel();
     const task = await tasks.create(tripId, USER, { title: 'Prepare', bookingId: booking.id });
     const step = await tasks.create(tripId, USER, { title: 'Call', parentTaskId: task.id });
     const answer = await call('change_tasks', { changes: [{ taskId: step.id, done: true }] });
-    expect(answer.notSaved[0].problem).toContain('booking');
+    expect(answer.notSaved).toEqual([]);
+    expect((await prisma.task.findUniqueOrThrow({ where: { id: step.id } })).status).toBe('done');
   });
 
   it('hides a booking code in a trip name when it asks which trip is meant', async () => {

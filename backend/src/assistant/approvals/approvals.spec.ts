@@ -329,6 +329,116 @@ describe('changes that wait for approval (ADR-0245)', () => {
     expect(changed.length).toBeGreaterThan(0);
   });
 
+  const WIFI = { network: 'Sakura', password: 'pw-4411' };
+
+  it('changes the room and keeps the WiFi, and hides the old room in the chat', async () => {
+    const { id } = await hotel();
+    await bookings.update(tripId, id, USER, { details: { room: '204', wifi: WIFI } });
+    const view = await ask('change_bookings', { changes: [{ bookingId: id, room: '310' }] });
+    expect(fieldsOf(view)).toEqual({ room: ['204', '310'] });
+    const { message } = await box.question(caller, view.id);
+    expect(message).toContain('310');
+    expect(message).not.toContain('204');
+    await approvals.approve(USER, view.id, 'page');
+    const details = async () => (await prisma.booking.findUniqueOrThrow({ where: { id } })).details;
+    expect(await details()).toEqual({ room: '310', wifi: WIFI });
+
+    // The right guess is asked about like a wrong one.
+    await ask('change_bookings', { changes: [{ bookingId: id, room: '310' }] });
+    const cleared = await ask('change_bookings', { changes: [{ bookingId: id, room: null }] });
+    await approvals.approve(USER, cleared.id, 'page');
+    expect(await details()).toEqual({ wifi: WIFI });
+  });
+
+  it('turns a stay into an activity, and lists the room and WiFi that go', async () => {
+    const { id } = await hotel();
+    await bookings.update(tripId, id, USER, { details: { room: '204', wifi: WIFI } });
+    const view = await ask('change_bookings', { changes: [{ bookingId: id, type: 'activity' }] });
+    expect(fieldsOf(view)).toMatchObject({
+      type: ['hotel', 'activity'],
+      room: ['204', null],
+      wifi: ['Sakura · pw-4411', null],
+      startWindowEnd: ['2027-04-03T12:00:00.000Z', null],
+    });
+    const { message } = await box.question(caller, view.id);
+    expect(message).not.toMatch(/204|pw-4411/);
+    await approvals.approve(USER, view.id, 'page');
+    const row = await prisma.booking.findUniqueOrThrow({ where: { id } });
+    expect(row).toMatchObject({ type: 'activity', details: {}, confirmationCode: CODE });
+    expect(await eventOf(id)).toMatchObject({
+      category: 'activity',
+      startWindowEnd: null,
+      startsAt: new Date('2027-04-03T06:00:00.000Z'),
+      endsAt: new Date('2027-04-06T02:00:00.000Z'),
+    });
+  });
+
+  it('needs an end on the same day for a kind that has no second day', async () => {
+    const { id } = await hotel();
+    const change = { bookingId: id, type: 'restaurant' };
+    const refused = await call('change_bookings', { changes: [change] });
+    expect(JSON.stringify(refused)).toContain('endTime');
+    const view = await ask('change_bookings', { changes: [{ ...change, endTime: '17:00' }] });
+    await approvals.approve(USER, view.id, 'page');
+    expect(await eventOf(id)).toMatchObject({
+      endsAt: new Date('2027-04-03T08:00:00.000Z'),
+      endDate: null,
+      category: 'food',
+    });
+  });
+
+  it('turns one place into a route and back', async () => {
+    const { id } = await bookings.create(tripId, USER, {
+      type: 'other',
+      title: 'Way home',
+      event: { date: '2027-04-05', startsAt: '2027-04-05T01:00:00.000Z', kind: 'hard' },
+    });
+    const change = { bookingId: id, type: 'flight', flightNumber: 'LY92' };
+    const refused = await call('change_bookings', { changes: [change] });
+    expect(JSON.stringify(refused)).toContain('from and to');
+    const out = await ask('change_bookings', {
+      changes: [
+        {
+          ...change,
+          from: { name: 'Narita Airport' },
+          to: { name: 'Ben Gurion Airport' },
+          endTime: '18:00',
+        },
+      ],
+    });
+    await approvals.approve(USER, out.id, 'page');
+    const row = () => prisma.booking.findUniqueOrThrow({ where: { id } });
+    expect(await row()).toMatchObject({
+      type: 'flight',
+      title: 'Narita Airport ← Ben Gurion Airport',
+      flightNumber: 'LY92',
+      placeId: null,
+    });
+    expect(await eventOf(id)).toMatchObject({ category: 'transport' });
+
+    const untitled = await call('change_bookings', { changes: [{ bookingId: id, type: 'other' }] });
+    expect(JSON.stringify(untitled)).toContain('needs a title');
+    const back = await ask('change_bookings', {
+      changes: [{ bookingId: id, type: 'other', title: 'Lounge' }],
+    });
+    expect(Object.keys(fieldsOf(back))).toEqual(
+      expect.arrayContaining(['title', 'type', 'fromPlaceId', 'toPlaceId', 'flightNumber']),
+    );
+    await approvals.approve(USER, back.id, 'page');
+    expect(await row()).toMatchObject({
+      title: 'Lounge',
+      fromPlaceId: null,
+      toPlaceId: null,
+      flightNumber: null,
+    });
+  });
+
+  it('gives a room only to a stay', async () => {
+    const { id } = await bookings.create(tripId, USER, { type: 'restaurant', title: 'Sushi' });
+    const refused = await call('change_bookings', { changes: [{ bookingId: id, room: '5' }] });
+    expect(JSON.stringify(refused)).toContain('Only a stay has a room');
+  });
+
   it('gives a booking with no day its first one', async () => {
     const { id } = await bookings.create(tripId, USER, { type: 'restaurant', title: 'Sushi' });
     const view = await ask('change_bookings', {

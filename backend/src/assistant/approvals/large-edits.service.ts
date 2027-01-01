@@ -23,6 +23,7 @@ import {
   changedDeadline,
   deadline,
   hostOf,
+  type HostInput,
   ListToolsService,
   type newNoteInput,
   type newTaskInput,
@@ -357,23 +358,22 @@ export class LargeEditsService {
   }
 
   /** What a new task or note hangs on, by its name. */
-  private async hostField(
-    { trip }: Draft,
-    input: { eventId?: string; ideaId?: string; placeId?: string },
-  ): Promise<ApprovalField[]> {
+  private async hostField({ trip }: Draft, input: HostInput): Promise<ApprovalField[]> {
     hostOf(trip, input);
-    const { eventId, ideaId, placeId } = input;
-    if (!eventId && !ideaId && !placeId) return [];
+    const { eventId, bookingId, ideaId, placeId } = input;
+    if (!eventId && !bookingId && !ideaId && !placeId) return [];
     const name = eventId
       ? trip.evidence.events.find(({ id }) => id === eventId)?.title
-      : placeId
-        ? trip.evidence.places.find(({ id }) => id === placeId)?.name
-        : (
-            await this.prisma.maybeItem.findFirst({
-              where: { id: ideaId, tripId: trip.id },
-              select: { title: true },
-            })
-          )?.title;
+      : bookingId
+        ? trip.evidence.bookings.find(({ id }) => id === bookingId)?.title
+        : placeId
+          ? trip.evidence.places.find(({ id }) => id === placeId)?.name
+          : (
+              await this.prisma.maybeItem.findFirst({
+                where: { id: ideaId, tripId: trip.id },
+                select: { title: true },
+              })
+            )?.title;
     if (!name) throw new ToolProblem('What it should be attached to is not in this trip.');
     return [added('host', name)];
   }

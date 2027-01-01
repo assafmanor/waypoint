@@ -39,6 +39,10 @@ const BOOKING_DEPENDENTS = new Set<string>([
   ENTITY_TYPE.DOCUMENT_ATTACHMENT,
 ]);
 
+/** Hosted rows that are not the commitment itself, so an assistant may add and edit them like any
+ *  other. Deleting one still takes a yes. Empty this to lock them again. */
+const OPEN_ON_BOOKING = new Set<string>([ENTITY_TYPE.NOTE, ENTITY_TYPE.TASK]);
+
 /**
  * **The booking lock** (ADR-0245): what an assistant may not write unless a person approved it.
  *
@@ -95,6 +99,14 @@ export class AssistantLock {
       return approved.has(booking) && !after.has(booking);
     };
 
+    const created = new Set(ops.filter((op) => op.action === CHANGE_ACTION.CREATE).map(keyOf));
+    const openEdit = (key: ItemKey, was?: ProtectedRow, is?: ProtectedRow): boolean => {
+      if (!OPEN_ON_BOOKING.has((is ?? was)!.entityType)) return false;
+      // An undo may take back its own note. Moving one on or off a booking is not an edit.
+      if (!was || !is) return granted.has(key) || (!!is && created.has(key));
+      return was.bookingId === is.bookingId;
+    };
+
     for (const key of new Set([...this.before.keys(), ...after.keys()])) {
       const was = this.before.get(key);
       const is = after.get(key);
@@ -102,6 +114,7 @@ export class AssistantLock {
       if (was?.entityType === ENTITY_TYPE.TRIP) throw notAllowed(); // no approval covers these
       if (approved.has(key)) continue;
       if (was && !is && cascadedFromApproved(was)) continue;
+      if (openEdit(key, was, is)) continue;
       throw approvalRequired();
     }
 

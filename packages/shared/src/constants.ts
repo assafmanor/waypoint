@@ -151,6 +151,19 @@ export const BOOKING_TYPE_TO_CATEGORY = {
   other: 'other',
 } as const satisfies Record<BookingType, EventCategory>;
 
+/** The badge a booking wears until someone picks another. Shared, because changing a booking's
+ *  type on the server has to change it too. */
+export const BOOKING_TYPE_ICON = {
+  flight: '✈️',
+  hotel: '🏨',
+  restaurant: '🍜',
+  train: '🚄',
+  transit: '🚌',
+  car: '🚗',
+  activity: '🎟️',
+  other: '📄',
+} as const satisfies Record<BookingType, string>;
+
 /** The **inverse** direction (ADR-0136 §2): which booking an event of this category would
  *  be, for the `יש הזמנה` row that creates one from `EventForm`. Not injective — the
  *  categories outnumber the types — so this is a **guess the form states out loud** and the

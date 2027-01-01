@@ -181,10 +181,6 @@ describe('the booking lock (ADR-0245)', () => {
     ],
     ['add a hard event', () => hard()],
     ['delete a soft event', (ids) => events.remove(tripId, ids.soft, USER, true)],
-    [
-      'attach a note to a booking',
-      (ids) => notes.create(tripId, USER, { body: 'x', bookingId: ids.booking }),
-    ],
   ])('refuses to %s', async (_name, write) => {
     const ids = {
       hard: (await hard()).id,
@@ -192,6 +188,35 @@ describe('the booking lock (ADR-0245)', () => {
       booking: (await hotel()).id,
     };
     await expectRefused(() => runAsAssistant(context(), () => write(ids)));
+  });
+
+  it('lets an assistant add and edit a note on a booking, not delete or move one', async () => {
+    const booking = await hotel();
+    const note = await runAsAssistant(context(), async () => {
+      const created = await notes.create(tripId, USER, { body: 'Late', bookingId: booking.id });
+      return notes.update(tripId, created.id, { body: 'Very late' }, USER);
+    });
+    expect(note).toMatchObject({ body: 'Very late', bookingId: booking.id });
+    await expectRefused(() => runAsAssistant(context(), () => notes.remove(tripId, note.id, USER)));
+
+    const free = await notes.create(tripId, USER, { body: 'Free' });
+    for (const [id, bookingId] of [
+      [note.id, null],
+      [free.id, booking.id],
+    ] as const) {
+      await expectRefused(() =>
+        runAsAssistant(context(), () =>
+          changes.mutate({
+            tripId,
+            actorUserId: USER,
+            entityType: 'note',
+            entityId: id,
+            action: 'update',
+            apply: (tx) => tx.note.update({ where: { id }, data: { bookingId } }),
+          }),
+        ),
+      );
+    }
   });
 
   it('refuses to link a soft event to a booking', async () => {
