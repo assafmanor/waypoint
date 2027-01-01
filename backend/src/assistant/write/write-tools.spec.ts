@@ -60,7 +60,14 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
   const autocomplete = vi.fn<() => Promise<PlacePrediction[]>>();
   const geocode = vi.fn<(id: string) => Promise<GeocodedPlace>>();
   const extent = vi.fn<(id: string) => Promise<PlaceExtent>>();
-  const google = { textSearch, autocomplete, geocode, extent } as unknown as GooglePlacesClient;
+  const placeDetails = vi.fn<GooglePlacesClient['placeDetails']>();
+  const google = {
+    textSearch,
+    autocomplete,
+    geocode,
+    extent,
+    placeDetails,
+  } as unknown as GooglePlacesClient;
   const scheduler = { schedule: () => {} } as unknown as EnrichmentScheduler;
   const events = new EventsService(prisma, changes);
   const ideas = new MaybeItemsService(prisma, changes);
@@ -91,6 +98,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     geocode
       .mockReset()
       .mockResolvedValue({ googlePlaceId: 'g-tokyo', name: 'טוקיו', countryCode: 'JP', ...TOKYO });
+    placeDetails.mockReset().mockRejectedValue(new ServiceUnavailableException());
     extent.mockReset().mockResolvedValue({
       isCountry: false,
       bounds: { south: 35.5, west: 139.5, north: 35.9, east: 139.9 },
@@ -294,6 +302,45 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
       ]);
       expect((await addPlan({ place })).notSaved[0].placeOptions).toHaveLength(1);
       expect(await prisma.event.count({ where: { tripId } })).toBe(0);
+    });
+
+    describe('when Google answers in another alphabet', () => {
+      const hebrew = result('g1', 'איצ׳ירן שיבויה', TOKYO, 'טוקיו, יפן');
+
+      it('compares the English name, and keeps the one the app shows', async () => {
+        textSearch.mockResolvedValue([hebrew]);
+        placeDetails.mockResolvedValue({
+          googlePlaceId: 'g1',
+          name: 'Ichiran Shibuya',
+          address: 'Shibuya, Tokyo, Japan',
+        });
+        expect((await addPlan({ place })).saved[0].place).toMatchObject({
+          name: 'איצ׳ירן שיבויה',
+          onMap: true,
+        });
+        expect(placeDetails).toHaveBeenCalledWith('g1', undefined, 'en');
+      });
+
+      it('asks when the English name is another place, sharing only the area', async () => {
+        textSearch.mockResolvedValue([hebrew]);
+        placeDetails.mockResolvedValue({
+          googlePlaceId: 'g1',
+          name: 'Blue Bottle Shibuya',
+          address: 'Shibuya, Tokyo, Japan',
+        });
+        const { notSaved } = await addPlan({ place: { name: 'Ichiran Shibuya' } });
+        expect(notSaved[0].placeOptions).toMatchObject([{ choice: 'g1' }]);
+      });
+
+      it('asks when there is nothing to compare', async () => {
+        textSearch.mockResolvedValue([hebrew]);
+        expect((await addPlan({ place })).notSaved[0].placeOptions).toHaveLength(1);
+        placeDetails.mockClear();
+        textSearch.mockResolvedValue([result('g2', 'Ichiran Shibuya')]);
+        const { notSaved } = await addPlan({ place: { name: 'איצ׳ירן' } });
+        expect(notSaved[0].placeOptions).toMatchObject([{ choice: 'g2' }]);
+        expect(placeDetails).not.toHaveBeenCalled();
+      });
     });
 
     it('does not count the airport at home as near the trip', async () => {
