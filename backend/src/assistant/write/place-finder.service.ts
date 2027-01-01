@@ -192,11 +192,8 @@ export class PlaceFinderService {
     // is no likelier than its namesakes, so only a lone result is clear, and only when it carries
     // the whole name: "Narikala Hill" is not the fortress. With the size unknown, nothing is.
     const sizeKnown = center === undefined || extent !== undefined;
-    const clearNear =
-      sizeKnown && (!wide || (near.length === 1 && couldBe(near[0], name, true)))
-        ? clearMatch(near, name)
-        : undefined;
-    const clear = clearNear ?? (anywhere ? clearMatch(results, name) : undefined);
+    const clearNear = sizeKnown ? await this.clearMatch(near, name, wide) : undefined;
+    const clear = clearNear ?? (anywhere ? await this.clearMatch(results, name) : undefined);
     if (clear) return clear;
 
     const options = (near.length > 0 ? near : results).slice(0, MAX_OPTIONS);
@@ -209,6 +206,38 @@ export class PlaceFinderService {
         ...(near.length === 0 && { farFromTrip: true }),
       })),
     );
+  }
+
+  /** A lone result is clear when its name fits what was asked. Across a wide destination
+   *  nothing else is. */
+  private async clearMatch(
+    near: LocatedResult[],
+    asked: string,
+    wide = false,
+  ): Promise<LocatedResult | undefined> {
+    if (near.length !== 1) return wide ? undefined : exactMatch(near, asked);
+    return (await this.isNamed(near[0], asked, wide)) ? near[0] : undefined;
+  }
+
+  /** Google answers in Hebrew where it can, so a name asked for in Latin letters is compared
+   *  with the English one. That costs a Place Details call, and only then. What still cannot be
+   *  compared is for the person to confirm. */
+  private async isNamed(
+    { googlePlaceId, primaryText, secondaryText }: LocatedResult,
+    asked: string,
+    wholeName: boolean,
+  ): Promise<boolean> {
+    const fits = nameFits(primaryText, secondaryText, asked, wholeName);
+    if (fits !== undefined || !LATIN.test(asked.split(',')[0])) return fits ?? false;
+    try {
+      const { name, address } = await this.places.englishDetails(googlePlaceId);
+      return nameFits(name, address, asked, wholeName) ?? false;
+    } catch (err) {
+      this.logger.warn(
+        `English name lookup failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return false;
+    }
   }
 
   /** The option a person picked. Only one this server offered: an id from anywhere else
@@ -326,13 +355,9 @@ function isInside(result: LocatedResult, extent: PlaceExtent, countryCode?: stri
   return extent.bounds !== undefined && boundsIncludePoint(extent.bounds, result);
 }
 
-/**
- * One result is clear when it is the only one near the trip and nothing says it is another
- * place. Among several, only when a single one carries exactly the name asked for and no other
- * contains it, since "Ichiran" beside "Ichiran Shinjuku" is still a choice of branch.
- */
-export function clearMatch(near: LocatedResult[], asked: string): LocatedResult | undefined {
-  if (near.length === 1) return couldBe(near[0], asked) ? near[0] : undefined;
+/** Among several, a single one that carries exactly the name asked for and that no other
+ *  contains, since "Ichiran" beside "Ichiran Shinjuku" is still a choice of branch. */
+function exactMatch(near: LocatedResult[], asked: string): LocatedResult | undefined {
   const name = words(asked).join(' ');
   const nameOf = (result: LocatedResult) => words(result.primaryText).join(' ');
   const named = near.filter((result) => nameOf(result).includes(name));
@@ -347,19 +372,23 @@ const words = (text: string): string[] =>
 const LATIN = /\p{Script=Latin}/u;
 const HEBREW = /\p{Script=Hebrew}/u;
 
-/** False when the names can be compared and share no telling word. Google answers in Hebrew
- *  where it can, and a name in another alphabet proves nothing either way. The area does not
- *  count: any café in Shibuya shares "Shibuya" with the one that was asked for.
+/** Whether a found name is the one asked for, or undefined when they are in different alphabets
+ *  and cannot be compared. The area does not count: any café in Shibuya shares "Shibuya" with the
+ *  one that was asked for.
  *  @param wholeName when one shared word is too little and every telling word must be there. */
-function couldBe(result: LocatedResult, asked: string, wholeName = false): boolean {
+function nameFits(
+  found: string,
+  address: string | undefined,
+  asked: string,
+  wholeName: boolean,
+): boolean | undefined {
   const name = asked.split(',')[0];
-  const found = result.primaryText;
-  const comparable = [LATIN, HEBREW].some((script) => script.test(name) && script.test(found));
-  if (!comparable) return true;
-  const area = new Set(words(result.secondaryText ?? ''));
+  const area = new Set(words(address ?? ''));
   const telling = words(name).filter((word) => !area.has(word));
   const foundWords = new Set(words(found));
   const needed = telling.length > 0 ? telling : words(name);
   const isFound = (word: string) => foundWords.has(word);
-  return wholeName ? needed.every(isFound) : needed.some(isFound);
+  if (wholeName ? needed.every(isFound) : needed.some(isFound)) return true;
+  const comparable = [LATIN, HEBREW].some((script) => script.test(name) && script.test(found));
+  return comparable ? false : undefined;
 }
