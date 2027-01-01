@@ -88,6 +88,7 @@ export function EventDetail({
     event,
     event.bookingId ? bookings.find((b) => b.id === event.bookingId) : undefined,
   );
+  const knowledgePlace = places.find(({ id }) => id === knowledgePlaceId);
   const enrichment = knowledgePlaceId ? enrichments[knowledgePlaceId] : undefined;
   /** The full picture, one level below the read — the same viewer the Map's hero opens
    *  (ADR-0167 §10), owned here because the viewer is a portal. */
@@ -126,7 +127,7 @@ export function EventDetail({
             <PlaceKnowledge
               density={KNOWLEDGE_DENSITY.DECIDING}
               image={enrichment?.image}
-              summary={placeSummary(enrichment)}
+              summary={placeSummary(enrichment, knowledgePlace)}
               onFullPicture={() => enrichment?.image && setFullPicture(enrichment.image)}
             />
           </span>

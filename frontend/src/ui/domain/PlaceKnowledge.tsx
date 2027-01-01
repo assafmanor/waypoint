@@ -62,6 +62,7 @@ export function PlaceKnowledge({
   summary,
   onExpand,
   onFullPicture,
+  onRemoveSummary,
 }: {
   density: KnowledgeDensity;
   /** The photograph, for the hero and the credit line it obliges (§4). */
@@ -75,6 +76,8 @@ export function PlaceKnowledge({
   /** Open the full picture (§11.1: the preview is the level below, reached from the hero). Owned
    *  by the screen, because the viewer is a portal. */
   onFullPicture?: () => void;
+  /** Take off a summary an AI wrote. Passed only where the place itself is looked after. */
+  onRemoveSummary?: () => void;
 }) {
   const wantsHero = density !== KNOWLEDGE_DENSITY.COLLAPSED && !!image;
   const [openInPlace, setOpenInPlace] = useState(false);
@@ -153,7 +156,12 @@ export function PlaceKnowledge({
               first strong character, so a Hebrew chip inside the prose element would make an
               English extract read as RTL — and the clamp needs an element whose content is text,
               since `-webkit-box` lays ELEMENT children out as boxes. */}
-          {summary?.marker && <span className="map-tag map-sum-lang">{summary.marker}</span>}
+          {/* The capped card has no line to spare, so there the mark takes the chip's place. */}
+          {summary?.ai && density === KNOWLEDGE_DENSITY.COLLAPSED ? (
+            <span className="map-tag map-sum-lang">{t.map.know.byAi}</span>
+          ) : (
+            summary?.marker && <span className="map-tag map-sum-lang">{summary.marker}</span>
+          )}
           {summary && (
             <span className="map-sum-t" dir="auto" lang={summary.lang} ref={prose}>
               {summary.text}
@@ -191,6 +199,34 @@ export function PlaceKnowledge({
             >
               {openInPlace ? t.map.know.less : t.map.know.more}
               <Icon name="caret" dir={openInPlace ? 'up' : 'down'} />
+            </button>
+          )}
+        </span>
+      )}
+      {summary?.ai && density !== KNOWLEDGE_DENSITY.COLLAPSED && (
+        <span className="map-sum-by">
+          <span>{t.map.know.byAiSources}</span>
+          {summary.ai.sources.map(({ url, site }) => (
+            <a
+              key={url}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              dir="auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {site}
+            </a>
+          ))}
+          {onRemoveSummary && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemoveSummary();
+              }}
+            >
+              {t.map.know.removeSummary}
             </button>
           )}
         </span>

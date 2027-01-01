@@ -613,6 +613,7 @@ export function MapView() {
   // sheet is up is re-read rather than frozen at the moment it was pressed.
   const [pinMenuId, setPinMenuId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [removingSummaryId, setRemovingSummaryId] = useState<string | null>(null);
   // A latest-ref, because `holdCanvas` is one of the `useCallback(…, [])` handlers the
   // memoized pane takes — see the note there.
   const openPinMenu = useRef<(placeId: string) => void>(() => {});
@@ -3156,7 +3157,8 @@ export function MapView() {
           onDeselect={opts.onDeselect}
           // Gated on `selected` for the same reason the notes and the refs are: the list can hold
           // the whole trip, and a summary block per unselected row is 64px nobody is reading.
-          summary={revealed ? placeSummary(enrichments[usage.placeId]) : undefined}
+          summary={revealed ? placeSummary(enrichments[usage.placeId], place) : undefined}
+          onRemoveSummary={finished ? undefined : () => setRemovingSummaryId(place.id)}
           // **The mode change** (ADR-0167 §11.1): expanding shows what an un-added research place
           // shows, so the notes, the references and the schedule footer come OFF while the hero
           // and the whole summary go on. One presentation in two states, not two cards.
@@ -4133,6 +4135,22 @@ export function MapView() {
       )}
       {pinMenu}
       {deleteConfirm}
+      {removingSummaryId && (
+        <ConfirmDialog
+          tone="danger"
+          icon={<Icon name="trash" />}
+          title={t.map.know.removeTitle}
+          body={t.map.know.removeBody}
+          confirmLabel={t.map.know.removeConfirm}
+          cancelLabel={t.common.cancel}
+          onCancel={() => setRemovingSummaryId(null)}
+          onConfirm={() => {
+            setRemovingSummaryId(null);
+            // It says so itself when it fails, and puts the description back.
+            indexVerbs.updatePlace(removingSummaryId, { aiSummary: null }).catch(() => {});
+          }}
+        />
+      )}
       {/* **The full picture, one level below the expanded card** (ADR-0167 §11.1 + §10.2). The
           app's own zoomable preview rather than a bigger thumbnail: ADR-0062 permits zoom in
           exactly one place and this is it, and a 116px hero revealed inside the card was measured
@@ -4400,6 +4418,7 @@ function PlaceRow({
   onCollapse,
   image,
   onFullPicture,
+  onRemoveSummary,
   moreUrl,
   refs,
   onSchedule,
@@ -4443,6 +4462,7 @@ function PlaceRow({
   /** Open the full picture (ADR-0167 §11.1: the preview stays as the level below the expanded
    *  card, reached from the hero). Owned by the screen, because the viewer is a portal. */
   onFullPicture?: () => void;
+  onRemoveSummary?: () => void;
   /** **`עוד בגוגל`** (ADR-0167 §6): what Google knows about this place. Present whenever the
    *  reveal's footer is, including when we know nothing — that is when it matters most. */
   moreUrl?: string;
@@ -4906,6 +4926,7 @@ function PlaceRow({
         summary={summary}
         onExpand={onExpand}
         onFullPicture={onFullPicture}
+        onRemoveSummary={onRemoveSummary}
       />
       {/* **WHAT WE KNOW ABOUT THIS PLACE, between the facts and the verbs.** The order is
           `BookingDetail`'s (facts → notes) and the idea sheet's (notes → verbs); notes last,

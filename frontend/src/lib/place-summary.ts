@@ -16,7 +16,9 @@
 import {
   SUMMARY_LANG_PREFERENCE,
   resolveTextVariant,
+  type AiSummary,
   type DeliveredEnrichmentFields,
+  type Place,
 } from '@waypoint/shared';
 import { t } from '../i18n/he';
 
@@ -27,6 +29,9 @@ export interface PlaceSummary {
   lang: string;
   /** `באנגלית`, or absent when the summary is already Hebrew. */
   marker?: string;
+  /** **Written by somebody's AI assistant** (ADR-0166 §25), with the pages it gave. Present means
+   *  the block has to say so, wherever it is drawn. */
+  ai?: { sources: { url: string; site: string }[] };
 }
 
 /**
@@ -37,13 +42,28 @@ export interface PlaceSummary {
  * **no marker instead of an invented one**, and the pipe cannot produce one today (the
  * providers fetch `he` then `en`). If a third language ever arrives, the fix is a word in
  * `i18n/he.ts`, not a code change here.
+ *
+ * What an assistant wrote is the last resort, so a Wikipedia summary that turns up later wins.
  */
-export function placeSummary(fields?: DeliveredEnrichmentFields): PlaceSummary | undefined {
+export function placeSummary(
+  fields?: DeliveredEnrichmentFields,
+  place?: Pick<Place, 'aiSummary'>,
+): PlaceSummary | undefined {
   const variant = fields?.summary && resolveTextVariant(fields.summary, SUMMARY_LANG_PREFERENCE);
-  if (!variant) return undefined;
+  if (!variant) return place?.aiSummary ? writtenByAi(place.aiSummary) : undefined;
   return {
     text: variant.value,
     lang: variant.lang,
     marker: t.map.know.langMarker[variant.lang],
   };
 }
+
+/** A page is named by its address, never by words the assistant chose for it. */
+const writtenByAi = ({ text, lang, sources }: AiSummary): PlaceSummary => ({
+  text,
+  lang,
+  marker: t.map.know.langMarker[lang],
+  ai: {
+    sources: sources.map((url) => ({ url, site: new URL(url).hostname.replace(/^www\./, '') })),
+  },
+});
