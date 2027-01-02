@@ -47,3 +47,4 @@ Thumbs.db
 .obsidian/appearance.json
 # Claude Code agent worktrees (transient scratch space)
 .claude/worktrees/
+backend/trials/out/
