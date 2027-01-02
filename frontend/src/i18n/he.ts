@@ -1019,7 +1019,7 @@ export const t = {
       tooMany: (max: number) => `אפשר לבחור עד ${max} קבצים בפעם אחת.`,
       // Said before anything is chosen, because choosing is what sends it.
       privacy: (days: number) =>
-        `אישור אחד או כמה יחד. הם נשלחים לקריאה ב-Google ועשויים להישמר שם עד ${days} יום.`,
+        `אישור אחד או כמה יחד. ה-AI של Google קורא אותם, והם עשויים להישמר שם עד ${days} יום.`,
       back: 'חזרה',
       reading: 'קוראים את האישור',
       readingMany: (n: number) => `קוראים ${n} אישורים`,
