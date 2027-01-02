@@ -44,8 +44,8 @@ const NEW_TRIP = {
   name: 'Created by a test',
   destination: 'Tokyo',
   country: 'jp',
-  startDate: '2028-04-01',
-  endDate: '2028-04-09',
+  startDate: '2099-04-01',
+  endDate: '2099-04-09',
 };
 
 const result = (id: string, name: string, at = TOKYO, address = 'Tokyo'): PlaceResult => ({
@@ -141,8 +141,8 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
         destinationGooglePlaceId: 'g-tokyo',
         destinationCountryCode: 'JP',
         timezone: 'Asia/Tokyo',
-        startDate: new Date('2027-04-01'),
-        endDate: new Date('2027-04-10'),
+        startDate: new Date('2099-04-01'),
+        endDate: new Date('2099-04-10'),
         createdBy: USER,
         updatedBy: USER,
         memberships: { create: { userId: USER, role: 'admin' } },
@@ -186,22 +186,22 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     ) as Promise<Answer>;
   }
   const addPlan = (plan: Record<string, unknown>) =>
-    call('add_plans', { plans: [{ title: 'Lunch', date: '2027-04-02', ...plan }] });
+    call('add_plans', { plans: [{ title: 'Lunch', date: '2099-04-02', ...plan }] });
   const hotel = () =>
     bookings.create(tripId, USER, {
       type: 'hotel',
       title: 'Hotel',
       confirmationCode: CODE,
-      event: { date: '2027-04-03', kind: 'hard' },
+      event: { date: '2099-04-03', kind: 'hard' },
     });
   const changeCount = () => prisma.change.count({ where: { tripId } });
 
   it('adds several plans under one request, always flexible', async () => {
     const answer = await call('add_plans', {
       plans: [
-        { title: 'Museum', date: '2027-04-02', startTime: '10:00', endTime: '12:00' },
-        { title: 'Dinner', date: '2027-04-02', kind: 'hard' },
-        { title: 'Too late', date: '2027-05-02' },
+        { title: 'Museum', date: '2099-04-02', startTime: '10:00', endTime: '12:00' },
+        { title: 'Dinner', date: '2099-04-02', kind: 'hard' },
+        { title: 'Too late', date: '2099-05-02' },
       ],
     });
     expect(answer.trip).toEqual({ id: tripId, name: 'Tools test' });
@@ -213,7 +213,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
       ['Dinner', 'soft'],
       ['Museum', 'soft'],
     ]);
-    expect(rows[1].startsAt?.toISOString()).toBe('2027-04-02T01:00:00.000Z');
+    expect(rows[1].startsAt?.toISOString()).toBe('2099-04-02T01:00:00.000Z');
     const log = await prisma.change.findMany({ where: { tripId } });
     expect(new Set(log.map((row) => row.assistantRequestId))).toEqual(new Set([answer.requestId]));
   });
@@ -221,8 +221,8 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
   it('schedules an idea the way the app does', async () => {
     const idea = await ideas.create(tripId, USER, { title: 'Onsen', category: 'activity' });
     const note = await notes.create(tripId, USER, { body: 'Bring towels', maybeItemId: idea.id });
-    const { saved } = await call('add_plans', { plans: [{ ideaId: idea.id, date: '2027-04-04' }] });
-    expect(saved).toMatchObject([{ title: 'Onsen', date: '2027-04-04' }]);
+    const { saved } = await call('add_plans', { plans: [{ ideaId: idea.id, date: '2099-04-04' }] });
+    expect(saved).toMatchObject([{ title: 'Onsen', date: '2099-04-04' }]);
     expect(await prisma.maybeItem.findUnique({ where: { id: idea.id } })).toMatchObject({
       consumed: true,
     });
@@ -231,7 +231,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
       maybeItemId: null,
       body: 'Bring towels',
     });
-    const again = await call('add_plans', { plans: [{ ideaId: idea.id, date: '2027-04-05' }] });
+    const again = await call('add_plans', { plans: [{ ideaId: idea.id, date: '2099-04-05' }] });
     expect(again.notSaved[0].problem).toContain('already in the plan');
   });
 
@@ -242,7 +242,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     });
     const before = await changeCount();
     const answers = [
-      await call('change_plans', { changes: [{ eventId, date: '2027-04-05' }] }),
+      await call('change_plans', { changes: [{ eventId, date: '2099-04-05' }] }),
       await call('change_plans', { changes: [{ eventId, status: 'skipped' }] }),
     ];
     for (const { saved, notSaved, requestId } of answers) {
@@ -293,7 +293,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     });
     expect(answer.saved).toMatchObject([{ title: 'Lunch', startTime: '14:00', status: 'done' }]);
     const row = await prisma.event.findUniqueOrThrow({ where: { id: saved[0].id } });
-    expect(row.endsAt?.toISOString()).toBe('2027-04-02T06:00:00.000Z');
+    expect(row.endsAt?.toISOString()).toBe('2099-04-02T06:00:00.000Z');
     const nothing = await call('change_plans', { changes: [{ eventId: saved[0].id }] });
     expect(nothing.notSaved[0].problem).toContain('Nothing to change');
   });
@@ -506,7 +506,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
       const place = await places.create(tripId, USER, { name, googlePlaceId });
       await events.create(tripId, USER, {
         title: name,
-        date: '2027-04-02',
+        date: '2099-04-02',
         kind: 'soft',
         source: 'manual',
         placeId: place.id,
@@ -601,14 +601,14 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
 
   it('keeps the parts of a task and a note it was not asked about', async () => {
     const added = await call('add_tasks', {
-      tasks: [{ title: 'Pack', dueDate: '2027-04-01', dueTime: '18:00', forMe: true }],
+      tasks: [{ title: 'Pack', dueDate: '2099-04-01', dueTime: '18:00', forMe: true }],
     });
     const taskId = added.saved[0].id;
-    await call('change_tasks', { changes: [{ taskId, dueDate: '2027-04-02', done: true }] });
+    await call('change_tasks', { changes: [{ taskId, dueDate: '2099-04-02', done: true }] });
     const task = await prisma.task.findUniqueOrThrow({ where: { id: taskId } });
     expect(task).toMatchObject({ title: 'Pack', status: 'done', dueHasTime: true });
     expect(task).toMatchObject({ assigneeUserId: USER, assignedAt: null });
-    expect(task.dueAt?.toISOString()).toBe('2027-04-02T09:00:00.000Z');
+    expect(task.dueAt?.toISOString()).toBe('2099-04-02T09:00:00.000Z');
 
     const { saved } = await call('add_notes', { notes: [{ title: 'Tip', text: 'Cash only' }] });
     await call('change_note', { noteId: saved[0].id, title: 'Money' });
@@ -633,7 +633,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
       type: 'hotel',
       title: 'Hotel',
       details: { wifi: { network: 'Sakura-Guest', password: 'pw-12345' } },
-      event: { date: '2027-04-03', kind: 'hard' },
+      event: { date: '2099-04-03', kind: 'hard' },
     });
     const note = await notes.create(tripId, USER, { body: 'Connect to Sakura-Guest' });
     const answer = await call('change_note', { noteId: note.id, text: 'Connect to' });
@@ -693,11 +693,11 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
 
   it("changes a trip's dates for an admin and lists what they leave out", async () => {
     await hotel();
-    await addPlan({ date: '2027-04-09' });
-    const answer = await call('change_trip', { name: 'Japan', endDate: '2027-04-05' });
+    await addPlan({ date: '2099-04-09' });
+    const answer = await call('change_trip', { name: 'Japan', endDate: '2099-04-05' });
     expect(answer).toMatchObject({
-      trip: { name: 'Japan', startDate: '2027-04-01', endDate: '2027-04-05' },
-      outsideNewDates: [{ title: 'Lunch', date: '2027-04-09', type: 'plan' }],
+      trip: { name: 'Japan', startDate: '2099-04-01', endDate: '2099-04-05' },
+      outsideNewDates: [{ title: 'Lunch', date: '2099-04-09', type: 'plan' }],
     });
     expect(answer.requestId).toBeDefined();
     expect(await prisma.event.count({ where: { tripId } })).toBe(2);
@@ -719,8 +719,8 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
     it('takes back a whole call, once', async () => {
       const added = await call('add_plans', {
         plans: [
-          { title: 'Museum', date: '2027-04-02' },
-          { title: 'Dinner', date: '2027-04-02' },
+          { title: 'Museum', date: '2099-04-02' },
+          { title: 'Dinner', date: '2099-04-02' },
         ],
       });
       const { requestId } = added;
@@ -762,7 +762,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
       caller = { ...caller, tripIds: await scope() };
       const plan = await call('add_plans', {
         trip: trip.id,
-        plans: [{ title: 'Museum', date: '2028-04-02' }],
+        plans: [{ title: 'Museum', date: '2099-04-02' }],
       });
       expect(plan.saved).toHaveLength(1);
     });
@@ -775,7 +775,7 @@ describe('assistant tools for flexible plans (ADR-0245)', () => {
         type: 'hotel',
         title: 'Hotel',
         confirmationCode: 'test',
-        event: { date: '2028-04-02', kind: 'hard' },
+        event: { date: '2099-04-02', kind: 'hard' },
       });
       const again = await call('create_trip', { ...NEW_TRIP, name: 'Other name' });
       expect(again.problem).toMatch(/already has/);

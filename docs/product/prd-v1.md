@@ -51,7 +51,7 @@ One trip's group is ~5 friends traveling abroad together (the app hosts many suc
 
 ### 4.5 Practical layer
 
-- Currency rate, weather, emergency numbers, WiFi codes, per-day budget (display; see below).
+- Currency rate, weather, WiFi codes, per-day budget (display; see below).
 - Encrypted offline documents (passports, insurance).
 
 ### 4.6 Minimum integrations for v1 ✅

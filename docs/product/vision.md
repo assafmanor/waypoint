@@ -23,7 +23,7 @@ Both modes are equally important and share **one surface** (the same four tabs, 
 2. **Central index** — every booking in one place (confirmation codes, addresses, tickets). **Must work offline.**
 3. **Map as a primary surface** — everything pinned; _"what's near me right now."_
 4. **Hybrid recommendations** — a pre-built list + discovery by location and free time.
-5. **Practical layer** — currency, language, emergency numbers, documents (passport/insurance), WiFi, budget.
+5. **Practical layer** — currency, language, documents (passport/insurance), WiFi, budget.
 
 **Navigation:** four tabs — 🏠 Home · 🗺️ Map · 📇 Index · 📅 Day-by-day.
 

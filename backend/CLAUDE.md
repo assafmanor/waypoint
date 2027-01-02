@@ -98,6 +98,10 @@ Vitest. Unit-test services; the hard-event guard, ripple, LWW reconciliation,
 style) gets its own spec, not only indirect coverage through the services that
 call it.
 
+**A date that has to be in the future is in 2099.** Near dates arrive: on 2 January 2027 one turned `main`
+red at noon, and 115 more tests were due to follow by April. To find the next ones, run the suite with
+`Date` shifted ahead.
+
 **Never assert an elapsed duration against the real clock.** `politeness.limiter.spec.ts`
 asserted its pacing as real `Date.now()` gaps with a ±5 ms tolerance and CI read **19 ms for a
 30 ms gap** — shorter than the `setTimeout` that produced it, so a slow runner cannot explain
