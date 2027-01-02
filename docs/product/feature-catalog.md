@@ -77,15 +77,15 @@ The thin outer ring — chrome to get you into a trip and back out. Spec: [archi
 
 ## Integrations (pipes, not screens)
 
-| Feature                                 | Priority | Phase | Notes                                                                                                                                                                |
-| --------------------------------------- | -------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Google Maps/Places deep-links           | Must     | v1    | Nav, hours, ratings                                                                                                                                                  |
-| One-way calendar sync (trip → personal) | Should   | v1    | ADR-0003                                                                                                                                                             |
-| Booking import from a confirmation      | Could    | v1.1  | **Proposed** ([ADR-0247](../decisions/0247-a-confirmation-becomes-a-booking.md)): the person gives one confirmation and checks what was read. Replaces reading Gmail |
-| Flight status feed                      | Could    | v1.1  | Feeds Now/Next directly                                                                                                                                              |
-| WhatsApp share-out                      | Could    | v1.1  | Share a card/plan to group chat                                                                                                                                      |
-| Expense splitting (Splitwise-style)     | Could    | v1.1  |                                                                                                                                                                      |
-| Shared Google Photos album              | Could    | v1.1  |                                                                                                                                                                      |
+| Feature                                 | Priority | Phase | Notes                                                                          |
+| --------------------------------------- | -------- | ----- | ------------------------------------------------------------------------------ |
+| Google Maps/Places deep-links           | Must     | v1    | Nav, hours, ratings                                                            |
+| One-way calendar sync (trip → personal) | Should   | v1    | ADR-0003                                                                       |
+| Gmail booking import ("TripIt magic")   | Could    | v1.1  | Deferred — high effort, not the most important for v1 (manual entry covers it) |
+| Flight status feed                      | Could    | v1.1  | Feeds Now/Next directly                                                        |
+| WhatsApp share-out                      | Could    | v1.1  | Share a card/plan to group chat                                                |
+| Expense splitting (Splitwise-style)     | Could    | v1.1  |                                                                                |
+| Shared Google Photos album              | Could    | v1.1  |                                                                                |
 
 ## Practical layer
 

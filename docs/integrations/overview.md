@@ -9,7 +9,7 @@ No integration gets its own screen. Each one **feeds the two existing surfaces**
 ## Account model (decided)
 
 - **Each member connects their own Google account** — not a shared account. (ADR-0002)
-- This is what lets calendar sync be per-person.
+- This is what lets calendar sync be per-person and Gmail import read each person's own bookings.
 
 ## Per-integration notes
 
@@ -18,10 +18,12 @@ No integration gets its own screen. Each one **feeds the two existing surfaces**
 - **Feeds:** event locations, "near me now," hours, ratings; **deep-links** to Google Maps for turn-by-turn (we don't rebuild navigation).
 - **v1:** yes. Lowest-risk, highest-daily-use.
 
-### Booking import from a confirmation
+### Gmail booking import ("the TripIt magic")
 
-- **Feeds:** the index and hard events. The person gives one confirmation and checks what was read.
-- **Proposed** in [ADR-0247](../decisions/0247-a-confirmation-becomes-a-booking.md), which replaces reading each member's Gmail.
+- **Feeds:** the index (and hard Events) by parsing confirmation emails into Bookings.
+- **How:** read-only Gmail scope on each member's account → a parsing layer (provider templates + heuristics) → Booking entities → member confirms/edits.
+- **Effort:** highest single build. Parsing is messy and per-provider.
+- **v1 or v1.1 🔶** — flagged as the key scope decision.
 
 ### Google Calendar (one-way)
 
