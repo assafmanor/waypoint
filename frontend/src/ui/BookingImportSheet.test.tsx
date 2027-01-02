@@ -124,7 +124,6 @@ const found = (...bookings: ProposedBooking[]): BookingImport => ({
 
 const pdf = () => new File(['%PDF-'], 'ticket.pdf', { type: 'application/pdf' });
 const give = async (...files: File[]) => {
-  fireEvent.click(screen.getByText(words.title));
   const input = document.querySelector('input[type=file]') as HTMLInputElement;
   await act(async () => {
     fireEvent.change(input, { target: { files: files.length ? files : [pdf()] } });
@@ -151,17 +150,18 @@ describe('the way in', () => {
   it('is off, and says why, with no network or nothing left today', () => {
     outbox.offline = true;
     show();
-    expect(screen.getByText(words.doorOffline).closest('button')!.disabled).toBe(true);
+    expect(screen.getByText(words.doorOffline)).toBeTruthy();
+    expect(screen.queryByText(words.file)).toBeNull();
     cleanup();
     outbox.offline = false;
     session.ai.bookingImport!.leftToday = 0;
     show();
-    expect(screen.getByText(words.doorLimit).closest('button')!.disabled).toBe(true);
+    expect(screen.getByText(words.doorLimit)).toBeTruthy();
+    expect(screen.queryByText(words.file)).toBeNull();
   });
 
   it('names who reads the confirmation before one is chosen', () => {
     show();
-    fireEvent.click(screen.getByText(words.title));
     expect(screen.getByText(/Google.*55/)).toBeTruthy();
     expect(importBooking).not.toHaveBeenCalled();
   });
@@ -170,13 +170,12 @@ describe('the way in', () => {
     importBooking.mockResolvedValue(found(DINNER));
     vi.stubGlobal('navigator', { ...navigator, clipboard: { readText: async () => 'Sushi Ume' } });
     show();
-    fireEvent.click(screen.getByText(words.title));
     await act(async () => fireEvent.click(screen.getByText(words.paste)));
     expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('Sushi Ume');
     expect(importBooking).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(screen.getByText(words.pasteRead)));
     expect(importBooking).toHaveBeenCalledWith('t1', 'Sushi Ume', expect.anything());
-    expect(screen.queryByText(words.attach)).toBeNull();
+    expect(screen.queryByText(words.willAttach(1))).toBeNull();
     vi.unstubAllGlobals();
   });
 
@@ -189,14 +188,13 @@ describe('the way in', () => {
     const item = { types: Object.keys(copied), getType: async (type: string) => copied[type] };
     vi.stubGlobal('navigator', { ...navigator, clipboard: { read: async () => [item] } });
     show();
-    fireEvent.click(screen.getByText(words.title));
     await act(async () => fireEvent.click(screen.getByText(words.paste)));
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByText(`${words.copiedImage}.png`)).toBeTruthy();
     expect(importBooking).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(screen.getByText(words.pasteRead)));
     expect(importBooking.mock.calls[0][1]).toMatchObject([{ type: 'image/png' }]);
-    expect(screen.getByText(words.attach)).toBeTruthy();
+    expect(screen.getByText(words.willAttach(1))).toBeTruthy();
     vi.unstubAllGlobals();
   });
 
@@ -204,7 +202,6 @@ describe('the way in', () => {
     const read = async () => Promise.reject(new Error('NotAllowedError'));
     vi.stubGlobal('navigator', { ...navigator, clipboard: { read } });
     show();
-    fireEvent.click(screen.getByText(words.title));
     await act(async () => fireEvent.click(screen.getByText(words.paste)));
     expect(screen.getByText(words.pasteHint)).toBeTruthy();
     const picture = new File(['png'], 'image.png', { type: 'image/png' });
@@ -239,9 +236,8 @@ describe('several files at once', () => {
     const onClose = show();
     await give(...tickets);
     expect(importBooking.mock.calls[0][1]).toEqual(tickets);
-    expect(screen.getByText(words.linkedAll)).toBeTruthy();
-    expect(screen.getByText(words.linkedNone)).toBeTruthy();
-    expect(screen.getByText(words.fileNothing)).toBeTruthy();
+    expect(screen.getByText(words.willAttach(2))).toBeTruthy();
+    expect(screen.getByText(/receipt\.pdf/)).toBeTruthy();
 
     await act(async () => fireEvent.click(addButton(2)));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -251,18 +247,6 @@ describe('several files at once', () => {
     expect(titles[1]).toMatch(/^אישור הזמנה 2 · /);
     const [flight, hotel] = verbs.createBooking.mock.calls.map(([b]) => `b-${b.title}`);
     expect(links()).toEqual([flight, hotel, flight]);
-  });
-
-  it('links a file to another booking by hand', async () => {
-    importBooking.mockResolvedValue(proposal);
-    show();
-    await give(...tickets);
-    fireEvent.click(screen.getByRole('button', { name: 'receipt.pdf' }));
-    fireEvent.click(screen.getByRole('switch', { name: 'Hotel Kaede' }));
-    fireEvent.click(screen.getByText(words.linkDone));
-    expect(screen.getByText(words.linkedTo('Hotel Kaede'))).toBeTruthy();
-    await act(async () => fireEvent.click(addButton(2)));
-    await waitFor(() => expect(outbox.queueDocumentUpload).toHaveBeenCalledTimes(3));
   });
 
   it('adds the files to bookings that are all in the trip already', async () => {
@@ -317,15 +301,18 @@ describe('adding what was found', () => {
     expect(attachDocument).toHaveBeenCalledTimes(2);
   });
 
-  it('leaves the file out when asked, and a dropped booking too', async () => {
-    importBooking.mockResolvedValue(found(FLIGHT, DINNER));
+  it('leaves out a dropped booking, and a file that was only on it', async () => {
+    importBooking.mockResolvedValue({
+      kind: 'booking',
+      documents: [{ kind: 'booking' }, { kind: 'booking' }],
+      bookings: [FLIGHT, { ...DINNER, documents: [1] }],
+    });
     show();
-    await give();
-    fireEvent.click(screen.getByRole('switch'));
+    await give(pdf(), pdf());
     fireEvent.click(screen.getByRole('button', { name: words.drop('Sushi Ume') }));
     await act(async () => fireEvent.click(addButton(1)));
     expect(verbs.createBooking).toHaveBeenCalledTimes(1);
-    expect(outbox.queueDocumentUpload).not.toHaveBeenCalled();
+    expect(outbox.queueDocumentUpload).toHaveBeenCalledTimes(1);
   });
 
   it('does not add a booking the trip already has', async () => {
@@ -354,23 +341,27 @@ describe('adding what was found', () => {
 });
 
 describe('correcting one', () => {
-  it('holds back a stay whose hour is missing until the form fills it', async () => {
+  it('holds back a stay whose hour is missing until it is filled in on the list', async () => {
+    importBooking.mockResolvedValue(found({ ...HOTEL, startTime: undefined }));
+    const onClose = show();
+    await give();
+    expect((addButton(1) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(document.querySelector<HTMLElement>('.bi-time button')!);
+    fireEvent.change(document.querySelector('.tp-time-input')!, { target: { value: '15:00' } });
+    expect(document.querySelector('.bi-time')).toBeNull();
+    await act(async () => fireEvent.click(addButton(1)));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(verbs.createBooking.mock.calls[0][0].event).toMatchObject({
+      startsAt: '2027-03-13T06:00:00.000Z',
+    });
+  });
+
+  it('opens the form on the schedule when the hour is what is missing', async () => {
     importBooking.mockResolvedValue(found({ ...HOTEL, startTime: undefined }));
     show();
     await give();
-    expect(screen.getByText(new RegExp(words.noTime('צ׳ק-אין')))).toBeTruthy();
-    expect((addButton(1) as HTMLButtonElement).disabled).toBe(true);
-
     fireEvent.click(screen.getByRole('button', { name: 'Hotel Kaede' }));
-    // Opened on the schedule, which is what is wrong with it.
     expect(document.querySelector('.wf-leg')).not.toBeNull();
-    expect(verbs.resolvePlace).not.toHaveBeenCalled();
-    const token = document.querySelector<HTMLElement>('.wf-leg button.vt-time')!;
-    fireEvent.click(token);
-    fireEvent.change(document.querySelector('.tp-time-input')!, { target: { value: '15:00' } });
-    fireEvent.click(screen.getByText(t.common.save));
-    expect((addButton(1) as HTMLButtonElement).disabled).toBe(false);
-    expect(verbs.createBooking).not.toHaveBeenCalled();
   });
 
   it('comes back from the map to the same list, with the place in the form', async () => {
@@ -432,7 +423,7 @@ describe('the same booking as the form would save', () => {
   ])('%s', async (_, proposed) => {
     const state = importedFrom(found(proposed), [], trip);
     const [item] = state.items;
-    expect(importedProblems(item, places, trip).blocking).toBe('');
+    expect(importedProblems(item, places, trip)).toMatchObject({ blocking: '', missing: [] });
     show(item.draft);
     for (let step = 0; step < 4 && !screen.queryByText(t.common.save); step++) {
       fireEvent.click(screen.getByText(t.common.steps.next));

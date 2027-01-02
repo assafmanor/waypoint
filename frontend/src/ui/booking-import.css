@@ -1,46 +1,46 @@
 /* Booking import (ADR-0247). Neutral ink only: nothing here is a time, a place or a mode. */
 .bi-door {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 60px;
-  margin-block-end: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  margin-block-end: var(--space-4);
+  padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-12);
   background: var(--card);
+}
+.bi-door h3 {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 700;
   color: var(--ink);
+}
+.bi-door p {
+  margin: 2px 0 0;
+  font-size: var(--text-caption);
+  line-height: 1.45;
+  color: var(--muted);
+}
+.bi-ways {
+  display: flex;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+.bi-ways button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-12);
+  background: none;
   font: inherit;
-  text-align: start;
+  font-size: var(--text-secondary);
+  font-weight: 600;
+  color: var(--ink);
   cursor: pointer;
 }
-.bi-door:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-.bi-door > .icon {
-  flex: none;
-  font-size: 20px;
-}
-.bi-door > .nav-arrow {
-  flex: none;
-  font-size: 16px;
-  color: var(--muted);
-}
-.bi-door-main {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.bi-door-t {
-  font-weight: 700;
-  font-size: var(--text-body);
-}
-.bi-door-s {
-  font-size: var(--text-caption);
-  color: var(--muted);
+.bi-ways .icon {
+  font-size: 17px;
 }
 
 .bi-head {
@@ -67,10 +67,29 @@
   font-weight: 700;
   color: var(--muted);
 }
-.bi-files-hint {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-caption);
+.bi-files {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-secondary);
+  line-height: 1.45;
   color: var(--muted);
+}
+.bi-files .icon {
+  flex: none;
+  font-size: 18px;
+}
+.bi-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3);
+  font-size: var(--text-secondary);
+  font-weight: 700;
+  color: var(--miss-deep);
 }
 .bi-code {
   display: block;
@@ -100,23 +119,4 @@
 }
 .bi-had .wp-listrow-open {
   opacity: 0.6;
-}
-.bi-attach {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 44px;
-  margin-block-start: var(--space-4);
-}
-.bi-attach > span:first-child {
-  flex: 1;
-  font-size: var(--text-secondary);
-  font-weight: 600;
-  color: var(--ink);
-}
-.bi-attach small {
-  display: block;
-  font-size: var(--text-caption);
-  font-weight: 400;
-  color: var(--muted);
 }

@@ -1,7 +1,7 @@
 // One confirmation read into bookings, checked by the person before anything is saved
 // (ADR-0247). The server only proposes: what is added here goes through the same writes as a
 // booking typed by hand.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BOOKING_IMPORT_KEPT_DAYS,
   BOOKING_TYPE,
@@ -21,8 +21,8 @@ import {
   importedWhen,
   isReadable,
   placesToSave,
-  withLinks,
   withoutItem,
+  withTime,
   type BookingImportState,
   type ImportedBooking,
   type ImportedFile,
@@ -47,14 +47,14 @@ import type { ImportedFormProps } from './BookingSheet';
 import { ListRow } from './domain';
 import { EmptyState, Skeleton } from './feedback';
 import { HardLock } from './HardLock';
-import { Icon } from './Icon';
-import { NavArrow } from './NavArrow';
+import { Icon, type IconName } from './Icon';
 import { ConfirmDialog } from './primitives/ConfirmDialog';
 import { Field } from './primitives/Field';
 import { FilePicker } from './primitives/FilePicker';
 import { FormActions } from './primitives/FormActions';
 import { FormError } from './primitives/FormError';
-import { Switch } from './primitives/Switch';
+import { TimeField } from './primitives/TimeField';
+import { usePickFile } from './primitives/usePickFile';
 import { Sheet } from './Sheet';
 import { TitleLabel } from './TitleLabel';
 import { useToast } from './Toast';
@@ -65,27 +65,65 @@ const words = t.index.bookingImport;
 /** Small print stays readable at this size, and a phone's photo becomes a few hundred KB. */
 const PHOTO_EDGE_PX = 2400;
 
+/** What the person gave at the door. Something copied is shown to them before it is read. */
+export type Given = { files: File[] } | { copied: File | string };
+
 /** The way in, at the top of a new booking. Nothing where the import is switched off. */
-export function BookingImportDoor({ onOpen }: { onOpen: () => void }) {
+export function BookingImportDoor({ onGive }: { onGive: (given: Given) => void }) {
   const allowance = useMaybeAuth()?.me?.ai?.bookingImport;
   const offline = useIsOffline();
-  if (!allowance) return null;
-  const spent = allowance.leftToday === 0 && getNow() < Date.parse(allowance.resetsAt);
+  const [problem, setProblem] = useState<string>();
+  const spent = allowance?.leftToday === 0 && getNow() < Date.parse(allowance.resetsAt);
   const off = offline ? words.doorOffline : spent ? words.doorLimit : undefined;
+  const { openUpload, openCamera, inputs } = usePickFile({
+    accept: 'image/*,application/pdf',
+    capture: 'environment',
+    multiple: true,
+    disabled: off !== undefined,
+    onPick: (_first, files) => {
+      const refusal =
+        files.length > MAX_BOOKING_IMPORT_FILES
+          ? words.tooMany(MAX_BOOKING_IMPORT_FILES)
+          : files.map(documentFileProblem).find(Boolean);
+      setProblem(refusal ?? undefined);
+      if (!refusal) onGive({ files });
+    },
+  });
+  if (!allowance) return null;
+  const ways: [IconName, string, (() => void) | null][] = [
+    ['upload', words.file, openUpload],
+    ['camera', words.camera, openCamera],
+    [
+      'clipboard',
+      words.paste,
+      () => void readClipboard(words.copiedImage).then((copied) => onGive({ copied })),
+    ],
+  ];
   return (
-    <button type="button" className="bi-door" onClick={onOpen} disabled={off !== undefined}>
-      <Icon name="upload" />
-      <span className="bi-door-main">
-        <span className="bi-door-t">{words.title}</span>
-        <span className="bi-door-s">{off ?? words.door}</span>
-      </span>
-      {off === undefined && <NavArrow />}
-    </button>
+    <section className="bi-door" aria-label={words.title}>
+      <h3>{words.title}</h3>
+      <p>{off ?? words.privacy(BOOKING_IMPORT_KEPT_DAYS)}</p>
+      {off === undefined && (
+        <div className="bi-ways">
+          {ways.map(
+            ([icon, label, onClick]) =>
+              onClick && (
+                <button key={icon} type="button" onClick={onClick}>
+                  <Icon name={icon} />
+                  {label}
+                </button>
+              ),
+          )}
+        </div>
+      )}
+      <FormError>{problem}</FormError>
+      {inputs}
+    </section>
   );
 }
 
 /** `none`, `cancellation`, `failed` and `limit` are the four answers with nothing to add. */
-type Step = 'give' | 'paste' | 'reading' | 'review' | 'none' | 'cancellation' | 'failed' | 'limit';
+type Step = 'paste' | 'reading' | 'review' | 'none' | 'cancellation' | 'failed' | 'limit';
 
 const ENDS = {
   none: [words.noneTitle, words.noneBody],
@@ -101,11 +139,14 @@ const stepAfter = (error: unknown): Step => {
 };
 
 export function BookingImportSheet({
+  given: first,
   returning,
   renderForm,
   onManual,
   onClose,
 }: {
+  /** Nothing when the map hands an import back. */
+  given?: Given;
   /** The booking that was being corrected when a place errand left for the map. */
   returning?: BookingSheetDraft;
   /** The booking form, from the sheet that owns both. */
@@ -117,16 +158,17 @@ export function BookingImportSheet({
   const { trip, places, indexVerbs, attachmentVerbs } = useTrip();
   const auth = useMaybeAuth();
   const toast = useToast();
-  const [step, setStep] = useState<Step>(returning ? 'review' : 'give');
+  const [step, setStep] = useState<Step>(
+    returning ? 'review' : first && 'copied' in first ? 'paste' : 'reading',
+  );
   const [result, setResult] = useState<BookingImportState | undefined>(returning?.imported);
   const [returned, setReturned] = useState(returning);
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(first && 'files' in first ? first.files : []);
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string>();
   const [adding, setAdding] = useState(false);
 
   const request = useRef<AbortController>(null);
-  useEffect(() => () => request.current?.abort(), []);
 
   const read = async (given: File[] | string) => {
     const controller = new AbortController();
@@ -151,17 +193,6 @@ export function BookingImportSheet({
     void auth?.refreshMe?.();
   };
 
-  const pick = (_first: File, picked: File[]) => {
-    const refusal =
-      picked.length > MAX_BOOKING_IMPORT_FILES
-        ? words.tooMany(MAX_BOOKING_IMPORT_FILES)
-        : picked.map(documentFileProblem).find(Boolean);
-    setProblem(refusal ?? undefined);
-    if (refusal) return;
-    setFiles(picked);
-    void read(picked);
-  };
-
   // What was copied is shown before it is sent: a clipboard can hold something that is not
   // meant for anyone.
   const showCopied = async (copied: File | string) => {
@@ -182,24 +213,19 @@ export function BookingImportSheet({
     setStep('paste');
   };
 
-  const startOver = () => {
-    request.current?.abort();
-    setFiles([]);
-    setProblem(undefined);
-    setStep('give');
-  };
+  useEffect(() => {
+    if (first && 'files' in first) void read(first.files);
+    else if (first) void showCopied(first.copied);
+    return () => request.current?.abort();
+    // What was given at the door, once. A file chosen later is read where it is chosen.
+  }, []);
 
   const editing = result?.items.find(({ id }) => id === result.editing);
   const reviewing = step === 'review' && result !== undefined;
-  useBackLayer(
-    () => {
-      if (reviewing) setResult({ ...result, linking: undefined });
-      else if (step === 'give') onManual();
-      else startOver();
-      return { remainsActive: !reviewing };
-    },
-    !reviewing || result.linking !== undefined,
-  );
+  useBackLayer(() => {
+    onManual();
+    return { remainsActive: true };
+  }, !reviewing);
   const { guardedClose, prompting, confirmDiscard, cancelDiscard } = useUnsavedGuard(
     reviewing &&
       (result.items.some((item) => !item.existingBookingId) ||
@@ -334,40 +360,11 @@ export function BookingImportSheet({
     <>
       <Sheet ariaLabel={words.title} onClose={() => guardedClose(onClose)}>
         <div className="booking-sheet">
-          {step === 'give' && (
-            <>
-              <Head title={words.title} />
-              <FilePicker
-                value={null}
-                onPick={pick}
-                onClear={startOver}
-                accept="image/*,application/pdf"
-                capture="environment"
-                multiple
-                labels={{ upload: words.file, capture: words.camera }}
-                extra={{
-                  icon: 'clipboard',
-                  label: words.paste,
-                  onClick: () => void readClipboard(words.copiedImage).then(showCopied),
-                }}
-                hint={
-                  <>
-                    {words.several}
-                    <br />
-                    {words.privacy(BOOKING_IMPORT_KEPT_DAYS)}
-                  </>
-                }
-              />
-              <FormError>{problem}</FormError>
-              <FormActions secondary={{ label: words.back, onClick: onManual }} />
-            </>
-          )}
-
           {step === 'paste' && (
             <>
               <Head title={files[0] ? words.copiedImage : words.pasteLabel} />
               {files[0] ? (
-                <FilePicker value={files[0]} onPick={pick} onClear={startOver} accept="" />
+                <FilePicker value={files[0]} onPick={() => {}} onClear={onManual} accept="" />
               ) : (
                 <Field error={problem} hint={text ? undefined : words.pasteHint}>
                   <textarea
@@ -393,7 +390,7 @@ export function BookingImportSheet({
                   onClick: () => void read(files.length ? files : text.trim()),
                   disabled: !files.length && !text.trim(),
                 }}
-                secondary={{ label: words.back, onClick: startOver }}
+                secondary={{ label: words.back, onClick: onManual }}
               />
             </>
           )}
@@ -406,12 +403,12 @@ export function BookingImportSheet({
               />
               <div className="bi-gap" role="status" aria-label={words.reading}>
                 {files.length === 1 && (
-                  <FilePicker value={files[0]} onPick={pick} onClear={startOver} accept="" />
+                  <FilePicker value={files[0]} onPick={() => {}} onClear={onManual} accept="" />
                 )}
                 <Skeleton shape="block" height={62} />
                 <Skeleton shape="block" height={62} />
               </div>
-              <FormActions secondary={{ label: t.common.cancel, onClick: startOver }} />
+              <FormActions secondary={{ label: t.common.cancel, onClick: onManual }} />
             </>
           )}
 
@@ -434,7 +431,7 @@ export function BookingImportSheet({
                     onClick: () =>
                       step === 'failed' && (files.length || text.trim())
                         ? void read(files.length ? files : text.trim())
-                        : startOver(),
+                        : onManual(),
                   }}
                   secondary={{ label: words.manual, onClick: onManual }}
                 />
@@ -449,7 +446,7 @@ export function BookingImportSheet({
               adding={adding}
               onAdd={() => void add()}
               onCancel={() => guardedClose(onClose)}
-              onStartOver={startOver}
+              onStartOver={onManual}
             />
           )}
         </div>
@@ -484,6 +481,9 @@ function Head({ title, body }: { title: string; body?: string }) {
   );
 }
 
+const needsFixing = ({ blocking, missing }: ReturnType<typeof importedProblems>) =>
+  blocking !== '' || missing.length > 0;
+
 function Review({
   result,
   onChange,
@@ -503,19 +503,15 @@ function Review({
   const known = [...places, ...result.found];
   const fresh = result.items.filter((item) => !item.existingBookingId);
   const existing = result.items.filter((item) => item.existingBookingId);
-  const blocked = fresh.some((item) => importedProblems(item, known, trip).blocking);
+  const blocked = fresh.some((item) => needsFixing(importedProblems(item, known, trip)));
 
   const drop = (id: string) => {
     const next = withoutItem(result, id);
     if (next.items.length === 0) onStartOver();
     else onChange(next);
   };
-  const files = <Files result={result} known={known} onChange={onChange} disabled={adding} />;
+  const files = <Files files={result.files} />;
   const linked = result.files.filter(({ links }) => links.length > 0).length;
-
-  const linking = result.files.find(({ id }) => id === result.linking);
-  if (linking)
-    return <FileLinks result={result} file={linking} known={known} onChange={onChange} />;
 
   if (fresh.length === 0) {
     return (
@@ -548,6 +544,12 @@ function Review({
         busy={adding}
         onOpen={(id) => onChange({ ...result, editing: id })}
         onDrop={drop}
+        onTime={(id, edge, time) =>
+          onChange({
+            ...result,
+            items: result.items.map((item) => (item.id === id ? withTime(item, edge, time) : item)),
+          })
+        }
       />
       {existing.length > 0 && (
         <>
@@ -569,140 +571,27 @@ function Review({
   );
 }
 
-/** One file is a switch. Several are a list, because each can belong to other bookings. */
-function Files({
-  result,
-  known,
-  onChange,
-  disabled,
-}: {
-  result: BookingImportState;
-  known: Parameters<typeof importedTitle>[1];
-  onChange: (next: BookingImportState) => void;
-  disabled: boolean;
-}) {
-  const { files, items } = result;
-  if (files.length === 0) return null;
-  if (files.length === 1) {
-    const [{ id, links }] = files;
-    return (
-      <div className="bi-attach">
-        <span>
-          {words.attach}
-          <small>{words.attachBody}</small>
-        </span>
-        <Switch
-          checked={links.length > 0}
-          onChange={(on) => onChange(withLinks(result, id, on ? items.map((one) => one.id) : []))}
-          ariaLabel={words.attach}
-          disabled={disabled}
-        />
-      </div>
-    );
-  }
-  const linkedTo = (links: string[]) => {
-    if (links.length === 0) return words.linkedNone;
-    if (links.length === 1) {
-      return words.linkedTo(
-        importedTitle(
-          items.find((one) => one.id === links[0])!,
-          known,
-        ),
-      );
-    }
-    return links.length === items.length
-      ? words.linkedAll
-      : words.linkedSome(links.length, items.length);
-  };
+/** What happens to the files. Which booking each belongs to is what the reading said, and the
+ *  booking itself is where that is changed later. */
+function Files({ files }: { files: ImportedFile[] }) {
+  const linked = files.filter(({ links }) => links.length > 0).length;
+  const left = files.filter(({ links }) => links.length === 0).map(({ file }) => file.name);
   return (
     <>
-      <p className="bi-sub">{words.files}</p>
-      <div className="index">
-        <div className="listcard">
-          {files.map((one) => {
-            const unfound =
-              one.kind === 'booking'
-                ? undefined
-                : one.kind === 'unread'
-                  ? words.fileUnread
-                  : words.fileNothing;
-            return (
-              <ListRow
-                key={one.id}
-                icon={<Icon name="documents" />}
-                onOpen={() => onChange({ ...result, linking: one.id })}
-                disabled={disabled}
-                openLabel={fileLabel(one)}
-                title={
-                  <span className="bk-title-txt" dir="auto">
-                    {fileLabel(one)}
-                  </span>
-                }
-                meta={
-                  <>
-                    <span>{linkedTo(one.links)}</span>
-                    {unfound && <span className="bi-note">{unfound}</span>}
-                  </>
-                }
-                right={<NavArrow />}
-              />
-            );
-          })}
-        </div>
-      </div>
-      <p className="bi-files-hint">{words.filesBody}</p>
-    </>
-  );
-}
-
-const fileLabel = ({ traveller, file }: ImportedFile) => traveller ?? file.name;
-
-function FileLinks({
-  result,
-  file,
-  known,
-  onChange,
-}: {
-  result: BookingImportState;
-  file: ImportedFile;
-  known: Parameters<typeof importedTitle>[1];
-  onChange: (next: BookingImportState) => void;
-}) {
-  const back = (next: BookingImportState) => onChange({ ...next, linking: undefined });
-  return (
-    <>
-      <Head title={words.linkTitle} />
-      <FilePicker
-        value={file.file}
-        onPick={() => {}}
-        onClear={() => back(withLinks(result, file.id, []))}
-        accept=""
-      />
-      {result.items.map((item) => {
-        const title = importedTitle(item, known);
-        const on = file.links.includes(item.id);
-        return (
-          <div key={item.id} className="bi-attach">
-            <span>
-              <TitleLabel title={title} />
-            </span>
-            <Switch
-              checked={on}
-              onChange={() =>
-                onChange(
-                  withLinks(
-                    result,
-                    file.id,
-                    on ? file.links.filter((id) => id !== item.id) : [...file.links, item.id],
-                  ),
-                )
-              }
-              ariaLabel={title}
-            />
-          </div>
-        );
-      })}
-      <FormActions primary={{ label: words.linkDone, onClick: () => back(result) }} />
+      {linked > 0 && (
+        <p className="bi-files">
+          <Icon name="documents" />
+          {words.willAttach(linked)}
+        </p>
+      )}
+      {left.length > 0 && (
+        <p className="bi-files">
+          <Icon name="warn" />
+          <span>
+            {words.willNotAttach(left.length)} <bdi>{left.join(', ')}</bdi>
+          </span>
+        </p>
+      )}
     </>
   );
 }
@@ -714,12 +603,14 @@ function Rows({
   busy = false,
   onOpen,
   onDrop,
+  onTime,
 }: {
   items: ImportedBooking[];
   known: Parameters<typeof importedTitle>[1];
   busy?: boolean;
   onOpen?: (id: string) => void;
   onDrop?: (id: string) => void;
+  onTime?: (id: string, edge: 'start' | 'end', time: string) => void;
 }) {
   const { trip } = useTrip();
   return (
@@ -734,62 +625,75 @@ function Rows({
               ? calendarDaysBetween(when.date, when.endDate)
               : 0;
           const badge = badgeClassForBookingType(draft.type);
-          const { blocking, note } = importedProblems(item, known, trip);
+          const { blocking, note, missing } = importedProblems(item, known, trip);
           return (
-            <ListRow
-              key={item.id}
-              className={onOpen ? undefined : 'bi-had'}
-              icon={draft.icon}
-              badgeTone={badge === 'stay' || badge === 'trans' ? badge : undefined}
-              onOpen={() => onOpen?.(item.id)}
-              disabled={!onOpen || busy}
-              openLabel={title}
-              title={
-                <span className="bk-title-txt">
-                  <TitleLabel title={title} />
-                </span>
-              }
-              meta={
-                <>
-                  <span className="bk-when">
-                    {draft.kind === 'hard' && when.date && <HardLock />}
-                    {when.date && <span className="bk-day">{formatDayDate(when.date)}</span>}
-                    {when.time && (
-                      <span className="bk-clock">
-                        <bdi>{when.time}</bdi>
-                      </span>
-                    )}
-                    {nights > 0 && (
-                      <span className="when-dur bk-dur">
-                        <bdi>{nightPhrase(nights)}</bdi>
-                      </span>
-                    )}
+            <Fragment key={item.id}>
+              <ListRow
+                className={onOpen ? undefined : 'bi-had'}
+                icon={draft.icon}
+                badgeTone={badge === 'stay' || badge === 'trans' ? badge : undefined}
+                onOpen={() => onOpen?.(item.id)}
+                disabled={!onOpen || busy}
+                openLabel={title}
+                title={
+                  <span className="bk-title-txt">
+                    <TitleLabel title={title} />
                   </span>
-                  {/* A line of its own: it is the part most often misread, and beside the
-                      nights it was cut off. */}
-                  {draft.code && (
-                    <span className="bi-code">
-                      <bdi>{draft.code}</bdi>
+                }
+                meta={
+                  <>
+                    <span className="bk-when">
+                      {draft.kind === 'hard' && when.date && <HardLock />}
+                      {when.date && <span className="bk-day">{formatDayDate(when.date)}</span>}
+                      {when.time && (
+                        <span className="bk-clock">
+                          <bdi>{when.time}</bdi>
+                        </span>
+                      )}
+                      {nights > 0 && (
+                        <span className="when-dur bk-dur">
+                          <bdi>{nightPhrase(nights)}</bdi>
+                        </span>
+                      )}
                     </span>
-                  )}
-                  {onOpen && blocking && <span className="bi-note bi-missing">{blocking}</span>}
-                  {onOpen && note && <span className="bi-note">{note}</span>}
-                </>
-              }
-              right={
-                onDrop && (
-                  <button
-                    type="button"
-                    className="bi-drop"
-                    onClick={() => onDrop(item.id)}
-                    disabled={busy}
-                    aria-label={words.drop(title)}
-                  >
-                    <Icon name="close" />
-                  </button>
-                )
-              }
-            />
+                    {/* A line of its own: it is the part most often misread, and beside the
+                      nights it was cut off. */}
+                    {draft.code && (
+                      <span className="bi-code">
+                        <bdi>{draft.code}</bdi>
+                      </span>
+                    )}
+                    {onOpen && blocking && <span className="bi-note bi-missing">{blocking}</span>}
+                    {onOpen && note && <span className="bi-note">{note}</span>}
+                  </>
+                }
+                right={
+                  onDrop && (
+                    <button
+                      type="button"
+                      className="bi-drop"
+                      onClick={() => onDrop(item.id)}
+                      disabled={busy}
+                      aria-label={words.drop(title)}
+                    >
+                      <Icon name="close" />
+                    </button>
+                  )
+                }
+              />
+              {onTime &&
+                missing.map(({ edge, label }) => (
+                  <div key={edge} className="bi-time">
+                    <span>{label}</span>
+                    <TimeField
+                      value=""
+                      onChange={(time) => onTime(item.id, edge, time)}
+                      label={label}
+                      placeholder={t.eventForm.addTime}
+                    />
+                  </div>
+                ))}
+            </Fragment>
           );
         })}
       </div>

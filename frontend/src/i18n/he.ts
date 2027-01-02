@@ -1007,7 +1007,6 @@ export const t = {
     // One confirmation read into bookings (ADR-0247).
     bookingImport: {
       title: 'מילוי מתוך אישור הזמנה',
-      door: 'קובץ, צילום מסך או טקסט מהמייל',
       doorOffline: 'צריך חיבור לאינטרנט',
       doorLimit: 'הגעת למכסה להיום. אפשר שוב מחר',
       file: 'קובץ',
@@ -1017,10 +1016,10 @@ export const t = {
       pasteHint: 'לא מצאנו משהו להדביק. אפשר להדביק כאן, או לחזור ולבחור קובץ או תמונה.',
       copiedImage: 'התמונה שהועתקה',
       pasteRead: 'קריאת האישור',
-      several: 'אפשר לבחור כמה קבצים יחד, למשל כרטיס לכל נוסע.',
       tooMany: (max: number) => `אפשר לבחור עד ${max} קבצים בפעם אחת.`,
       // Said before anything is chosen, because choosing is what sends it.
-      privacy: (days: number) => `האישור נשלח לקריאה ב-Google ועשוי להישמר שם עד ${days} יום.`,
+      privacy: (days: number) =>
+        `אישור אחד או כמה יחד. הם נשלחים לקריאה ב-Google ועשויים להישמר שם עד ${days} יום.`,
       back: 'חזרה',
       reading: 'קוראים את האישור',
       readingMany: (n: number) => `קוראים ${n} אישורים`,
@@ -1030,21 +1029,15 @@ export const t = {
       allInTrip: 'הכול כבר בטיול',
       close: 'סגירה',
       check: 'כדאי לבדוק מול האישור. נגיעה בהזמנה פותחת אותה לתיקון.',
-      fixFirst: 'יש הזמנה שצריך לתקן לפני ההוספה. נגיעה בה פותחת אותה.',
+      fixFirst: 'חסר פרט אחד לפחות לפני ההוספה.',
       alreadyIn: 'כבר בטיול',
       drop: (title: string) => `לא להוסיף את ${title}`,
-      attach: 'לצרף את האישור להזמנה',
-      attachBody: 'כל מי שבטיול יוכל לפתוח אותו',
-      files: 'מסמכים לצירוף',
-      filesBody: 'כל מי שבטיול יוכל לפתוח אותם. נגיעה במסמך משנה לאן הוא מצורף.',
-      linkedAll: 'מצורף לכל ההזמנות',
-      linkedTo: (title: string) => `מצורף אל ${title}`,
-      linkedSome: (n: number, of: number) => `מצורף אל ${n} מתוך ${of} הזמנות`,
-      linkedNone: 'לא יישמר',
-      fileUnread: 'לא הצלחנו לקרוא אותו',
-      fileNothing: 'לא מצאנו בו הזמנה',
-      linkTitle: 'לאילו הזמנות לצרף?',
-      linkDone: 'סיום',
+      willAttach: (n: number) =>
+        n === 1
+          ? 'המסמך יצורף להזמנה, וכל מי שבטיול יוכל לפתוח אותו'
+          : `${n} מסמכים יצורפו להזמנות, וכל מי שבטיול יוכל לפתוח אותם`,
+      willNotAttach: (n: number) =>
+        n === 1 ? 'לא מצאנו הזמנה בקובץ, והוא לא יישמר:' : 'לא מצאנו הזמנה בקבצים, והם לא יישמרו:',
       attachOnly: (n: number) => (n === 1 ? 'צירוף המסמך' : `צירוף ${n} מסמכים`),
       attached: (n: number) => (n === 1 ? 'המסמך צורף' : `${n} מסמכים צורפו`),
       add: (n: number) => (n === 1 ? 'הוספת ההזמנה' : `הוספת ${n} הזמנות`),

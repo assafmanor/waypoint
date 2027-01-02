@@ -56,8 +56,6 @@ export interface BookingImportState {
   added: Record<string, string>;
   /** The item open in the form. */
   editing?: string;
-  /** The file whose bookings are being chosen. */
-  linking?: string;
 }
 
 export interface ImportedFile {
@@ -211,22 +209,35 @@ export function importedProblems(
   item: ImportedBooking,
   places: Place[],
   trip: Pick<Trip, 'timezone' | 'startDate' | 'endDate'>,
-): { blocking: string; note: string; inSchedule: boolean } {
+): {
+  blocking: string;
+  note: string;
+  inSchedule: boolean;
+  /** The hours it cannot be added without, when nothing else is wrong with its schedule. */
+  missing: { edge: 'start' | 'end'; label: string }[];
+} {
   const { draft } = item;
   const words = t.index.bookingImport;
   const labels = timingLabels(draft.type);
   const { routed, journey, zones, leg } = settled(draft, places, trip);
   const blocking: string[] = [];
   const notes: string[] = [];
+  const missing: { edge: 'start' | 'end'; label: string }[] = [];
+  const noHour = (edge: 'start' | 'end') => {
+    const label = words.noTime(plainTimingLabel(labels[edge]));
+    missing.push({ edge, label });
+    return label;
+  };
   const outside = (value: string) => dateOutOfTripRange(value, trip.startDate, trip.endDate);
 
   if (hasSpanSchedule(draft.type)) {
     const [start, end] = [leg.start, leg.end];
     if (outside(start) || (!journey && outside(end))) blocking.push(t.index.form.dateOutOfRange);
     if (!start) (end ? blocking : notes).push(words.noDate);
-    else if (!timeOf(start)) blocking.push(words.noTime(plainTimingLabel(labels.start)));
+    else if (!timeOf(start)) noHour('start');
     if (start && !timeOf(end)) {
-      (dayOf(end) && !journey ? blocking : notes).push(words.noTime(plainTimingLabel(labels.end)));
+      if (dayOf(end) && !journey) noHour('end');
+      else notes.push(words.noTime(plainTimingLabel(labels.end)));
     }
     if (timeOf(start) && timeOf(end)) {
       const at = (value: string, zone: string) =>
@@ -242,7 +253,7 @@ export function importedProblems(
   }
 
   // What the schedule's own step of the form is the place to fix.
-  const inSchedule = blocking.length > 0;
+  const inSchedule = blocking.length > 0 || missing.length > 0;
 
   if (journey) {
     if (!draft.fromPlaceId && !draft.toPlaceId) blocking.push(t.index.form.routeRequired);
@@ -255,6 +266,7 @@ export function importedProblems(
   const said = (list: string[]) => [...new Set(list)].join(` ${DOT_SEPARATOR} `);
   return {
     inSchedule,
+    missing,
     blocking: said(blocking),
     note: said(notes),
   };
@@ -337,11 +349,19 @@ export const withoutItem = (state: BookingImportState, id: string): BookingImpor
   files: state.files.map((file) => ({ ...file, links: file.links.filter((one) => one !== id) })),
 });
 
-export const withLinks = (
-  state: BookingImportState,
-  fileId: string,
-  links: string[],
-): BookingImportState => ({
-  ...state,
-  files: state.files.map((file) => (file.id === fileId ? { ...file, links } : file)),
-});
+/** An hour the confirmation left out, filled in on the list. */
+export const withTime = (
+  item: ImportedBooking,
+  edge: 'start' | 'end',
+  time: string,
+): ImportedBooking => {
+  const leg = item.draft.legs[0];
+  return {
+    ...item,
+    draft: {
+      ...item.draft,
+      legs: [{ ...leg, [edge]: join(dayOf(leg[edge]), time) }],
+      ...(edge === 'end' && { endTouched: true }),
+    },
+  };
+};
