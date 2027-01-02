@@ -256,16 +256,24 @@ describe('importing a booking confirmation (ADR-0247)', () => {
       expect(bookings.map((one) => one.documents)).toEqual([[0], [0], [1], [1]]);
     });
 
-    it('puts right two times read the wrong way round, also when one ticket of two has them', async () => {
+    it('puts right times or airports read the wrong way round, also when one ticket of two has them', async () => {
       const swapped = { ...FLIGHT, startTime: FLIGHT.endTime, endTime: FLIGHT.startTime };
       answers({ a: ticket(null, swapped), b: ticket(null, FLIGHT) });
       expect((await read(give('a', 'b'))).bookings).toMatchObject([
         { startTime: '23:40', endTime: '18:25', documents: [0, 1] },
       ]);
+      const home = {
+        ...FLIGHT, serviceNumber: 'DK 818', startDate: '2099-04-08', startTime: '10:15',
+        endDate: '2099-04-08', endTime: '17:05',
+      }; // prettier-ignore
+      answers({ home: ticket(null, home) });
+      expect((await read(give('home'))).bookings).toMatchObject([
+        { from: { name: FLIGHT.to }, to: { name: FLIGHT.from }, startTime: '10:15' },
+      ]);
       // A long flight that is only unusual stays as it was written.
       const late = { ...FLIGHT, startTime: '20:00', endTime: '19:30' };
       answers({ c: ticket(null, late) });
-      expect((await read(give('c'))).bookings).toMatchObject([late].map(({ startTime }) => ({ startTime }))); // prettier-ignore
+      expect((await read(give('c'))).bookings).toMatchObject([{ startTime: '20:00' }]);
     });
 
     it('goes on without a document it could not read, and says which', async () => {

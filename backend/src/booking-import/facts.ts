@@ -148,11 +148,11 @@ function couldFly(hours: number, from: ZonedPoint, to: ZonedPoint): boolean {
 export type ZonedPoint = LatLng & { timezone: string };
 
 /**
- * A flight whose two times were read the wrong way round, put right. A model does this with a
- * range inside Hebrew text, now and then and whatever it is told (ADR-0247), and nobody notices.
- * Only when the times cannot be a flight between these places and the other way round can.
+ * A flight whose two times, or two airports, were read the wrong way round, put right. A model
+ * does this with Hebrew text now and then, whatever it is told (ADR-0247), and nobody notices.
+ * Only when what was read cannot be a flight and exactly one of the two turned round can.
  */
-export function withTimesInOrder<T extends Omit<ProposedBooking, 'documents'>>(
+export function asPossibleFlight<T extends Omit<ProposedBooking, 'documents'>>(
   booking: T,
   from: ZonedPoint | undefined,
   to: ZonedPoint | undefined,
@@ -160,13 +160,18 @@ export function withTimesInOrder<T extends Omit<ProposedBooking, 'documents'>>(
   const { type, startDate, startTime, endTime, endDate = startDate } = booking;
   if (type !== BOOKING_TYPE.FLIGHT || !from || !to) return booking;
   if (!startDate || !startTime || !endDate || !endTime) return booking;
-  const hours = (leaves: string, lands: string) =>
-    (Date.parse(zonedIso(endDate, lands, to.timezone)) -
-      Date.parse(zonedIso(startDate, leaves, from.timezone))) /
-    HOUR_MS;
-  const wrong =
-    !couldFly(hours(startTime, endTime), from, to) && couldFly(hours(endTime, startTime), from, to);
-  return wrong ? { ...booking, startTime: endTime, endTime: startTime } : booking;
+  const could = (leaves: string, lands: string, a: ZonedPoint, b: ZonedPoint) => {
+    const landed = Date.parse(zonedIso(endDate, lands, b.timezone));
+    const left = Date.parse(zonedIso(startDate, leaves, a.timezone));
+    return couldFly((landed - left) / HOUR_MS, a, b);
+  };
+  if (could(startTime, endTime, from, to)) return booking;
+  const times = could(endTime, startTime, from, to);
+  const airports = could(startTime, endTime, to, from);
+  if (times === airports) return booking;
+  return times
+    ? { ...booking, startTime: endTime, endTime: startTime }
+    : { ...booking, from: booking.to, to: booking.from };
 }
 
 /**

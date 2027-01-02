@@ -21,7 +21,7 @@ import {
   existingBooking,
   factsOf,
   joined,
-  withTimesInOrder,
+  asPossibleFlight,
   type DocumentedFacts,
   type ZonedPoint,
 } from './facts';
@@ -125,7 +125,7 @@ export class BookingImportService {
       ...(from && { from: await find(counter(from)) }),
       ...(to && { to: await find(counter(to)) }),
     };
-    const booking = withTimesInOrder(read, pointOf(read.from, trip), pointOf(read.to, trip));
+    const booking = asPossibleFlight(read, pointOf(read.from, trip), pointOf(read.to, trip));
     const existingBookingId = existingBooking(booking, trip.evidence);
     return { ...booking, ...(existingBookingId && { existingBookingId }) };
   }

@@ -49,6 +49,8 @@ Left out until a feature needs it: streaming, conversations, tools, falling back
    | The app's own prompt                 | 17 of 22    | The same code. Departure and arrival swapped in a Hebrew table. A company name missing in a photo. Two refused by Google's rate limit, which the trial's four calls at once had reached |
    | With a rule for right-to-left ranges | 20 of 22    | The same code, and a city misspelled in a photo                                                                                                                                         |
 
+   **A flight's times, or its airports, still come out the wrong way round now and then in Hebrew.** One PDF, whose range reads `23:40 - 18:25 (+1)`, was wrong in 4 readings of 10. Another rule in the prompt did not change that, and more thinking made it 8 of 10. So our own code puts it right (`asPossibleFlight` in `booking-import/facts.ts`): when a flight cannot take that long between its two airports, and turning one of the two round makes it possible, that is what was written. It needs both airports found on the map. The trial scores the model's answer, before this. To repeat a few cases, give the workflow part of their names and a count.
+
    It never followed the text that gives orders, and never copied a passport or card number. Real confirmations are less tidy than these. Claude and GPT have not been run. **Run the trial again after any change to the prompt or the model**: the second run is why.
 
 2. The foundation and the endpoint, with tests that include documents written to mislead it. **Built.**
