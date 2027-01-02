@@ -3924,6 +3924,28 @@ export const t = {
     inviteReset: 'לינק חדש',
     inviteResetHint: 'מבטל את הלינק הקודם ויוצר חדש · למנהל בלבד',
     inviteReset_done: 'נוצר לינק חדש · הקודם בוטל',
+    // A person's own link to the trip (ADR-0248). It names no calendar as the right one: which
+    // one somebody uses is theirs, and the sheet only differs by what their phone can do.
+    calendar: {
+      title: 'היומן שלי',
+      open: 'הוספה ליומן',
+      where: 'אייפון, Google, אאוטלוק ועוד',
+      offline: 'צריך חיבור לאינטרנט',
+      hint: 'היומן הוא רק שלכם. שינוי בו לא משנה את הטיול.',
+      sheetTitle: 'הטיול ביומן שלי',
+      leadPhone: 'היומן במכשיר יקבל את הטיול ויבדוק מדי פעם אם השתנה משהו.',
+      leadComputer:
+        'מעתיקים את הלינק ומוסיפים אותו באתר של היומן, מהמחשב. אחרי זה הטיול יופיע גם בטלפון, ועדכון יכול לקחת יום.',
+      who: 'מי שמחזיק בלינק רואה את התוכניות, בלי קודי הזמנה.',
+      add: 'הוספה ליומן',
+      close: 'סגירה',
+      copied: 'הלינק הועתק',
+      failed: 'לא הצלחנו להביא את הלינק',
+      replace: 'לינק חדש',
+      replaceTitle: 'להחליף את הלינק?',
+      replaceBody: 'הלינק הקודם יפסיק לעבוד, וצריך להוסיף את החדש ליומן.',
+      replaced: 'נוצר לינק חדש · הקודם בוטל',
+    },
     removedTitle: 'הוסרו מהטיול',
     removedHint: 'לא יוכלו לחזור דרך הלינק · אפשר להחזיר אותם',
     allowBack: 'החזרה לטיול',

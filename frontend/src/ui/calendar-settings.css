@@ -1,0 +1,49 @@
+.cal-lead {
+  margin: 0 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.cal-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+
+.cal-foot span {
+  flex: 1;
+}
+
+/* A `.set-dev-row` that is itself the control. */
+.cal-open {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cal-open:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.cal-open .nav-arrow {
+  flex: none;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+/* The row is as wide as its link unless its host stretches it, and a long host name would run
+   past the sheet's padding instead of ending in an ellipsis. */
+.cal-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}

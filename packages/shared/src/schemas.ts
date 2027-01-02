@@ -740,6 +740,10 @@ export type CreateDocumentAttachmentInput = z.infer<typeof createDocumentAttachm
 export const inviteUrlSchema = z.object({ inviteUrl: z.string() });
 export type InviteUrl = z.infer<typeof inviteUrlSchema>;
 
+/** The caller's own calendar link to a trip (ADR-0248), root-relative like `inviteUrl`. */
+export const calendarLinkSchema = z.object({ calendarUrl: z.string() });
+export type CalendarLink = z.infer<typeof calendarLinkSchema>;
+
 /** `GET /invites/:code` response — public preview shown before joining (ADR-0024).
  *  Carries `tripId` so an authed visitor already in the trip is redirected in
  *  rather than shown the invite ticket (ADR-0067). */

@@ -7,6 +7,7 @@ import { AssistantModule } from './assistant/assistant.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { BookingsModule } from './bookings/bookings.module';
+import { CalendarModule } from './calendar/calendar.module';
 import { DocumentsModule } from './documents/documents.module';
 import { MapModule } from './map/map.module';
 import { EnrichmentModule } from './enrichment/enrichment.module';
@@ -56,6 +57,7 @@ import { TripsModule } from './trips/trips.module';
     MapModule,
     RoutingModule,
     SharingModule,
+    CalendarModule,
     AssistantModule,
     // The PWA shell and the link-preview tags on it (ADR-0220). After `SharingModule` and
     // `TripsModule` because it imports both, and its routes (`/`, `/join/:code`, `/s/:code`)

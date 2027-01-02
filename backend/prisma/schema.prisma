@@ -297,6 +297,9 @@ model Membership {
   userId              String
   role                MembershipRole @default(peer)
   calendarSyncEnabled Boolean        @default(false)
+  /// This person's private calendar link to this trip (ADR-0248). On the membership so it dies
+  /// with it, and never in `toMembershipDto`: the whole group reads that.
+  calendarCode        String?        @unique
   joinedAt            DateTime       @default(now())
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)

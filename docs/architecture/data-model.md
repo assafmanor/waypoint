@@ -64,6 +64,7 @@ The aggregate root.
 User×Trip join — enables collaboration, multi-trip (ADR-0021), and per-user calendar sync.
 
 - `id`, `tripId`, `userId`, `role` (`MembershipRole`: `admin` | `peer` — creator is `admin`, ADR-0005)
+- `calendarCode String? @unique` (this person's private calendar link, ADR-0248)
 - `calendarSyncEnabled Boolean` (per-trip intent; capability derives from the user's Google `AuthIdentity.scopes`)
 - `joinedAt`
 - `@@unique([tripId, userId])`, `@@index([tripId])`, `@@index([userId])` (the last for `getMe`/`listForUser`, which filter by `userId` alone — the composite leads with `tripId`; backend-review B-09)
