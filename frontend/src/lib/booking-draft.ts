@@ -22,6 +22,7 @@ import {
   type Trip,
   type TripEvent,
 } from '@waypoint/shared';
+import type { BookingImportState } from './booking-import';
 import { findPlaceByName, isoToDateTimeLocal } from './booking-edit';
 import { bookingZoneOverrides, placeDerivedTitle, placeTimezone } from './places';
 import { isoToTimeInput } from './time';
@@ -130,6 +131,9 @@ export interface BookingSheetDraft {
   endTouched: boolean;
   kind: 'hard' | 'soft';
   kindTouched: boolean;
+  /** The confirmation this booking was read from, while a place errand is away from the list
+   *  it is being corrected in (ADR-0247). The sheet reopens that list around the form. */
+  imported?: BookingImportState;
 }
 
 interface Wifi {

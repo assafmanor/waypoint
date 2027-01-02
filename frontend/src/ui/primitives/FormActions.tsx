@@ -29,7 +29,8 @@ export function FormActions({
   alternate,
   destructive,
 }: {
-  primary: Action;
+  /** Absent where there is nothing to go forward to yet, such as while something is read. */
+  primary?: Action;
   secondary?: Action;
   /** **A second way forward, beside the primary** — not a lesser version of it and not the
    *  `secondary` (which is the way BACK: cancel, or the previous step). Its one caller is a
@@ -42,14 +43,16 @@ export function FormActions({
   return (
     <>
       <div className="form-actions">
-        <button
-          type={primary.type ?? 'button'}
-          className="fa-primary"
-          onClick={primary.onClick}
-          disabled={primary.disabled || primary.busy}
-        >
-          {primary.busy ? <Spinner /> : primary.label}
-        </button>
+        {primary && (
+          <button
+            type={primary.type ?? 'button'}
+            className="fa-primary"
+            onClick={primary.onClick}
+            disabled={primary.disabled || primary.busy}
+          >
+            {primary.busy ? <Spinner /> : primary.label}
+          </button>
+        )}
         {alternate && (
           <button
             type={alternate.type ?? 'button'}

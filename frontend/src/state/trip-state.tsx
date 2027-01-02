@@ -1558,7 +1558,6 @@ function TripReady({
           updatedAt: stamp(),
           updatedBy: authorId,
         } as Booking;
-        const previous = bookings;
         setBookings((prev) => [...prev, optimistic]);
         try {
           const canonical = await restOrQueue(
@@ -1589,7 +1588,8 @@ function TripReady({
             );
           return canonical ?? optimistic;
         } catch (err) {
-          setBookings(previous);
+          // Only this one: several can be written in a row from one render.
+          setBookings((prev) => prev.filter((b) => b.id !== id));
           toast(CONTROL_ICON.warn, t.toast.writeFailed);
           throw err;
         }
@@ -2119,6 +2119,14 @@ function TripReady({
       <PlaceLabelsProvider labels={placeLabels}>{children}</PlaceLabelsProvider>
     </TripContext.Provider>
   );
+}
+
+/** The trip with places it does not have yet (ADR-0247), for a form whose fields may name one.
+ *  Nothing is saved: whoever wraps the form saves the places it ends up using. */
+export function TripWithPlaces({ places, children }: { places: Place[]; children: ReactNode }) {
+  const trip = useTrip();
+  const value = useMemo(() => ({ ...trip, places: [...trip.places, ...places] }), [trip, places]);
+  return <TripContext.Provider value={value}>{children}</TripContext.Provider>;
 }
 
 export function useTrip() {

@@ -19,7 +19,7 @@ import { t } from '../../i18n/he';
 import { usePickFile, type CaptureFacing } from './usePickFile';
 import './file-picker.css';
 import { MediaViewer } from '../MediaViewer';
-import { Icon } from '../Icon';
+import { Icon, type IconName } from '../Icon';
 
 /** File extension shown on the non-image tile, e.g. "PDF". Falls back to a
  *  generic glyph when there's no usable extension. */
@@ -35,6 +35,8 @@ export function FilePicker({
   accept,
   capture = false,
   hint,
+  labels,
+  extra,
   disabled = false,
 }: {
   value: File | null;
@@ -48,6 +50,9 @@ export function FilePicker({
   capture?: CaptureFacing | false;
   /** Contract line under the tiles, e.g. accepted types + size cap. */
   hint?: ReactNode;
+  labels?: { upload: string; capture: string };
+  /** One more way to give it, as a tile beside the others. */
+  extra?: { icon: IconName; label: string; onClick: () => void };
   disabled?: boolean;
 }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -75,21 +80,31 @@ export function FilePicker({
   }, [value]);
 
   if (!value) {
+    const tiles = 1 + Number(openCamera !== null) + Number(extra !== undefined);
+    const tilesModifier = tiles === 1 ? ' solo' : tiles === 3 ? ' three' : '';
     return (
       <>
-        <div className={'file-picker-tiles' + (openCamera ? '' : ' solo')}>
+        <div className={'file-picker-tiles' + tilesModifier}>
           <button type="button" className="file-tile" onClick={openUpload} disabled={disabled}>
             <span className="file-tile-ic" aria-hidden="true">
               <Icon name="upload" />
             </span>
-            <span className="file-tile-lbl">{t.filePicker.upload}</span>
+            <span className="file-tile-lbl">{labels?.upload ?? t.filePicker.upload}</span>
           </button>
           {openCamera && (
             <button type="button" className="file-tile" onClick={openCamera} disabled={disabled}>
               <span className="file-tile-ic" aria-hidden="true">
                 <Icon name="camera" />
               </span>
-              <span className="file-tile-lbl">{t.filePicker.capture}</span>
+              <span className="file-tile-lbl">{labels?.capture ?? t.filePicker.capture}</span>
+            </button>
+          )}
+          {extra && (
+            <button type="button" className="file-tile" onClick={extra.onClick} disabled={disabled}>
+              <span className="file-tile-ic" aria-hidden="true">
+                <Icon name={extra.icon} />
+              </span>
+              <span className="file-tile-lbl">{extra.label}</span>
             </button>
           )}
         </div>
