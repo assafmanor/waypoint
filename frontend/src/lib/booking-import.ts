@@ -13,6 +13,7 @@ import {
   type Place,
   type ProposedBooking,
   type ProposedPlace,
+  type ReadDocument,
   type ResolvePlaceInput,
   type Trip,
 } from '@waypoint/shared';
@@ -49,13 +50,26 @@ export interface BookingImportState {
   /** Places on the map that the trip does not have yet. They live here under ids of our own
    *  until the bookings are added, so looking at a result saves nothing. */
   found: Place[];
-  /** The confirmation itself, or `null` for pasted text. */
-  file: File | null;
-  attach: boolean;
-  /** Set once the file is queued, so that a second try does not upload it again. */
-  documentId?: string;
+  /** The confirmations themselves. None for pasted text. */
+  files: ImportedFile[];
+  /** What is already added, by item, for a second try after one that stopped half way. */
+  added: Record<string, string>;
   /** The item open in the form. */
   editing?: string;
+  /** The file whose bookings are being chosen. */
+  linking?: string;
+}
+
+export interface ImportedFile {
+  id: string;
+  file: File;
+  kind: ReadDocument['kind'];
+  /** The one person it names. */
+  traveller?: string;
+  /** The items it is saved with. With none it is not saved. */
+  links: string[];
+  /** Set once it is queued, so that a second try does not upload it again. */
+  documentId?: string;
 }
 
 const FOUND = 'found:';
@@ -65,7 +79,7 @@ const dayOf = (value: string) => value.split('T')[0] ?? '';
 
 export function importedFrom(
   proposal: BookingImport,
-  file: File | null,
+  files: File[],
   trip: Pick<Trip, 'id' | 'timezone'>,
 ): BookingImportState {
   const found = new Map<string, Place>();
@@ -93,7 +107,18 @@ export function importedFrom(
     names: { from: one.from?.name, to: one.to?.name, place: one.place?.name },
     existingBookingId: one.existingBookingId,
   }));
-  return { items, found: [...found.values()], file, attach: file !== null };
+  return {
+    items,
+    found: [...found.values()],
+    added: {},
+    files: files.map((file, at) => ({
+      id: generateId(),
+      file,
+      kind: proposal.documents[at]?.kind ?? 'unread',
+      traveller: proposal.documents[at]?.traveller,
+      links: items.filter((_, i) => proposal.bookings[i].documents.includes(at)).map((i) => i.id),
+    })),
+  };
 }
 
 function draftOf(
@@ -303,4 +328,20 @@ export const foundPlaceInput = ({
 }: Place): ResolvePlaceInput => ({
   googlePlaceId: googlePlaceId!,
   details: { name, address, lat, lng },
+});
+
+/** The same list without one booking, also on the files that were linked to it. */
+export const withoutItem = (state: BookingImportState, id: string): BookingImportState => ({
+  ...state,
+  items: state.items.filter((item) => item.id !== id),
+  files: state.files.map((file) => ({ ...file, links: file.links.filter((one) => one !== id) })),
+});
+
+export const withLinks = (
+  state: BookingImportState,
+  fileId: string,
+  links: string[],
+): BookingImportState => ({
+  ...state,
+  files: state.files.map((file) => (file.id === fileId ? { ...file, links } : file)),
 });

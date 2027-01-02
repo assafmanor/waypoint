@@ -7,6 +7,7 @@ import {
   BOOKING_TYPE,
   DOCUMENT_TYPE,
   ERROR_CODE,
+  MAX_BOOKING_IMPORT_FILES,
   MAX_BOOKING_IMPORT_TEXT_LENGTH,
   titlesFromRoute,
 } from '@waypoint/shared';
@@ -20,8 +21,11 @@ import {
   importedWhen,
   isReadable,
   placesToSave,
+  withLinks,
+  withoutItem,
   type BookingImportState,
   type ImportedBooking,
+  type ImportedFile,
 } from '../lib/booking-import';
 import type { BookingSheetDraft } from '../lib/booking-draft';
 import { readClipboard } from '../lib/clipboard';
@@ -116,7 +120,7 @@ export function BookingImportSheet({
   const [step, setStep] = useState<Step>(returning ? 'review' : 'give');
   const [result, setResult] = useState<BookingImportState | undefined>(returning?.imported);
   const [returned, setReturned] = useState(returning);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string>();
   const [adding, setAdding] = useState(false);
@@ -124,17 +128,19 @@ export function BookingImportSheet({
   const request = useRef<AbortController>(null);
   useEffect(() => () => request.current?.abort(), []);
 
-  const read = async (given: File | string) => {
+  const read = async (given: File[] | string) => {
     const controller = new AbortController();
     request.current = controller;
     setStep('reading');
     try {
       const sent =
-        typeof given === 'string' || isReadable(given.type) ? given : await photoAsJpeg(given);
+        typeof given === 'string'
+          ? given
+          : await Promise.all(given.map((one) => (isReadable(one.type) ? one : photoAsJpeg(one))));
       const proposal = await importBooking(trip.id, sent, controller.signal);
       if (controller.signal.aborted) return;
       if (proposal.kind === 'booking') {
-        setResult(importedFrom(proposal, typeof given === 'string' ? null : given, trip));
+        setResult(importedFrom(proposal, typeof given === 'string' ? [] : given, trip));
         setStep('review');
       } else {
         setStep(proposal.kind === 'cancellation' ? 'cancellation' : 'none');
@@ -145,11 +151,14 @@ export function BookingImportSheet({
     void auth?.refreshMe?.();
   };
 
-  const pick = (picked: File) => {
-    const refusal = documentFileProblem(picked);
+  const pick = (_first: File, picked: File[]) => {
+    const refusal =
+      picked.length > MAX_BOOKING_IMPORT_FILES
+        ? words.tooMany(MAX_BOOKING_IMPORT_FILES)
+        : picked.map(documentFileProblem).find(Boolean);
     setProblem(refusal ?? undefined);
     if (refusal) return;
-    setFile(picked);
+    setFiles(picked);
     void read(picked);
   };
 
@@ -158,7 +167,7 @@ export function BookingImportSheet({
   const showCopied = async (copied: File | string) => {
     setProblem(undefined);
     if (typeof copied === 'string') {
-      setFile(null);
+      setFiles([]);
       setText(copied);
     } else {
       // A phone hands over a copied photo as a PNG, which can be many times the original's size.
@@ -168,27 +177,33 @@ export function BookingImportSheet({
           : copied;
       const refusal = documentFileProblem(fits);
       setProblem(refusal ?? undefined);
-      setFile(refusal ? null : fits);
+      setFiles(refusal ? [] : [fits]);
     }
     setStep('paste');
   };
 
   const startOver = () => {
     request.current?.abort();
-    setFile(null);
+    setFiles([]);
     setProblem(undefined);
     setStep('give');
   };
 
   const editing = result?.items.find(({ id }) => id === result.editing);
   const reviewing = step === 'review' && result !== undefined;
-  useBackLayer(() => {
-    if (step === 'give') onManual();
-    else startOver();
-    return { remainsActive: true };
-  }, !reviewing);
+  useBackLayer(
+    () => {
+      if (reviewing) setResult({ ...result, linking: undefined });
+      else if (step === 'give') onManual();
+      else startOver();
+      return { remainsActive: !reviewing };
+    },
+    !reviewing || result.linking !== undefined,
+  );
   const { guardedClose, prompting, confirmDiscard, cancelDiscard } = useUnsavedGuard(
-    reviewing && result.items.some((item) => !item.existingBookingId),
+    reviewing &&
+      (result.items.some((item) => !item.existingBookingId) ||
+        result.files.some(({ links }) => links.length > 0)),
   );
 
   if (reviewing && editing) {
@@ -226,51 +241,87 @@ export function BookingImportSheet({
     if (!result) return;
     const fresh = result.items.filter((item) => !item.existingBookingId);
     const known = [...places, ...result.found];
+    const linked = result.files.filter(({ links }) => links.length > 0);
     let left = result;
     setAdding(true);
+
+    const addBookings = async () => {
+      const saved = new Map<string, string>();
+      try {
+        for (const place of placesToSave(fresh, result.found)) {
+          saved.set(place.id, (await indexVerbs.resolvePlace(foundPlaceInput(place))).id);
+        }
+      } catch (error) {
+        toast(CONTROL_ICON.warn, t.toast.writeFailed);
+        throw error;
+      }
+      const placeId = (id?: string) => (id ? (saved.get(id) ?? id) : undefined);
+      for (const item of fresh) {
+        const booking = await indexVerbs.createBooking(importedInput(item, known, trip, placeId), {
+          silent: true,
+        });
+        left = {
+          ...left,
+          items: left.items.filter(({ id }) => id !== item.id),
+          ...(booking && { added: { ...left.added, [item.id]: booking.id } }),
+        };
+      }
+    };
+
+    /** The files of every booking that is in the trip by now. A link is dropped once it is made. */
+    const attachFiles = async () => {
+      for (const [at, { id, file, links, traveller }] of left.files.entries()) {
+        for (const link of links) {
+          const item = result.items.find((one) => one.id === link);
+          const bookingId = item?.existingBookingId ?? left.added[link];
+          if (!bookingId) continue;
+          let { documentId } = left.files[at];
+          if (!documentId) {
+            documentId = generateId();
+            const number = linked.length > 1 ? ` ${at + 1}` : '';
+            await queueDocumentUpload(
+              trip.id,
+              {
+                id: documentId,
+                type:
+                  item && !titlesFromRoute(item.draft.type)
+                    ? DOCUMENT_TYPE.RESERVATION
+                    : DOCUMENT_TYPE.TICKET,
+                title: [
+                  traveller ?? words.documentTitle + number,
+                  ...(item ? [importedTitle(item, known)] : []),
+                ].join(` ${DOT_SEPARATOR} `),
+              },
+              file,
+            );
+            left = {
+              ...left,
+              files: left.files.map((one) => (one.id === id ? { ...one, documentId } : one)),
+            };
+          }
+          await attachmentVerbs.attachDocument({ documentId, bookingId }, { queue: true });
+          const rest = left.files[at].links.filter((one) => one !== link);
+          left = {
+            ...left,
+            files: left.files.map((one) => (one.id === id ? { ...one, links: rest } : one)),
+          };
+        }
+      }
+    };
+
     try {
       // One action, so one pending change (ADR-0092).
       await withChangeGroup(async () => {
-        const saved = new Map<string, string>();
         try {
-          for (const place of placesToSave(fresh, result.found)) {
-            saved.set(place.id, (await indexVerbs.resolvePlace(foundPlaceInput(place))).id);
-          }
-        } catch (error) {
-          toast(CONTROL_ICON.warn, t.toast.writeFailed);
-          throw error;
-        }
-        const placeId = (id?: string) => (id ? (saved.get(id) ?? id) : undefined);
-        for (const item of fresh) {
-          const booking = await indexVerbs.createBooking(
-            importedInput(item, known, trip, placeId),
-            { silent: true },
-          );
-          left = { ...left, items: left.items.filter(({ id }) => id !== item.id) };
-          if (booking && left.file && left.attach) {
-            const documentId = left.documentId ?? generateId();
-            if (!left.documentId) {
-              await queueDocumentUpload(
-                trip.id,
-                {
-                  id: documentId,
-                  type: titlesFromRoute(item.draft.type)
-                    ? DOCUMENT_TYPE.TICKET
-                    : DOCUMENT_TYPE.RESERVATION,
-                  title: [words.documentTitle, booking.title].join(` ${DOT_SEPARATOR} `),
-                },
-                left.file,
-              );
-              left = { ...left, documentId };
-            }
-            await attachmentVerbs.attachDocument(
-              { documentId, bookingId: booking.id },
-              { queue: true },
-            );
-          }
+          await addBookings();
+        } finally {
+          await attachFiles();
         }
       });
-      toast(CONTROL_ICON.done, words.added(fresh.length));
+      toast(
+        CONTROL_ICON.done,
+        fresh.length ? words.added(fresh.length) : words.attached(linked.length),
+      );
       onClose();
     } catch {
       // The write said what failed. What was added is off the list, so a second try adds the rest.
@@ -292,13 +343,20 @@ export function BookingImportSheet({
                 onClear={startOver}
                 accept="image/*,application/pdf"
                 capture="environment"
+                multiple
                 labels={{ upload: words.file, capture: words.camera }}
                 extra={{
                   icon: 'clipboard',
                   label: words.paste,
                   onClick: () => void readClipboard(words.copiedImage).then(showCopied),
                 }}
-                hint={words.privacy(BOOKING_IMPORT_KEPT_DAYS)}
+                hint={
+                  <>
+                    {words.several}
+                    <br />
+                    {words.privacy(BOOKING_IMPORT_KEPT_DAYS)}
+                  </>
+                }
               />
               <FormError>{problem}</FormError>
               <FormActions secondary={{ label: words.back, onClick: onManual }} />
@@ -307,9 +365,9 @@ export function BookingImportSheet({
 
           {step === 'paste' && (
             <>
-              <Head title={file ? words.copiedImage : words.pasteLabel} />
-              {file ? (
-                <FilePicker value={file} onPick={pick} onClear={startOver} accept="" />
+              <Head title={files[0] ? words.copiedImage : words.pasteLabel} />
+              {files[0] ? (
+                <FilePicker value={files[0]} onPick={pick} onClear={startOver} accept="" />
               ) : (
                 <Field error={problem} hint={text ? undefined : words.pasteHint}>
                   <textarea
@@ -332,8 +390,8 @@ export function BookingImportSheet({
               <FormActions
                 primary={{
                   label: words.pasteRead,
-                  onClick: () => void read(file ?? text.trim()),
-                  disabled: !file && !text.trim(),
+                  onClick: () => void read(files.length ? files : text.trim()),
+                  disabled: !files.length && !text.trim(),
                 }}
                 secondary={{ label: words.back, onClick: startOver }}
               />
@@ -342,9 +400,14 @@ export function BookingImportSheet({
 
           {step === 'reading' && (
             <>
-              <Head title={words.reading} body={words.readingBody} />
+              <Head
+                title={files.length > 1 ? words.readingMany(files.length) : words.reading}
+                body={words.readingBody}
+              />
               <div className="bi-gap" role="status" aria-label={words.reading}>
-                {file && <FilePicker value={file} onPick={pick} onClear={startOver} accept="" />}
+                {files.length === 1 && (
+                  <FilePicker value={files[0]} onPick={pick} onClear={startOver} accept="" />
+                )}
                 <Skeleton shape="block" height={62} />
                 <Skeleton shape="block" height={62} />
               </div>
@@ -369,8 +432,8 @@ export function BookingImportSheet({
                     // The same confirmation again when the service was the problem, and another
                     // one when the confirmation was.
                     onClick: () =>
-                      step === 'failed' && (file || text.trim())
-                        ? void read(file ?? text.trim())
+                      step === 'failed' && (files.length || text.trim())
+                        ? void read(files.length ? files : text.trim())
                         : startOver(),
                   }}
                   secondary={{ label: words.manual, onClick: onManual }}
@@ -443,17 +506,33 @@ function Review({
   const blocked = fresh.some((item) => importedProblems(item, known, trip).blocking);
 
   const drop = (id: string) => {
-    const items = result.items.filter((item) => item.id !== id);
-    if (items.length === 0) onStartOver();
-    else onChange({ ...result, items });
+    const next = withoutItem(result, id);
+    if (next.items.length === 0) onStartOver();
+    else onChange(next);
   };
+  const files = <Files result={result} known={known} onChange={onChange} disabled={adding} />;
+  const linked = result.files.filter(({ links }) => links.length > 0).length;
+
+  const linking = result.files.find(({ id }) => id === result.linking);
+  if (linking)
+    return <FileLinks result={result} file={linking} known={known} onChange={onChange} />;
 
   if (fresh.length === 0) {
     return (
       <>
         <Head title={words.allInTrip} />
         <Rows items={existing} known={known} />
-        <FormActions primary={{ label: words.close, onClick: onCancel }} />
+        {files}
+        <FormActions
+          primary={
+            linked > 0
+              ? { label: words.attachOnly(linked), onClick: onAdd, busy: adding }
+              : { label: words.close, onClick: onCancel }
+          }
+          secondary={
+            linked > 0 ? { label: words.close, onClick: onCancel, disabled: adding } : undefined
+          }
+        />
       </>
     );
   }
@@ -476,20 +555,7 @@ function Review({
           <Rows items={existing} known={known} />
         </>
       )}
-      {result.file && (
-        <div className="bi-attach">
-          <span>
-            {words.attach}
-            <small>{words.attachBody}</small>
-          </span>
-          <Switch
-            checked={result.attach}
-            onChange={(attach) => onChange({ ...result, attach })}
-            ariaLabel={words.attach}
-            disabled={adding}
-          />
-        </div>
-      )}
+      {files}
       <FormActions
         primary={{
           label: words.add(fresh.length),
@@ -499,6 +565,144 @@ function Review({
         }}
         secondary={{ label: t.common.cancel, onClick: onCancel, disabled: adding }}
       />
+    </>
+  );
+}
+
+/** One file is a switch. Several are a list, because each can belong to other bookings. */
+function Files({
+  result,
+  known,
+  onChange,
+  disabled,
+}: {
+  result: BookingImportState;
+  known: Parameters<typeof importedTitle>[1];
+  onChange: (next: BookingImportState) => void;
+  disabled: boolean;
+}) {
+  const { files, items } = result;
+  if (files.length === 0) return null;
+  if (files.length === 1) {
+    const [{ id, links }] = files;
+    return (
+      <div className="bi-attach">
+        <span>
+          {words.attach}
+          <small>{words.attachBody}</small>
+        </span>
+        <Switch
+          checked={links.length > 0}
+          onChange={(on) => onChange(withLinks(result, id, on ? items.map((one) => one.id) : []))}
+          ariaLabel={words.attach}
+          disabled={disabled}
+        />
+      </div>
+    );
+  }
+  const linkedTo = (links: string[]) => {
+    if (links.length === 0) return words.linkedNone;
+    if (links.length === 1) {
+      return words.linkedTo(
+        importedTitle(
+          items.find((one) => one.id === links[0])!,
+          known,
+        ),
+      );
+    }
+    return links.length === items.length
+      ? words.linkedAll
+      : words.linkedSome(links.length, items.length);
+  };
+  return (
+    <>
+      <p className="bi-sub">{words.files}</p>
+      <div className="index">
+        <div className="listcard">
+          {files.map((one) => {
+            const unfound =
+              one.kind === 'booking'
+                ? undefined
+                : one.kind === 'unread'
+                  ? words.fileUnread
+                  : words.fileNothing;
+            return (
+              <ListRow
+                key={one.id}
+                icon={<Icon name="documents" />}
+                onOpen={() => onChange({ ...result, linking: one.id })}
+                disabled={disabled}
+                openLabel={fileLabel(one)}
+                title={
+                  <span className="bk-title-txt" dir="auto">
+                    {fileLabel(one)}
+                  </span>
+                }
+                meta={
+                  <>
+                    <span>{linkedTo(one.links)}</span>
+                    {unfound && <span className="bi-note">{unfound}</span>}
+                  </>
+                }
+                right={<NavArrow />}
+              />
+            );
+          })}
+        </div>
+      </div>
+      <p className="bi-files-hint">{words.filesBody}</p>
+    </>
+  );
+}
+
+const fileLabel = ({ traveller, file }: ImportedFile) => traveller ?? file.name;
+
+function FileLinks({
+  result,
+  file,
+  known,
+  onChange,
+}: {
+  result: BookingImportState;
+  file: ImportedFile;
+  known: Parameters<typeof importedTitle>[1];
+  onChange: (next: BookingImportState) => void;
+}) {
+  const back = (next: BookingImportState) => onChange({ ...next, linking: undefined });
+  return (
+    <>
+      <Head title={words.linkTitle} />
+      <FilePicker
+        value={file.file}
+        onPick={() => {}}
+        onClear={() => back(withLinks(result, file.id, []))}
+        accept=""
+      />
+      {result.items.map((item) => {
+        const title = importedTitle(item, known);
+        const on = file.links.includes(item.id);
+        return (
+          <div key={item.id} className="bi-attach">
+            <span>
+              <TitleLabel title={title} />
+            </span>
+            <Switch
+              checked={on}
+              onChange={() =>
+                onChange(
+                  withLinks(
+                    result,
+                    file.id,
+                    on ? file.links.filter((id) => id !== item.id) : [...file.links, item.id],
+                  ),
+                )
+              }
+              ariaLabel={title}
+            />
+          </div>
+        );
+      })}
+      <FormActions primary={{ label: words.linkDone, onClick: () => back(result) }} />
     </>
   );
 }

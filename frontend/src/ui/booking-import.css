@@ -67,6 +67,11 @@
   font-weight: 700;
   color: var(--muted);
 }
+.bi-files-hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-caption);
+  color: var(--muted);
+}
 .bi-code {
   display: block;
   font-family: var(--font-mono);

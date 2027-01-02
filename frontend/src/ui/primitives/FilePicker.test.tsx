@@ -88,7 +88,7 @@ describe('FilePicker', () => {
     );
     const file = jpg();
     fireEvent.change(fileInput(container), { target: { files: [file] } });
-    expect(onPick).toHaveBeenCalledWith(file);
+    expect(onPick).toHaveBeenCalledWith(file, [file]);
   });
 
   it('renders a preview with name + size and a working clear for a picked file', () => {

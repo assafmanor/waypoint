@@ -16,14 +16,17 @@ import { WriteTripService, type WriteTrip } from '../assistant/write/write-trip.
 import { zoneAt } from '../common/geo-zone';
 import { PrismaService } from '../prisma/prisma.service';
 import { toTripDto } from '../trips/trips.mapper';
-import { existingBooking, factsOf, isSameReading, type BookingFacts } from './facts';
+import { clean, existingBooking, factsOf, joined, type DocumentedFacts } from './facts';
+import type { Reading } from './read-confirmation';
 
 /** More than one confirmation holds, and each can cost place lookups. */
 const MAX_BOOKINGS = 20;
 const MAX_PLACE_NAME_LENGTH = 200;
+/** A phone's upload should not wait on eight readings in a row, nor Google see them as a burst. */
+const READ_AT_ONCE = 3;
 
 /**
- * Reads one confirmation into bookings for the person to check (ADR-0247). Saves nothing: the
+ * Reads confirmations into bookings for the person to check (ADR-0247). Saves nothing: the
  * client adds what they keep through the ordinary writes. The places go through the finder the
  * assistants' tools use, so both pin only a clear match.
  */
@@ -36,27 +39,57 @@ export class BookingImportService {
     private readonly finder: PlaceFinderService,
   ) {}
 
-  async read(tripId: string, userId: string, confirmation: AiPart): Promise<BookingImport> {
+  /** The documents are functions so that only the ones being read are held encoded. Each is read
+   *  on its own: that is what was measured, and it says which document holds which booking. */
+  async read(tripId: string, userId: string, documents: (() => AiPart)[]): Promise<BookingImport> {
     const row = await this.prisma.trip.findUniqueOrThrow({ where: { id: tripId } });
     const trip = await this.trips.load(toTripDto(row));
-    const { kind, bookings } = await this.ai.run(userId, 'bookingImport', { trip, confirmation });
-    if (kind !== 'booking') return { kind, bookings: [] };
+    const readings = await this.readAll(userId, trip, documents);
+    const failure = readings.find((one) => one.status === 'rejected')?.reason;
+    const read = readings.map((one) => (one.status === 'fulfilled' ? one.value : undefined));
 
-    const facts = bookings
-      .map(factsOf)
-      .filter((one, i, all) => all.findIndex((other) => isSameReading(one, other)) === i)
-      .slice(0, MAX_BOOKINGS);
+    const all = joined(
+      read.map((one) => (one?.kind === 'booking' ? one.bookings.map(factsOf) : [])),
+    ).slice(0, MAX_BOOKINGS);
+    if (all.length === 0 && failure) throw failure;
     // One after another and remembered by name: a return flight names both airports twice.
     const looked = new Map<string, ProposedPlace>();
-    const proposed: ProposedBooking[] = [];
-    for (const one of facts) proposed.push(await this.propose(trip, userId, one, looked));
-    return { kind: proposed.length > 0 ? 'booking' : 'not-a-booking', bookings: proposed };
+    const bookings: ProposedBooking[] = [];
+    for (const one of all) bookings.push(await this.propose(trip, userId, one, looked));
+    const cancelled = read.some((one) => one?.kind === 'cancellation');
+    return {
+      kind: bookings.length > 0 ? 'booking' : cancelled ? 'cancellation' : 'not-a-booking',
+      documents: read.map((one) => {
+        const traveller = clean(one?.traveller ?? null);
+        return { kind: one?.kind ?? 'unread', ...(traveller && { traveller }) };
+      }),
+      bookings,
+    };
+  }
+
+  private async readAll(
+    userId: string,
+    trip: WriteTrip,
+    documents: (() => AiPart)[],
+  ): Promise<PromiseSettledResult<Reading>[]> {
+    const readings: PromiseSettledResult<Reading>[] = [];
+    for (let at = 0; at < documents.length; at += READ_AT_ONCE) {
+      const group = documents.slice(at, at + READ_AT_ONCE);
+      readings.push(
+        ...(await Promise.allSettled(
+          group.map((confirmation) =>
+            this.ai.run(userId, 'bookingImport', { trip, confirmation: confirmation() }),
+          ),
+        )),
+      );
+    }
+    return readings;
   }
 
   private async propose(
     trip: WriteTrip,
     userId: string,
-    { place, from, to, ...facts }: BookingFacts,
+    { facts: { place, from, to, ...facts }, documents }: DocumentedFacts,
     looked: Map<string, ProposedPlace>,
   ): Promise<ProposedBooking> {
     const journey = titlesFromRoute(facts.type);
@@ -72,6 +105,7 @@ export class BookingImportService {
         : name;
     const booking: ProposedBooking = {
       ...facts,
+      documents,
       ...(spot && { place: await find(spot) }),
       ...(from && { from: await find(counter(from)) }),
       ...(to && { to: await find(counter(to)) }),

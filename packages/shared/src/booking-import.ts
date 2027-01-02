@@ -17,11 +17,14 @@ export type BookingImportMimeType = (typeof BOOKING_IMPORT_MIME_TYPES)[number];
 /** A long email is about 10,000 characters. More than this is not one confirmation. */
 export const MAX_BOOKING_IMPORT_TEXT_LENGTH = 60_000;
 
+/** Given in one go, such as a ticket for each traveller. Each is read on its own. */
+export const MAX_BOOKING_IMPORT_FILES = 8;
+
 /** How long the provider may keep a confirmation, which the screen says before one is chosen.
  *  It follows the provider of the `bookingImport` job (`backend/src/ai/ai-jobs.ts`). */
 export const BOOKING_IMPORT_KEPT_DAYS = 55;
 
-/** The body beside the file. One of the two is sent. */
+/** The body beside the files. One of the two is sent. */
 export const bookingImportInputSchema = z.object({
   text: z.string().trim().min(1).max(MAX_BOOKING_IMPORT_TEXT_LENGTH).optional(),
 });
@@ -57,13 +60,25 @@ export const proposedBookingSchema = z.object({
   endTime: clock.optional(),
   /** The booking of the trip that this one already is. */
   existingBookingId: z.string().optional(),
+  /** Which of `documents` it was read from, by position. */
+  documents: z.array(z.number().int().nonnegative()),
 });
 export type ProposedBooking = z.infer<typeof proposedBookingSchema>;
 
 export const bookingImportKindSchema = z.enum(['booking', 'not-a-booking', 'cancellation']);
 
+/** One of the files, in the order they were sent, or the text. */
+export const readDocumentSchema = z.object({
+  /** `unread` when the service failed on this one and not on the others. */
+  kind: bookingImportKindSchema.or(z.literal('unread')),
+  /** The one person it names, to tell apart the tickets of a group. */
+  traveller: z.string().optional(),
+});
+export type ReadDocument = z.infer<typeof readDocumentSchema>;
+
 export const bookingImportSchema = z.object({
   kind: bookingImportKindSchema,
+  documents: z.array(readDocumentSchema),
   bookings: z.array(proposedBookingSchema),
 });
 export type BookingImport = z.infer<typeof bookingImportSchema>;
