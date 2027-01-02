@@ -34,7 +34,7 @@ export async function aiAllowances(
   userId: string,
   now = new Date(),
 ): Promise<AiAllowances> {
-  const on = aiJobsOn();
+  const on = aiJobsOn(userId);
   if (on.length === 0 || (await monthIsSpent(prisma, now))) return {};
   const entries = await Promise.all(
     on.map(async (job) => {

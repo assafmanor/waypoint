@@ -6,7 +6,7 @@ import type { BookingImport, PlaceResult } from '@waypoint/shared';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../app.module';
 import { BookingsService } from '../bookings/bookings.service';
-import { AI_JOBS_ON, DEV_AUTH, GEMINI_API_KEY } from '../common/env';
+import { AI_JOBS_ON, AI_ONLY_FOR, DEV_AUTH, GEMINI_API_KEY } from '../common/env';
 import { DestinationsService } from '../places/destinations.service';
 import { GooglePlacesClient } from '../places/google-places.client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -318,6 +318,15 @@ describe('importing a booking confirmation (ADR-0247)', () => {
       vi.stubEnv(AI_JOBS_ON, 'bookingImport');
     }
     expect(asked).toHaveLength(0);
+  });
+
+  it('can be on for some people only', async () => {
+    gemini = found(FLIGHT);
+    vi.stubEnv(AI_ONLY_FOR, 'somebody-else');
+    expect((await send('x')).status).toBe(503);
+    expect((await me()).ai).toEqual({});
+    vi.stubEnv(AI_ONLY_FOR, `somebody-else, ${(await me()).user.id}`);
+    expect((await send('x')).status).toBe(200);
   });
 
   it('does not count a failure of the service against the person', async () => {

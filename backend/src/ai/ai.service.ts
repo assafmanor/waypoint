@@ -32,7 +32,7 @@ export class AiService {
     const job = AI_JOBS[name] as unknown as AiJob<JobInput<N>, JobAnswer<N>>;
     const { model } = job;
     const now = new Date();
-    if (!aiJobsOn().includes(name)) throw this.unavailable(name, 'switched off');
+    if (!aiJobsOn(userId).includes(name)) throw this.unavailable(name, 'switched off');
     if (await monthIsSpent(this.prisma, now)) {
       throw this.unavailable(name, 'the monthly limit is used up');
     }

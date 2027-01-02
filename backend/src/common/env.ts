@@ -72,6 +72,9 @@ export const DEFAULT_ASSISTANT_LIMIT_PER_DAY = 2000;
 /** Travelive's own AI jobs that are on (ADR-0247), by name and separated by commas:
  *  `bookingImport`. Missing is none. Read it through `aiJobsOn()`, never directly. */
 export const AI_JOBS_ON = 'AI_JOBS_ON';
+/** User ids, separated by commas: the jobs above are on for these people alone. Missing is
+ *  everyone. For trying a job on real documents before it is everyone's. */
+export const AI_ONLY_FOR = 'AI_ONLY_FOR';
 /** What all AI jobs together may cost in a calendar month, in US dollars. Checked before each
  *  call, so calls already running can go a few cents over. */
 export const AI_MONTHLY_LIMIT_USD = 'AI_MONTHLY_LIMIT_USD';

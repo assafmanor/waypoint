@@ -33,7 +33,7 @@ Every AI feature goes through one door, `AiService.run(job, input)`. Nothing els
 - **A provider is one small adapter with one method**, over plain HTTP. It translates a request and nothing more, so changing provider, or giving two jobs different ones, is a change to a row. Only Gemini's is here. `backend/trials/booking-import/ai.ts` has Anthropic's and OpenAI's, for comparing.
 - **The answer is always checked against the job's schema**, and a job has no tools. What a document says can then reach the person's review list, and nowhere else.
 - **Use is recorded in one table**, `AiUse`: person, job, model, tokens, cost, outcome and time, never content. The daily limit per person and a monthly spending limit over all jobs are both counted from it. The throttler store the place lookups use would not do: it is in memory, so every deploy would reset the limits.
-- **Off by default.** `AI_JOBS_ON` lists the jobs that are on, and `AI_MONTHLY_LIMIT_USD` is the spending limit. `GET /me` says what is on for the person and what is left today, so a job that is off, or has no key, hides its row.
+- **Off by default.** `AI_JOBS_ON` lists the jobs that are on, `AI_ONLY_FOR` narrows them to a few people while a job is tried on real documents, and `AI_MONTHLY_LIMIT_USD` is the spending limit. `GET /me` says what is on for the person and what is left today, so a job that is off, or has no key, hides its row.
 
 Left out until a feature needs it: streaming, conversations, tools, falling back to a second provider, and a queue. Each would be a guess today, and none changes what is above.
 
