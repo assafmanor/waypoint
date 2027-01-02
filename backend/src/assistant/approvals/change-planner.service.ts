@@ -468,7 +468,7 @@ export class ChangePlannerService {
     const known = found.get(asked);
     if (known) return known;
 
-    const match = await this.finder.match(trip, userId, input, anywhere);
+    const match = await this.finder.match(trip, userId, input, { anywhere });
     let place: Place;
     if (match.kind === 'in-trip') place = match.place;
     else {

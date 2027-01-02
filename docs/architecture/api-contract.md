@@ -238,11 +238,12 @@ The shelf is read via the trip snapshot (`maybeItems`), not a standalone list. S
 
 ## Documents
 
-| Method | Path                                   | Purpose                                           |
-| ------ | -------------------------------------- | ------------------------------------------------- |
-| GET    | `/trips/:tripId/documents`             | List document metadata                            |
-| POST   | `/trips/:tripId/documents`             | Upload (multipart) → encrypted at rest (ADR-0015) |
-| GET    | `/trips/:tripId/documents/:id/content` | Decrypted stream to an authorized member          |
+| Method | Path                                   | Purpose                                                                                                                                                       |
+| ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/trips/:tripId/documents`             | List document metadata                                                                                                                                        |
+| POST   | `/trips/:tripId/documents`             | Upload (multipart) → encrypted at rest (ADR-0015)                                                                                                             |
+| GET    | `/trips/:tripId/documents/:id/content` | Decrypted stream to an authorized member                                                                                                                      |
+| POST   | `/trips/:tripId/booking-imports`       | One confirmation (multipart `file`, or `text`) → proposed bookings. Saves nothing (ADR-0247). `429 AI_DAILY_LIMIT`, `503 AI_UNAVAILABLE`, `422 AI_UNREADABLE` |
 
 ## The trip in a calendar (ADR-0248)
 
@@ -342,4 +343,4 @@ never waits on generation.
 
 ## Out of scope for v1
 
-Expense endpoints, flight-status, Gmail import (v1.1), member location. Kept out per PRD.
+Expense endpoints, flight-status, member location. Kept out per PRD.

@@ -1,0 +1,38 @@
+name: Booking import trial
+
+# Measures how well AI models read invented booking confirmations, and the cost. Not part of CI:
+# every run spends prepaid credit. It runs here because the keys live only in this repo's secrets.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: booking-import-trial
+  cancel-in-progress: true
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @waypoint/shared build
+      # The Hebrew in the invented confirmations needs a font that has it.
+      - run: sudo apt-get install -y fonts-dejavu-core
+      - run: pnpm --filter @waypoint/backend exec vitest run -c trials/vitest.config.mts
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_TEST_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_TEST_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_TEST_KEY }}
+      - if: always()
+        run: cat backend/trials/out/*.md

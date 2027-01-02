@@ -12,6 +12,9 @@
 .file-picker-tiles.solo {
   grid-template-columns: 1fr;
 }
+.file-picker-tiles.three {
+  grid-template-columns: repeat(3, 1fr);
+}
 
 /* a pick target: dashed --cta tile, upload & capture read as peers */
 .file-tile {

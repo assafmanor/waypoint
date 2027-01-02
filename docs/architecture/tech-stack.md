@@ -19,7 +19,7 @@
 | **Auth**             | **Google OAuth** (Passport / Auth.js) → own JWT; **Google-only**                                                                               | Everyone has Google; unlocks Maps/Calendar/Gmail scopes (ADR-0013)                                                                                                                                                                     |
 | **Realtime**         | **WebSockets** (NestJS gateway / `ws`) + in-process per-trip channels                                                                          | Simple fan-out per trip (~5 users); `LISTEN/NOTIFY` when we scale out                                                                                                                                                                  |
 | **File storage**     | S3-compatible bucket (disk in dev); **server-side encryption at rest**                                                                         | Encrypted documents (ADR-0015)                                                                                                                                                                                                         |
-| **Background jobs**  | v1.1 only (Gmail import): BullMQ (Redis) or scheduled worker                                                                                   | Minimal until import lands                                                                                                                                                                                                             |
+| **Background jobs**  | none yet: BullMQ (Redis) or scheduled worker                                                                                                   | Minimal until import lands                                                                                                                                                                                                             |
 | **Hosting**          | **Railway**, one project: single Dockerfile service (PWA + API + WS, one origin) + Railway Postgres; GitHub auto-deploy from `main` (ADR-0031) | Cheap/simple for a private tool; single-origin per ADR-0020; runbook in [deployment.md](deployment.md)                                                                                                                                 |
 
 ### Why TypeScript everywhere
@@ -28,13 +28,13 @@ Chosen for **natively shared types and validation** between client and server �
 
 ## External integrations
 
-| Integration                     | API                                             | v1?                 |
-| ------------------------------- | ----------------------------------------------- | ------------------- |
-| Maps / places / nav             | Google Maps Platform (Maps, Places, deep-links) | **v1**              |
-| Calendar push (one-way)         | Google Calendar API                             | **v1 (Should)**     |
-| Currency / weather              | A rates API + a weather API                     | **v1 (Should)**     |
-| Booking import ("TripIt magic") | Gmail API + a TS parsing layer                  | **v1.1** (deferred) |
-| Flight status                   | A flight-status provider                        | v1.1                |
+| Integration                     | API                                             | v1?             |
+| ------------------------------- | ----------------------------------------------- | --------------- |
+| Maps / places / nav             | Google Maps Platform (Maps, Places, deep-links) | **v1**          |
+| Calendar push (one-way)         | Google Calendar API                             | **v1 (Should)** |
+| Currency / weather              | A rates API + a weather API                     | **v1 (Should)** |
+| Booking import ("TripIt magic") | One Gemini call (ADR-0247)                      | Built, off      |
+| Flight status                   | A flight-status provider                        | v1.1            |
 
 See [integrations/overview.md](../integrations/overview.md).
 
@@ -48,7 +48,7 @@ See [integrations/overview.md](../integrations/overview.md).
 - ✅ PWA (ADR-0007)
 - ✅ Self-owned traditional backend, **Node/TypeScript / NestJS** (ADR-0008)
 - ✅ Google-only auth (ADR-0013)
-- ✅ Gmail import deferred to v1.1
+- ✅ Gmail import replaced by ADR-0247
 - ~~✅ Budget display-only (ADR-0014)~~ — **removed from the product 2026-08-08** (ADR-0014's second amendment); `Trip.currency` stays
 - ✅ Document encryption server-side at rest (ADR-0015)
 - ✅ Own-device location in v1; member sharing deferred (ADR-0006)

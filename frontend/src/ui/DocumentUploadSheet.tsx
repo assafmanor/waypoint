@@ -9,7 +9,6 @@
 import { useId, useState } from 'react';
 import {
   DOCUMENT_TYPE,
-  MAX_DOCUMENT_SIZE_BYTES,
   type Booking,
   type DocumentDraft,
   type DocumentType,
@@ -23,24 +22,13 @@ import { FilePicker } from './primitives/FilePicker';
 import { useFormErrors } from './primitives/useFormErrors';
 import { NoteComposer, useNoteComposer } from './NoteComposer';
 import { useTrip } from '../state/trip-state';
+import { documentFileProblem, MAX_DOCUMENT_MB } from '../lib/document-file';
 import { generateId } from '../lib/id';
 import { queueDocumentUpload, withChangeGroup } from '../lib/outbox';
 import { useToast } from './Toast';
 import { Icon } from './Icon';
 import { BOOKING_TYPE_ICON, DOCUMENT_TYPE_ICON, CONTROL_ICON } from '../constants';
 import { t } from '../i18n/he';
-
-const MAX_MB = Math.round(MAX_DOCUMENT_SIZE_BYTES / (1024 * 1024));
-
-/** Client-side gate mirroring the server's cap + accept filter, so the common
- *  failures surface before the round-trip. Returns an error string or null. */
-function validateFile(f: File): string | null {
-  if (f.size > MAX_DOCUMENT_SIZE_BYTES) return t.docs.upload.tooLarge(MAX_MB);
-  if (f.type && !f.type.startsWith('image/') && f.type !== 'application/pdf') {
-    return t.docs.upload.wrongType;
-  }
-  return null;
-}
 
 /** The booking or plan a draft names. Nothing when it is gone, or was never in this trip. */
 function draftHost(
@@ -95,7 +83,7 @@ export function DocumentUploadSheet({
   const refuse = (message: string) => errors.report([{ field: 'file', message }]);
 
   const pick = (f: File) => {
-    const problem = validateFile(f);
+    const problem = documentFileProblem(f);
     if (problem) refuse(problem);
     else {
       errors.clear();
@@ -199,7 +187,7 @@ export function DocumentUploadSheet({
             onClear={clear}
             accept="image/*,application/pdf"
             capture="environment"
-            hint={t.docs.upload.pickHint(MAX_MB)}
+            hint={t.docs.upload.pickHint(MAX_DOCUMENT_MB)}
           />
         </Field>
 

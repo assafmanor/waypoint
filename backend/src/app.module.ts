@@ -6,6 +6,7 @@ import { ZodSerializerInterceptor } from 'nestjs-zod';
 import { AssistantModule } from './assistant/assistant.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
+import { BookingImportModule } from './booking-import/booking-import.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { DocumentsModule } from './documents/documents.module';
@@ -47,6 +48,7 @@ import { TripsModule } from './trips/trips.module';
     SyncModule,
     EventsModule,
     BookingsModule,
+    BookingImportModule,
     MaybeItemsModule,
     NotesModule,
     TasksModule,

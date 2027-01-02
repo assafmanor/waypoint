@@ -12,6 +12,7 @@ import { sniffImageMimeType } from '../common/image-sniff';
 import { EnrichmentImagePipeline } from '../enrichment/image-pipeline';
 import { archiveVintage, livePlanetBuild } from '../map/planet';
 import { deleteObject, getObject, putObject } from '../common/storage';
+import { aiAllowances } from '../ai/ai-allowance';
 import { assistantAccess } from '../assistant/assistant-access';
 import { vapidPublicKeyOrNull } from '../notifications/vapid';
 import { PrismaService } from '../prisma/prisma.service';
@@ -288,6 +289,7 @@ export class AuthService {
       // cached — `/me` never waits on somebody else's bucket.
       map: { liveBuild: livePlanetBuild(), archiveVintage: archiveVintage() },
       assistantAccess: assistantAccess(),
+      ai: await aiAllowances(this.prisma, userId),
     };
   }
 

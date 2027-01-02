@@ -58,14 +58,14 @@
 - Authenticate users (Google), authorize by trip membership.
 - Persist trips/events/bookings/documents/members/changes.
 - Fan out changes to connected members (realtime) and record the change-feed.
-- Run integration workers on a schedule / on-demand (Gmail parse, calendar push, flight status).
+- Run integration workers on a schedule / on-demand (calendar push, flight status).
 - Store encrypted documents; serve them to members with an offline-cacheable response.
 
 ## Offline model (v1)
 
 - **Read:** index + documents + today's itinerary are cached locally and fully readable offline.
 - **Write offline:** soft edits queue locally and sync on reconnect (last-writer-wins with undo is acceptable at this size — see collaboration-model.md).
-- **Not offline in v1:** map tiles/navigation (deep-link to Google Maps, which handles its own offline), Gmail import, calendar push.
+- **Not offline in v1:** map tiles/navigation (deep-link to Google Maps, which handles its own offline), booking import, calendar push.
 
 ## What "not yet scaled" means concretely
 

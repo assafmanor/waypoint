@@ -13,11 +13,8 @@
 // Per the frontend testing rule: the DECISION (what rectangle to take from what source)
 // is the pure function below and is tested; the canvas call that executes it is the thin
 // part, because jsdom has neither `createImageBitmap` nor a real 2D context.
-import {
-  AVATAR_IMAGE_EDGE_PX,
-  AVATAR_IMAGE_MIME_TYPE,
-  AVATAR_IMAGE_QUALITY,
-} from '@waypoint/shared';
+import { AVATAR_IMAGE_EDGE_PX, AVATAR_IMAGE_QUALITY } from '@waypoint/shared';
+import { toJpeg } from './image-file';
 
 export interface SquareCrop {
   /** Source-space rectangle to copy: always the largest centred square available. */
@@ -53,26 +50,16 @@ export function squareCrop(
  *  Throws when the file cannot be decoded as an image — which is the honest outcome for
  *  a picked file that is not a picture, and the caller turns it into a message rather
  *  than sending bytes the server would only reject. */
-export async function toAvatarBlob(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  try {
-    const { sx, sy, size, edge } = squareCrop(bitmap.width, bitmap.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = edge;
-    canvas.height = edge;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('avatar: no 2d context');
-    ctx.drawImage(bitmap, sx, sy, size, size, 0, 0, edge, edge);
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, AVATAR_IMAGE_MIME_TYPE, AVATAR_IMAGE_QUALITY),
-    );
-    if (!blob) throw new Error('avatar: encode failed');
-    return blob;
-  } finally {
-    // Free the decoded bitmap explicitly — a 12 MP decode is tens of MB, and on a
-    // phone waiting for GC to notice is how a picker that works once fails the
-    // third time.
-    bitmap.close();
-  }
+export function toAvatarBlob(file: File): Promise<Blob> {
+  return toJpeg(
+    file,
+    (width, height) => {
+      const { sx, sy, size, edge } = squareCrop(width, height);
+      return {
+        from: { x: sx, y: sy, width: size, height: size },
+        to: { width: edge, height: edge },
+      };
+    },
+    AVATAR_IMAGE_QUALITY,
+  );
 }

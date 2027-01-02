@@ -97,6 +97,8 @@ interface AuthContextValue {
   /** `chooseAccount` makes Google ask which account, even when only one is signed in. */
   login: (opts?: { chooseAccount?: boolean }) => void;
   logout: () => Promise<void>;
+  /** Read `me` again. Quiet: with no answer, what is already known stands. */
+  refreshMe: () => Promise<void>;
   /** Edit your own identity. Throws on failure so the caller can surface it. */
   patchMe: (input: UpdateMeInput) => Promise<void>;
   /** Upload an already-normalized avatar (see `lib/avatar-image.ts`). Throws. */
@@ -240,6 +242,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     cacheMe(next);
   };
 
+  const refreshMe = async () => {
+    try {
+      const next = await fetchMe();
+      setMe(next);
+      cacheMe(next);
+    } catch {
+      // Nothing to say: the caller asked for news, and there is none.
+    }
+  };
+
   /** Same contract as `patchMe`, for the two writes that carry bytes rather than
    *  fields (ADR-0133 §12) — the response is the new `Me`, so a removal that lands on
    *  the Google photo and one that lands on initials need no client-side guess. */
@@ -255,7 +267,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ status, me, login, logout, patchMe, setAvatar, removeAvatar }}>
+    <AuthContext.Provider
+      value={{ status, me, login, logout, refreshMe, patchMe, setAvatar, removeAvatar }}
+    >
       {children}
     </AuthContext.Provider>
   );

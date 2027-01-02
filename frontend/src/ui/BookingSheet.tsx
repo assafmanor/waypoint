@@ -42,6 +42,8 @@ import { useTrip } from '../state/trip-state';
 // Re-exported so the sheet stays the obvious import for its own props (the derivation moved
 // out in session 173, the vocabulary did not).
 export type { BookingSeed, BookingSheetDraft };
+import type { BookingImportState } from '../lib/booking-import';
+import { BookingImportDoor, BookingImportSheet } from './BookingImportSheet';
 import { Sheet } from './Sheet';
 import { IconPicker } from './IconPicker';
 import { Icon } from './Icon';
@@ -147,16 +149,7 @@ type BookingField =
 const legField = (side: LegSide, index: number, edge: 'start' | 'end'): BookingField =>
   `${side}-${edge}-${index}`;
 
-/** Pre-set fields for a create-flow open (ADR-0061): the Plan-home checklist opens
- *  the form for a specific booking type, and for a flight seeds the missing leg's
- *  destination endpoint. Ignored when editing an existing booking. */
-export function BookingSheet({
-  booking,
-  seed,
-  draft,
-  focus,
-  onClose,
-}: {
+interface BookingSheetProps {
   booking?: Booking | null;
   seed?: BookingSeed;
   /** Re-opening after a place errand (ADR-0134 §2): every field comes from here, so a
@@ -167,7 +160,55 @@ export function BookingSheet({
    *  — scheduling has always lived inside this form, and nothing said so. */
   focus?: 'when';
   onClose: () => void;
+}
+
+/** The form corrects one booking of a confirmation instead of saving it (ADR-0247). */
+export interface ImportedFormProps {
+  draft: BookingSheetDraft;
+  /** What it held before this visit: what the unsaved-changes guard compares with. */
+  baseline: BookingSheetDraft;
+  /** The whole list, for a place errand to bring back. */
+  imported: BookingImportState;
+  focus?: 'when';
+  onDraft: (draft: BookingSheetDraft) => void;
+  onClose: () => void;
+}
+
+export function BookingSheet(props: BookingSheetProps) {
+  const returning = props.draft?.imported ? props.draft : undefined;
+  const [importing, setImporting] = useState(returning !== undefined);
+  if (!importing) {
+    return <BookingForm {...props} onImport={() => setImporting(true)} />;
+  }
+  return (
+    <BookingImportSheet
+      returning={returning}
+      renderForm={({ baseline, imported, onDraft, ...form }) => (
+        <BookingForm {...form} handBack={{ baseline, imported, onDraft }} />
+      )}
+      onManual={() => setImporting(false)}
+      onClose={props.onClose}
+    />
+  );
+}
+
+/** `seed` pre-sets fields for a create-flow open (ADR-0061): the Plan-home checklist opens
+ *  the form for a specific booking type, and for a flight seeds the missing leg's
+ *  destination endpoint. Ignored when editing an existing booking. */
+function BookingForm({
+  booking,
+  seed,
+  draft: carried,
+  focus,
+  onClose,
+  onImport,
+  handBack,
+}: BookingSheetProps & {
+  onImport?: () => void;
+  handBack?: Pick<ImportedFormProps, 'baseline' | 'imported' | 'onDraft'>;
 }) {
+  // Back from an import that was left for the form: that draft was one booking of a list.
+  const draft = carried?.imported && !handBack ? null : carried;
   const { trip, events, places, bookings, indexVerbs, noteVerbs, attachmentVerbs, taskVerbs } =
     useTrip();
   const startErrand = useStartPlaceErrand();
@@ -183,8 +224,8 @@ export function BookingSheet({
   // below and the baseline the unsaved-changes guard diffs against, so "what the form opened
   // with" cannot mean two things.
   const initial = useMemo(
-    () => bookingSheetDraft({ booking, seed, trip, events, places }),
-    [booking, seed, trip, events, places],
+    () => handBack?.baseline ?? bookingSheetDraft({ booking, seed, trip, events, places }),
+    [handBack?.baseline, booking, seed, trip, events, places],
   );
 
   const [type, setType] = useState<BookingType>(draft ? draft.type : initial.type);
@@ -311,6 +352,40 @@ export function BookingSheet({
   const bookingNotes = useHostNoteCount('booking', booking?.id);
   const linkedEventNotes = useHostNoteCount('event', linkedEvent?.id);
 
+  const currentDraft = (): BookingSheetDraft => ({
+    type,
+    iconTouched: icon.touched,
+    icon: icon.value,
+    title: title.value,
+    titleTouched: title.touched,
+    code,
+    provider,
+    flightNumber,
+    gate,
+    fromPlaceId,
+    toPlaceId,
+    placeId,
+    startOverride,
+    endOverride,
+    room,
+    wifiNetwork,
+    wifiPassword,
+    date,
+    start,
+    end,
+    stopPlaceIds,
+    legs,
+    startWindow,
+    endWindow,
+    roundTrip,
+    returnLegs,
+    returnStopPlaceIds: returnStops,
+    returnStopsDraft,
+    endTouched,
+    kind: kind.value,
+    kindTouched: kind.touched,
+  });
+
   // ONE ERRAND BUILDER FOR THE THREE PLACE FIELDS (ADR-0134 §1/§2). Each call names its own
   // field, and the label says which end of the journey it is — a banner reading only
   // "רכבת לקיוטו" would leave you guessing which side you were choosing. `startErrand` is
@@ -332,39 +407,7 @@ export function BookingSheet({
       label: [title.value.trim() || t.map.errand.untitledBooking, side]
         .filter(Boolean)
         .join(` ${DOT_SEPARATOR} `),
-      draft: {
-        type,
-        iconTouched: icon.touched,
-        icon: icon.value,
-        title: title.value,
-        titleTouched: title.touched,
-        code,
-        provider,
-        flightNumber,
-        gate,
-        fromPlaceId,
-        toPlaceId,
-        placeId,
-        startOverride,
-        endOverride,
-        room,
-        wifiNetwork,
-        wifiPassword,
-        date,
-        start,
-        end,
-        stopPlaceIds,
-        legs,
-        startWindow,
-        endWindow,
-        roundTrip,
-        returnLegs,
-        returnStopPlaceIds: returnStops,
-        returnStopsDraft,
-        endTouched,
-        kind: kind.value,
-        kindTouched: kind.touched,
-      } satisfies BookingSheetDraft,
+      draft: { ...currentDraft(), imported: handBack?.imported } satisfies BookingSheetDraft,
     });
 
   /** The errand for one STOP. Same builder, one difference: the target carries an
@@ -409,11 +452,11 @@ export function BookingSheet({
   // Offered only where there is a route to mirror, and only on a create: editing a leg
   // opens ADR-0047 §2's merged surface unchanged, and turning a saved single leg into a
   // pair is a different action (§4, out of scope).
-  const offersRoundTrip = isCreate && authorsRoundTrip(type);
+  const offersRoundTrip = isCreate && !handBack && authorsRoundTrip(type);
   const twoLegs = offersRoundTrip && roundTrip === true;
   // **Stops, on the same terms as the round trip** (ADR-0159): only where the type's
   // profile says a journey of this kind can be broken by one, and only on a create.
-  const offersStops = isCreate && connectionWindow(type) != null;
+  const offersStops = isCreate && !handBack && connectionWindow(type) != null;
   const stops = offersStops ? stopPlaceIds : EMPTY_STOPS;
   /** **A hire's return defaults to its pick-up** (ADR-0163 §1, hardened after the owner
    *  reported `נריטה ← -`). The field writes the two equal while the answer is "same
@@ -958,6 +1001,7 @@ export function BookingSheet({
     allProblems().filter((p) => p.field != null && stepOf(p.field) === step);
 
   const commit = async () => {
+    if (handBack) return handBack.onDraft(currentDraft());
     setSaving(true);
     try {
       // One user action → one change group (ADR-0092): the places backing a
@@ -1329,7 +1373,7 @@ export function BookingSheet({
   return (
     <>
       <Sheet
-        ariaLabel={isCreate ? t.index.form.createTitle : t.index.sheet.editTitle}
+        ariaLabel={isCreate && !handBack ? t.index.form.createTitle : t.index.sheet.editTitle}
         onClose={requestClose}
       >
         <div
@@ -1372,7 +1416,12 @@ export function BookingSheet({
                 for. Note that the row being a `<button>` is what makes the revealed grid
                 scroll itself into view — the body's own `onFocusCapture` above catches a
                 focusable row where the old `<div>` was invisible to it. */}
-            {steps.step === 'type' && typeGrid}
+            {steps.step === 'type' && (
+              <>
+                {isCreate && onImport && <BookingImportDoor onOpen={onImport} />}
+                {typeGrid}
+              </>
+            )}
 
             {steps.step === 'what' && (
               <>
@@ -1429,7 +1478,7 @@ export function BookingSheet({
                         // after its own content.
                         placeholder={placeTitle() || t.index.sheet.titlePlaceholder}
                         aria-label={t.index.sheet.titlePlaceholder}
-                        autoFocus={isCreate}
+                        autoFocus={isCreate && !handBack}
                       />
                     )}
                   </div>
@@ -1939,40 +1988,48 @@ export function BookingSheet({
               composer, `EventForm`'s `יש הזמנה` half and a booked idea's `carryNotes` all
               write `bookingId`. `canAdd` is off for the same reason it is off there: the
               box below already is the way to add, and it rides this form's save. */}
-                {/* **A document is attached on the way** (ADR-0173 §5), ABOVE the notes
+                {!handBack && (
+                  <>
+                    {/* **A document is attached on the way** (ADR-0173 §5), ABOVE the notes
                     (ADR-0174 §5, owner's ask — and the same order every read surface uses,
                     so the app does not teach one sequence for authoring and another for
                     reading). The host is this BOOKING — the anchor of its context, so a chip
                     added here shows on the linked event as well — and on a create there is
                     no id yet, so the picks are staged and ride the save. */}
-                <DocumentAttachField
-                  state={attach}
-                  host={booking ? { kind: 'booking', id: booking.id } : undefined}
-                />
+                    <DocumentAttachField
+                      state={attach}
+                      host={booking ? { kind: 'booking', id: booking.id } : undefined}
+                    />
 
-                {/* **On a CREATE too** (owner: _"why not on creation?"_) — staged until the
+                    {/* **On a CREATE too** (owner: _"why not on creation?"_) — staged until the
                     booking has an id, exactly as the notes composer and the document picker
                     on this form already are. `quiet`, because a form is not the main add
                     point. */}
-                <HostTasks
-                  host={
-                    booking
-                      ? { kind: 'booking', id: booking.id, name: booking.title }
-                      : { kind: 'booking', name: title.value }
-                  }
-                  staging={taskStaging}
-                  quiet
-                />
-                {/* **ONE section, whose last row is the composer** (ADR-0192 §2) — the same
+                    <HostTasks
+                      host={
+                        booking
+                          ? { kind: 'booking', id: booking.id, name: booking.title }
+                          : { kind: 'booking', name: title.value }
+                      }
+                      staging={taskStaging}
+                      quiet
+                    />
+                    {/* **ONE section, whose last row is the composer** (ADR-0192 §2) — the same
                     collapse `EventForm` takes, and for the same reason: this was a section
                     plus a `Field`, so an edit headed `פתקים` twice. */}
-                <HostNotes
-                  host={{ kind: 'booking', id: booking?.id, name: booking?.title ?? title.value }}
-                  onAdd={composer.openNew}
-                  composeActive={composerActive}
-                  composeHint={t.notes.composer.hint}
-                  compose={<NoteComposer state={composer} id="bs-notes" />}
-                />
+                    <HostNotes
+                      host={{
+                        kind: 'booking',
+                        id: booking?.id,
+                        name: booking?.title ?? title.value,
+                      }}
+                      onAdd={composer.openNew}
+                      composeActive={composerActive}
+                      composeHint={t.notes.composer.hint}
+                      compose={<NoteComposer state={composer} id="bs-notes" />}
+                    />
+                  </>
+                )}
               </>
             )}
           </FormStepPanel>
@@ -1991,7 +2048,7 @@ export function BookingSheet({
             // every step and lands on the first refusal, so it cannot commit an unanswered one.
             // A CREATE cannot: its steps are questions the type shaped, and offering to finish
             // before they are asked is offering a save the form will refuse.
-            saveAnywhere={!isCreate}
+            saveAnywhere={!isCreate || handBack !== undefined}
             busy={saving}
             destructive={
               isCreate || !steps.isLast

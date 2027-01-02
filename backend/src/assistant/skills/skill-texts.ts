@@ -1,6 +1,8 @@
 // The skills as an assistant reads them. `description` is all it sees until it opens one, so
 // that line has to say when to use it. Tool names go in backticks: a test checks each exists.
 
+import { READING_RULES } from '../../booking-import/reading-rules';
+
 export const PLAN_A_DAY = `---
 name: plan-a-day
 description: Plan or fill in a day of a Travelive trip around what is already fixed. Use when someone wants a whole day planned, reordered or made lighter.
@@ -91,10 +93,10 @@ description: Add a flight, hotel, train, restaurant or other booking to a Travel
 ## 1. Take out the facts
 
 - Kind of booking, company, flight or train number, places, dates and times, and the confirmation code exactly as written.
-- Make each flight or train of a journey its own booking, the way back too.
-- Keep times as they are written. They are local to each place, so never convert them.
+- ${READING_RULES.LEGS}
+- ${READING_RULES.TIMES}
 - Do not fill in what is missing or unclear. Leave it out, or ask if the booking makes no sense without it. If the year is missing, use the trip's dates and point it out.
-- Leave out passport numbers, card details, door codes and passwords. If the person will need one, tell them to keep it in Travelive themselves.
+- ${READING_RULES.SECRETS} If the person will need one, tell them to keep it in Travelive themselves.
 - An offer, a quote or an unpaid basket is not a booking. Say so and stop.
 
 ## 2. Compare with the trip

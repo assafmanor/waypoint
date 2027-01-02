@@ -1,6 +1,7 @@
 // Data layer for the events read/write API (T-034/T-014).
 import {
   accessTokenResponseSchema,
+  bookingImportSchema,
   bookingSchema,
   changeSchema,
   deliveredEnrichmentFieldsSchema,
@@ -10,6 +11,7 @@ import {
   destinationResultSchema,
   documentAttachmentSchema,
   travelModeOverrideSchema,
+  type BookingImport,
   type SetTravelModeOverride,
   type TravelModeOverride,
   fxRefreshResultSchema,
@@ -1080,6 +1082,23 @@ export async function uploadDocument(
   const res = await apiFetch(documentsUrl(tripId), { method: HTTP_METHOD.POST, body: form });
   if (!res.ok) return throwApiError(res);
   return tripDocumentSchema.parse(await readJson(res));
+}
+
+/** Have one confirmation read into bookings (ADR-0247). Saves nothing. */
+export async function importBooking(
+  tripId: string,
+  confirmation: File | string,
+  signal: AbortSignal,
+): Promise<BookingImport> {
+  const form = new FormData();
+  form.set(typeof confirmation === 'string' ? 'text' : 'file', confirmation);
+  const res = await apiFetch(`${API_BASE_URL}/trips/${tripId}/booking-imports`, {
+    method: HTTP_METHOD.POST,
+    body: form,
+    signal,
+  });
+  if (!res.ok) return throwApiError(res);
+  return bookingImportSchema.parse(await readJson(res));
 }
 
 /** Fetch a document's decrypted content as a Blob. The `/content` route is

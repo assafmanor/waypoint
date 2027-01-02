@@ -76,7 +76,7 @@ One trip's group is ~5 friends traveling abroad together (the app hosts many suc
 - The group uses it as the primary "what now/next" reference for at least one full real trip.
 - The index works with zero connectivity (airplane, dead SIM).
 - A plan change by one person is visible to the others without anyone re-sending a message.
-- Adding a booking (manually or via Gmail import) takes < 30 seconds.
+- Adding a booking (manually or from a confirmation) takes < 30 seconds.
 
 ## 7. Decisions status
 
