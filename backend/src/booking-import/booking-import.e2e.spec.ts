@@ -256,6 +256,18 @@ describe('importing a booking confirmation (ADR-0247)', () => {
       expect(bookings.map((one) => one.documents)).toEqual([[0], [0], [1], [1]]);
     });
 
+    it('puts right two times read the wrong way round, also when one ticket of two has them', async () => {
+      const swapped = { ...FLIGHT, startTime: FLIGHT.endTime, endTime: FLIGHT.startTime };
+      answers({ a: ticket(null, swapped), b: ticket(null, FLIGHT) });
+      expect((await read(give('a', 'b'))).bookings).toMatchObject([
+        { startTime: '23:40', endTime: '18:25', documents: [0, 1] },
+      ]);
+      // A long flight that is only unusual stays as it was written.
+      const late = { ...FLIGHT, startTime: '20:00', endTime: '19:30' };
+      answers({ c: ticket(null, late) });
+      expect((await read(give('c'))).bookings).toMatchObject([late].map(({ startTime }) => ({ startTime }))); // prettier-ignore
+    });
+
     it('goes on without a document it could not read, and says which', async () => {
       answers({ good: ticket(null, FLIGHT) });
       const { documents, bookings } = await read(give('broken', 'good'));

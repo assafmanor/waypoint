@@ -35,7 +35,7 @@ export const gemini = (key: string, base: string, retries?: number): AiProvider 
         ],
         generationConfig: {
           maxOutputTokens: request.maxOutputTokens,
-          thinkingConfig: { thinkingLevel: 'low' },
+          thinkingConfig: { thinkingLevel: 'medium' },
           responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: request.schema } },
         },
       },

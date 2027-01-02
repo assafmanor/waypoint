@@ -1,11 +1,15 @@
 import {
+  BOOKING_TYPE,
   carriesRoute,
   dateOnlySchema,
+  haversineMeters,
   MAX_SERVICE_NUMBER_LENGTH,
   normalizeSearchTerm,
   proposedBookingSchema,
   titlesFromRoute,
+  zonedIso,
   type Booking,
+  type LatLng,
   type Place,
   type ProposedBooking,
   type TripEvent,
@@ -81,18 +85,21 @@ const agree = (a: string | undefined, b: string | undefined) => !a || !b || a ==
 /** One booking read from two documents, such as the tickets of two travellers on one flight.
  *  Their codes may differ, so a code can only join them and never keep them apart. */
 function isSameBooking(a: BookingFacts, b: BookingFacts): boolean {
-  if (a.type !== b.type || !agree(a.startDate, b.startDate) || !agree(a.startTime, b.startTime)) {
-    return false;
-  }
+  if (a.type !== b.type || !agree(a.startDate, b.startDate)) return false;
   const sameDay = a.startDate !== undefined && a.startDate === b.startDate;
   const sameCode = same(a.confirmationCode, b.confirmationCode);
   if (titlesFromRoute(a.type)) {
     if (a.flightNumber && b.flightNumber) {
       return same(a.flightNumber, b.flightNumber) && (sameDay || sameCode);
     }
-    return same(a.from, b.from) && same(a.to, b.to) && (sameDay || sameCode);
+    return (
+      agree(a.startTime, b.startTime) &&
+      same(a.from, b.from) &&
+      same(a.to, b.to) &&
+      (sameDay || sameCode)
+    );
   }
-  if (!agree(a.endDate, b.endDate)) return false;
+  if (!agree(a.startTime, b.startTime) || !agree(a.endDate, b.endDate)) return false;
   return (
     sameCode ||
     (sameDay && (carriesRoute(a.type) ? same(a.provider, b.provider) : same(a.title, b.title)))
@@ -128,6 +135,38 @@ export function joined(perDocument: BookingFacts[][]): DocumentedFacts[] {
     }
   });
   return all;
+}
+
+const HOUR_MS = 3_600_000;
+
+/** Whether a flight between two places could take this long, generously. */
+function couldFly(hours: number, from: ZonedPoint, to: ZonedPoint): boolean {
+  const km = haversineMeters(from, to) / 1000;
+  return hours > km / 1100 && hours < km / 600 + 2;
+}
+
+export type ZonedPoint = LatLng & { timezone: string };
+
+/**
+ * A flight whose two times were read the wrong way round, put right. A model does this with a
+ * range inside Hebrew text, now and then and whatever it is told (ADR-0247), and nobody notices.
+ * Only when the times cannot be a flight between these places and the other way round can.
+ */
+export function withTimesInOrder<T extends Omit<ProposedBooking, 'documents'>>(
+  booking: T,
+  from: ZonedPoint | undefined,
+  to: ZonedPoint | undefined,
+): T {
+  const { type, startDate, startTime, endTime, endDate = startDate } = booking;
+  if (type !== BOOKING_TYPE.FLIGHT || !from || !to) return booking;
+  if (!startDate || !startTime || !endDate || !endTime) return booking;
+  const hours = (leaves: string, lands: string) =>
+    (Date.parse(zonedIso(endDate, lands, to.timezone)) -
+      Date.parse(zonedIso(startDate, leaves, from.timezone))) /
+    HOUR_MS;
+  const wrong =
+    !couldFly(hours(startTime, endTime), from, to) && couldFly(hours(endTime, startTime), from, to);
+  return wrong ? { ...booking, startTime: endTime, endTime: startTime } : booking;
 }
 
 /**

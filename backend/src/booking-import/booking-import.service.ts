@@ -16,7 +16,15 @@ import { WriteTripService, type WriteTrip } from '../assistant/write/write-trip.
 import { zoneAt } from '../common/geo-zone';
 import { PrismaService } from '../prisma/prisma.service';
 import { toTripDto } from '../trips/trips.mapper';
-import { clean, existingBooking, factsOf, joined, type DocumentedFacts } from './facts';
+import {
+  clean,
+  existingBooking,
+  factsOf,
+  joined,
+  withTimesInOrder,
+  type DocumentedFacts,
+  type ZonedPoint,
+} from './facts';
 import type { Reading } from './read-confirmation';
 
 /** More than one confirmation holds, and each can cost place lookups. */
@@ -24,6 +32,13 @@ const MAX_BOOKINGS = 20;
 const MAX_PLACE_NAME_LENGTH = 200;
 /** A phone's upload should not wait on eight readings in a row, nor Google see them as a burst. */
 const READ_AT_ONCE = 3;
+
+function pointOf(place: ProposedPlace | undefined, trip: WriteTrip): ZonedPoint | undefined {
+  const at = place?.found ?? trip.evidence.places.find(({ id }) => id === place?.placeId);
+  if (at?.lat === undefined || at.lng === undefined) return undefined;
+  const timezone = at.timezone ?? zoneAt(at.lat, at.lng);
+  return timezone ? { lat: at.lat, lng: at.lng, timezone } : undefined;
+}
 
 /**
  * Reads confirmations into bookings for the person to check (ADR-0247). Saves nothing: the
@@ -103,13 +118,14 @@ export class BookingImportService {
       name && facts.type === BOOKING_TYPE.CAR && facts.provider
         ? `${facts.provider} ${name}`
         : name;
-    const booking: ProposedBooking = {
+    const read: ProposedBooking = {
       ...facts,
       documents,
       ...(spot && { place: await find(spot) }),
       ...(from && { from: await find(counter(from)) }),
       ...(to && { to: await find(counter(to)) }),
     };
+    const booking = withTimesInOrder(read, pointOf(read.from, trip), pointOf(read.to, trip));
     const existingBookingId = existingBooking(booking, trip.evidence);
     return { ...booking, ...(existingBookingId && { existingBookingId }) };
   }
