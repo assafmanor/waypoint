@@ -3975,15 +3975,17 @@ export const t = {
     calendar: {
       title: 'היומן שלי',
       open: 'הוספה ליומן',
-      where: 'אייפון, Google, אאוטלוק ועוד',
+      where: 'Google, Apple, Outlook ועוד',
       offline: 'צריך חיבור לאינטרנט',
       hint: 'היומן הוא רק שלכם. שינוי בו לא משנה את הטיול.',
       sheetTitle: 'הטיול ביומן שלי',
-      leadPhone: 'היומן במכשיר יקבל את הטיול ויבדוק מדי פעם אם השתנה משהו.',
+      leadPhone:
+        'ל-Apple Calendar מוסיפים בלחיצה. ל-Google Calendar מעתיקים את הלינק ומוסיפים אותו באתר של היומן, מהמחשב, ואז הטיול יופיע גם בטלפון.',
       leadComputer:
         'מעתיקים את הלינק ומוסיפים אותו באתר של היומן, מהמחשב. אחרי זה הטיול יופיע גם בטלפון, ועדכון יכול לקחת יום.',
       who: 'מי שמחזיק בלינק רואה את התוכניות, בלי קודי הזמנה.',
-      add: 'הוספה ליומן',
+      // Names its calendar: iOS always opens Apple's, whichever one the person uses.
+      add: 'הוספה ל-Apple Calendar',
       close: 'סגירה',
       copied: 'הלינק הועתק',
       failed: 'לא הצלחנו להביא את הלינק',

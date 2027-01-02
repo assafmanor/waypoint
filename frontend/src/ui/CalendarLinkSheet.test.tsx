@@ -34,6 +34,9 @@ describe('CalendarLinkSheet', () => {
     open();
     await screen.findByText(/old\.ics/);
     expect(screen.getByText(copy.add)).toBeTruthy();
+    // An iPhone does not mean Apple's calendar.
+    expect(copy.add).toContain('Apple');
+    expect(screen.getByText(copy.leadPhone).textContent).toContain('Google');
     cleanup();
 
     isWebKit.mockReturnValue(false);
