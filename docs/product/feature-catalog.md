@@ -77,15 +77,15 @@ The thin outer ring — chrome to get you into a trip and back out. Spec: [archi
 
 ## Integrations (pipes, not screens)
 
-| Feature                                 | Priority | Phase | Notes                                                                          |
-| --------------------------------------- | -------- | ----- | ------------------------------------------------------------------------------ |
-| Google Maps/Places deep-links           | Must     | v1    | Nav, hours, ratings                                                            |
-| One-way calendar sync (trip → personal) | Should   | v1    | ADR-0003                                                                       |
-| Gmail booking import ("TripIt magic")   | Could    | v1.1  | Deferred — high effort, not the most important for v1 (manual entry covers it) |
-| Flight status feed                      | Could    | v1.1  | Feeds Now/Next directly                                                        |
-| WhatsApp share-out                      | Could    | v1.1  | Share a card/plan to group chat                                                |
-| Expense splitting (Splitwise-style)     | Could    | v1.1  |                                                                                |
-| Shared Google Photos album              | Could    | v1.1  |                                                                                |
+| Feature                                 | Priority | Phase | Notes                                                                                                                                                                |
+| --------------------------------------- | -------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google Maps/Places deep-links           | Must     | v1    | Nav, hours, ratings                                                                                                                                                  |
+| One-way calendar sync (trip → personal) | Should   | v1    | ADR-0003                                                                                                                                                             |
+| Booking import from a confirmation      | Could    | v1.1  | **Proposed** ([ADR-0247](../decisions/0247-a-confirmation-becomes-a-booking.md)): the person gives one confirmation and checks what was read. Replaces reading Gmail |
+| Flight status feed                      | Could    | v1.1  | Feeds Now/Next directly                                                                                                                                              |
+| WhatsApp share-out                      | Could    | v1.1  | Share a card/plan to group chat                                                                                                                                      |
+| Expense splitting (Splitwise-style)     | Could    | v1.1  |                                                                                                                                                                      |
+| Shared Google Photos album              | Could    | v1.1  |                                                                                                                                                                      |
 
 ## Practical layer
 
@@ -93,7 +93,7 @@ The thin outer ring — chrome to get you into a trip and back out. Spec: [archi
 | ------------------------------ | ----------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Currency rate display          | Should      | v1    | **Built** 2026-08-09 ([ADR-0180](../decisions/0180-currency-is-derived-and-a-rate-is-a-glance-card.md)): the trip's currency derived from the destination country, a `User.preferredCurrency` for the home side, a `RateCard` in the restored `מבט מהיר` section, and the converter sheet |
 | Weather                        | Should      | v1    | **Not built.** The `מבט מהיר` section's reserved second tenant (ADR-0045 §4); `FxService` is the shape to copy. Tracked in [backlog.md](../backlog.md)                                                                                                                                    |
-| Emergency numbers by country   | Should      | v1    | **Not built, and nothing in the tree references it.** A static table on `destinationCountryCode`, like `COUNTRY_CURRENCY`. Tracked in [backlog.md](../backlog.md)                                                                                                                         |
+| Emergency numbers by country   | Won't       | -     | **Decided against** (owner, 2027-01-02): in a real emergency people turn to other sources, not to this app                                                                                                                                                                                |
 | WiFi codes (copy to clipboard) | Could       | v1    | Already in mockup                                                                                                                                                                                                                                                                         |
 | Per-day budget (display)       | Won't (now) | —     | Removed entirely 2026-08-08, field and all (ADR-0014's second amendment)                                                                                                                                                                                                                  |
 | Shared expense tracking        | Could       | v1.1  | Bigger than display-only                                                                                                                                                                                                                                                                  |

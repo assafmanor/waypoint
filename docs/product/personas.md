@@ -24,7 +24,7 @@ Wants to bail on the plan and do something else. The "maybe" shelf, skip/swap ve
 
 ### Archetype E — "The worrier"
 
-Cares about documents, insurance, emergency numbers, and connectivity. The offline index and encrypted documents are for them.
+Cares about documents, insurance, and connectivity. The offline index and encrypted documents are for them.
 
 Most real people are a blend; the archetypes exist to pressure-test features, not to label anyone.
 
