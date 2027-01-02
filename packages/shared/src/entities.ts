@@ -6,6 +6,7 @@
 // This is also what backend response validation and OpenAPI generation read from.
 
 import { z } from 'zod';
+import { aiAllowancesSchema } from './ai';
 import { aiSummarySchema, tripEnrichmentsSchema } from './enrichment';
 import { currencyCodeSchema } from './currency';
 import { fxRatesSchema } from './fx';
@@ -922,5 +923,7 @@ export const meSchema = z.object({
   map: mapCapabilitySchema.optional(),
   /** How far assistant access is switched on here (ADR-0245). Absent reads as `off`. */
   assistantAccess: assistantAccessSchema.optional(),
+  /** Travelive's own AI jobs that are on, and what is left of today's limit (ADR-0247). */
+  ai: aiAllowancesSchema.optional(),
 });
 export type Me = z.infer<typeof meSchema>;

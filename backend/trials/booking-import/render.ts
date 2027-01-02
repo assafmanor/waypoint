@@ -1,5 +1,5 @@
 import { chromium } from 'playwright-core';
-import type { AiPart } from './ai';
+import type { AiPart } from '../../src/ai/ai-provider';
 import type { Case } from './cases';
 
 const STYLE = `body{margin:0;padding:28px;font:15px/1.5 'DejaVu Sans',sans-serif;color:#223;background:#fff}

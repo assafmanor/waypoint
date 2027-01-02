@@ -1,4 +1,4 @@
-import type { Reading, ReadBooking } from './job';
+import type { Reading, ReadBooking } from '../../src/booking-import/read-confirmation';
 
 type Field = keyof ReadBooking;
 /** Names may be written in more than one right way, so a list means "contains any of these". */

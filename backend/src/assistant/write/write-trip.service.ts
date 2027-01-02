@@ -84,7 +84,8 @@ export class WriteTripService {
     return { saved, notSaved, ...(saved.length > 0 && requestId()) };
   }
 
-  private async load(trip: AssistantTrip): Promise<WriteTrip> {
+  /** Also for the booking import (ADR-0247), which has no assistant behind it. */
+  async load(trip: AssistantTrip): Promise<WriteTrip> {
     const [row, evidence] = await Promise.all([
       this.prisma.trip.findUniqueOrThrow({
         where: { id: trip.id },

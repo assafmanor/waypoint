@@ -69,6 +69,19 @@ export const ASSISTANT_LIMIT_PER_DAY = 'ASSISTANT_LIMIT_PER_DAY';
 export const DEFAULT_ASSISTANT_LIMIT_PER_MIN = 60;
 export const DEFAULT_ASSISTANT_LIMIT_PER_DAY = 2000;
 
+/** Travelive's own AI jobs that are on (ADR-0247), by name and separated by commas:
+ *  `bookingImport`. Missing is none. Read it through `aiJobsOn()`, never directly. */
+export const AI_JOBS_ON = 'AI_JOBS_ON';
+/** What all AI jobs together may cost in a calendar month, in US dollars. Checked before each
+ *  call, so calls already running can go a few cents over. */
+export const AI_MONTHLY_LIMIT_USD = 'AI_MONTHLY_LIMIT_USD';
+export const DEFAULT_AI_MONTHLY_LIMIT_USD = 5;
+/** Must belong to a PAID Google account: on the free tier Google may use what it is sent. */
+export const GEMINI_API_KEY = 'GEMINI_API_KEY';
+/** Where the Gemini adapter sends to. Only for a local stand-in. */
+export const GEMINI_BASE_URL = 'GEMINI_BASE_URL';
+export const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com';
+
 /** Stops the daily database backup (ADR-0244); any truthy value, read per tick. */
 export const DB_BACKUP_DISABLED = 'DB_BACKUP_DISABLED';
 /** Set by Railway. Part of every backup's key, so staging pointed at production's bucket by

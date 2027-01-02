@@ -1,19 +1,31 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { anthropic, gemini, openai, type AiProvider } from './ai';
+import { answerSchema } from '../../src/ai/ai-job';
+import type { AiProvider } from '../../src/ai/ai-provider';
+import { gemini } from '../../src/ai/gemini';
+import { readConfirmation, readingSchema } from '../../src/booking-import/read-confirmation';
+import { DEFAULT_GEMINI_BASE_URL } from '../../src/common/env';
+import { anthropic, openai, TRIAL_RETRIES } from './ai';
 import { CASES, TRIP } from './cases';
-import { instructions, READING_JSON_SCHEMA, readingSchema } from './job';
 import { renderAll } from './render';
 import { score, type Score } from './score';
+
+const appGemini = (key: string, base = DEFAULT_GEMINI_BASE_URL) => gemini(key, base, TRIAL_RETRIES);
 
 /** USD per million tokens, read from each company's price page on 2027-01-02. */
 const MODELS = [
   { model: 'claude-haiku-5-5', key: 'ANTHROPIC_API_KEY', make: anthropic, input: 0.1, output: 0.5 },
   { model: 'gpt-6-luna', key: 'OPENAI_API_KEY', make: openai, input: 0.1, output: 0.5 },
-  { model: 'gemini-3.1-flash-lite', key: 'GEMINI_API_KEY', make: gemini, input: 0.25, output: 1.5 },
+  {
+    model: 'gemini-3.1-flash-lite',
+    key: 'GEMINI_API_KEY',
+    make: appGemini,
+    input: 0.25,
+    output: 1.5,
+  },
   { model: 'claude-sonnet-5-6', key: 'ANTHROPIC_API_KEY', make: anthropic, input: 2, output: 10 },
 ];
-const MAX_OUTPUT_TOKENS = 6000;
+const TIMEOUT_MS = 180_000;
 const AT_ONCE = 4;
 /** Stops the run long before it could use up a small prepaid amount. */
 const MAX_USD = 2;
@@ -52,12 +64,18 @@ it('reads the confirmations', async () => {
           const began = Date.now();
           const row: Row = { name: one.name, as: one.as, usd: 0, seconds: 0, right: 0, missing: [], wrong: [] }; // prettier-ignore
           try {
-            const answer = await provider.ask(model, {
-              instructions: instructions(TRIP),
-              parts: [files.get(one)!, { text: 'Read this confirmation.' }],
-              schema: READING_JSON_SCHEMA,
-              maxOutputTokens: MAX_OUTPUT_TOKENS,
-            });
+            const answer = await provider.ask(
+              model,
+              {
+                ...readConfirmation.ask({
+                  trip: { startDate: TRIP.start, endDate: TRIP.end },
+                  confirmation: files.get(one)!,
+                }),
+                schema: answerSchema(readConfirmation.answer),
+                maxOutputTokens: readConfirmation.maxOutputTokens,
+              },
+              AbortSignal.timeout(TIMEOUT_MS),
+            );
             row.usd = (answer.usage.input * input + answer.usage.output * output) / 1e6;
             spent += row.usd;
             Object.assign(row, score(one.truth, readingSchema.parse(answer.json)));

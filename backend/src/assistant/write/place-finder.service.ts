@@ -4,10 +4,12 @@ import {
   boundsIncludePoint,
   haversineMeters,
   normalizeSearchTerm,
+  PLACE_SEARCH_KIND,
   type GeoBounds,
   type LatLng,
   type Place,
   type PlaceResult,
+  type PlaceSearchKind,
 } from '@waypoint/shared';
 import { z } from 'zod';
 import {
@@ -53,6 +55,13 @@ export type PlaceMatch =
   | { kind: 'in-trip'; place: Place }
   | { kind: 'found'; result: LocatedResult }
   | { kind: 'name-only'; withoutPin: string };
+
+interface SearchOptions {
+  anywhere?: boolean;
+  kind?: PlaceSearchKind;
+}
+
+const AIRPORT_CODE = /(^|[^\p{L}])[A-Z]{3}($|[^\p{L}])/u;
 
 /** Day trips from a base are normal; the same name in another country is not. */
 const NEAR_TRIP_METERS = 100_000;
@@ -119,12 +128,13 @@ export class PlaceFinderService {
   }
 
   /** `find` without saving, for a change that still waits for the person (ADR-0245).
-   *  @param anywhere for the ends of a journey: the airport at home is far from every trip. */
+   *  @param options.anywhere for the ends of a journey: the airport at home is far from every trip.
+   *  @param options.kind what the place has to be, when the booking says so. */
   async match(
     trip: WriteTrip,
     userId: string,
     input: PlaceInput,
-    anywhere = false,
+    options: SearchOptions = {},
   ): Promise<PlaceMatch> {
     const inTrip = trip.evidence.places;
     if (input.choice) {
@@ -150,7 +160,7 @@ export class PlaceFinderService {
 
     const match = input.withoutPin
       ? NOT_ASKED
-      : await this.search(trip, userId, input.name, anywhere);
+      : await this.search(trip, userId, input.name, options);
     return typeof match === 'string'
       ? { kind: 'name-only', withoutPin: match }
       : { kind: 'found', result: match };
@@ -162,7 +172,7 @@ export class PlaceFinderService {
     trip: WriteTrip,
     userId: string,
     name: string,
-    anywhere = false,
+    { anywhere = false, kind }: SearchOptions = {},
   ): Promise<LocatedResult | string> {
     const { destinationPoint: center } = trip;
     if (!(await this.takeLookup(userId))) return LIMIT_REACHED;
@@ -174,6 +184,7 @@ export class PlaceFinderService {
         // With no point to lean towards, the destination's name is the only hint there is.
         input: (center ? name : `${name}, ${trip.destination}`).slice(0, 200),
         ...(center && { bias: wide ? extent.bounds : boxAround(center) }),
+        ...(kind && { kind }),
       });
       results = found.filter(isLocated);
     } catch (err) {
@@ -181,6 +192,10 @@ export class PlaceFinderService {
       return LOOKUP_FAILED;
     }
     if (results.length === 0) return NO_MATCH;
+    // An airport's code names one airport in the world, and is rarely part of what Google calls it.
+    if (kind === PLACE_SEARCH_KIND.AIRPORT && AIRPORT_CODE.test(name) && results.length === 1) {
+      return results[0];
+    }
 
     const anchors = await this.anchors(trip, wide);
     const near = results.filter(

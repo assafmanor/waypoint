@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASES } from './cases';
-import type { ReadBooking } from './job';
+import type { ReadBooking } from '../../src/booking-import/read-confirmation';
 import { score, type Expected } from './score';
 
 const answer = (want: Expected): ReadBooking => {
