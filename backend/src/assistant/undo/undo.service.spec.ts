@@ -48,8 +48,8 @@ describe('undoing an assistant request (ADR-0245)', () => {
       data: {
         name: 'Undo test',
         destination: 'Testland',
-        startDate: new Date('2027-01-01'),
-        endDate: new Date('2027-01-07'),
+        startDate: new Date('2099-01-01'),
+        endDate: new Date('2099-01-07'),
         createdBy: USER,
         updatedBy: USER,
         memberships: {
@@ -98,7 +98,7 @@ describe('undoing an assistant request (ADR-0245)', () => {
 
   const event = (title = 'Museum', extra = {}) =>
     events.create(tripId, USER, {
-      date: '2027-01-02',
+      date: '2099-01-02',
       title,
       kind: 'soft',
       source: 'manual',
@@ -110,7 +110,7 @@ describe('undoing an assistant request (ADR-0245)', () => {
       title: 'Hotel',
       confirmationCode: 'X7K9QP',
       details: { b: 1, a: { d: 2, c: 3 } },
-      event: { date: '2027-01-03', kind: 'hard' },
+      event: { date: '2099-01-03', kind: 'hard' },
     });
   const versionOf = async (entityType: 'event' | 'booking' | 'place' | 'task', id: string) => {
     const where = { where: { id } };
@@ -177,15 +177,15 @@ describe('undoing an assistant request (ADR-0245)', () => {
 
   it('puts edited items back, with every kind of field', async () => {
     const soft = await event('Museum', {
-      startsAt: '2027-01-02T09:00:00.000Z',
-      endsAt: '2027-01-02T10:00:00.000Z',
+      startsAt: '2099-01-02T09:00:00.000Z',
+      endsAt: '2099-01-02T10:00:00.000Z',
     });
-    const idea = await ideas.create(tripId, USER, { title: 'Onsen', targetDate: '2027-01-04' });
+    const idea = await ideas.create(tripId, USER, { title: 'Onsen', targetDate: '2099-01-04' });
     const note = await notes.create(tripId, USER, { title: 'Entrance', body: 'round the back' });
     const place = await places.create(tripId, USER, { name: 'Shrine' });
     const task = await tasks.create(tripId, USER, {
       title: 'Tickets',
-      dueAt: '2027-01-01T09:00:00.000Z',
+      dueAt: '2099-01-01T09:00:00.000Z',
       dueHasTime: true,
       displayTimezone: 'Asia/Tokyo',
       assigneeUserId: peer,
@@ -193,7 +193,7 @@ describe('undoing an assistant request (ADR-0245)', () => {
     const before = await state();
 
     const id = await request(async () => {
-      await events.move(tripId, soft.id, USER, { startsAt: '2027-01-02T12:00:00.000Z' }, false);
+      await events.move(tripId, soft.id, USER, { startsAt: '2099-01-02T12:00:00.000Z' }, false);
       await events.setStatus(tripId, soft.id, USER, 'done');
       await events.setStatus(tripId, soft.id, USER, 'skipped', 'end');
       await ideas.update(tripId, idea.id, {}, USER);
@@ -206,7 +206,7 @@ describe('undoing an assistant request (ADR-0245)', () => {
         { status: 'done', dueAt: null, displayTimezone: null, assigneeUserId: null },
         USER,
       );
-      await trips.updateTrip(tripId, USER, { name: 'Renamed', endDate: '2027-01-09' });
+      await trips.updateTrip(tripId, USER, { name: 'Renamed', endDate: '2099-01-09' });
     });
     expect(await state()).not.toEqual(before);
     await undo(id);
@@ -376,7 +376,7 @@ describe('undoing an assistant request (ADR-0245)', () => {
   });
 
   it('restores what was there under the lock when two requests run at once', async () => {
-    const soft = await event('Museum', { startsAt: '2027-01-02T09:00:00.000Z' });
+    const soft = await event('Museum', { startsAt: '2099-01-02T09:00:00.000Z' });
     // Both services read their `before` ahead of the lock.
     const [, second] = await Promise.all([
       request(() => events.update(tripId, soft.id, USER, { title: 'Gallery' }, false)),

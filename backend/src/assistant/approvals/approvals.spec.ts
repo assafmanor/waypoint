@@ -112,8 +112,8 @@ describe('changes that wait for approval (ADR-0245)', () => {
         destinationLng: TOKYO.lng,
         destinationGooglePlaceId: 'g-tokyo',
         timezone: 'Asia/Tokyo',
-        startDate: new Date('2027-04-01'),
-        endDate: new Date('2027-04-10'),
+        startDate: new Date('2099-04-01'),
+        endDate: new Date('2099-04-10'),
         createdBy: USER,
         updatedBy: USER,
         memberships: { create: { userId: USER, role: 'admin' } },
@@ -185,11 +185,11 @@ describe('changes that wait for approval (ADR-0245)', () => {
       confirmationCode: CODE,
       provider: 'Booking.com',
       event: {
-        date: '2027-04-03',
-        endDate: '2027-04-06',
-        startsAt: '2027-04-03T06:00:00.000Z', // 15:00
-        endsAt: '2027-04-06T02:00:00.000Z', // 11:00
-        startWindowEnd: '2027-04-03T12:00:00.000Z', // 21:00
+        date: '2099-04-03',
+        endDate: '2099-04-06',
+        startsAt: '2099-04-03T06:00:00.000Z', // 15:00
+        endsAt: '2099-04-06T02:00:00.000Z', // 11:00
+        startWindowEnd: '2099-04-03T12:00:00.000Z', // 21:00
         kind: 'hard',
       },
     });
@@ -209,18 +209,18 @@ describe('changes that wait for approval (ADR-0245)', () => {
           confirmationCode: 'NEW123',
           from: { name: 'Ben Gurion Airport' },
           to: { name: 'Narita Airport' },
-          startDate: '2027-04-01',
+          startDate: '2099-04-01',
           startTime: '22:10',
           endTime: '16:30',
-          endDate: '2027-04-02',
+          endDate: '2099-04-02',
         },
         {
           type: 'hotel',
           title: 'Sakura',
           place: { name: 'Sakura Hotel' },
-          startDate: '2027-04-02',
+          startDate: '2099-04-02',
           startTime: '15:00',
-          endDate: '2027-04-06',
+          endDate: '2099-04-06',
           endTime: '11:00',
         },
       ],
@@ -237,8 +237,8 @@ describe('changes that wait for approval (ADR-0245)', () => {
     });
     expect(fieldsOf(view)).toMatchObject({
       fromPlaceId: [null, 'Ben Gurion Airport, Israel'],
-      startsAt: [null, '2027-04-01T19:10:00.000Z'],
-      endsAt: [null, '2027-04-02T07:30:00.000Z'],
+      startsAt: [null, '2099-04-01T19:10:00.000Z'],
+      endsAt: [null, '2099-04-02T07:30:00.000Z'],
       confirmationCode: [null, 'NEW123'],
     });
 
@@ -261,9 +261,9 @@ describe('changes that wait for approval (ADR-0245)', () => {
     expect(stay.place?.googlePlaceId).toBe('g-sakura');
     expect(await eventOf(flight.id)).toMatchObject({
       kind: 'hard',
-      startsAt: new Date('2027-04-01T19:10:00.000Z'),
-      endsAt: new Date('2027-04-02T07:30:00.000Z'),
-      endDate: new Date('2027-04-02'),
+      startsAt: new Date('2099-04-01T19:10:00.000Z'),
+      endsAt: new Date('2099-04-02T07:30:00.000Z'),
+      endDate: new Date('2099-04-02'),
     });
     const requests = await prisma.assistantRequest.findMany({ where: { tripId } });
     expect(requests.map(({ tool }) => tool)).toEqual(['add_bookings']); // one undo for all
@@ -273,26 +273,26 @@ describe('changes that wait for approval (ADR-0245)', () => {
     const { id } = await hotel();
     const view = await ask('change_bookings', moveCheckIn(id));
     expect(fieldsOf(view)).toEqual({
-      startsAt: ['2027-04-03T06:00:00.000Z', '2027-04-03T09:00:00.000Z'],
+      startsAt: ['2099-04-03T06:00:00.000Z', '2099-04-03T09:00:00.000Z'],
     });
     await approvals.approve(USER, view.id, 'page');
     expect(await eventOf(id)).toMatchObject({
-      startsAt: new Date('2027-04-03T09:00:00.000Z'),
-      startWindowEnd: new Date('2027-04-03T12:00:00.000Z'),
-      endsAt: new Date('2027-04-06T02:00:00.000Z'),
-      endDate: new Date('2027-04-06'),
+      startsAt: new Date('2099-04-03T09:00:00.000Z'),
+      startWindowEnd: new Date('2099-04-03T12:00:00.000Z'),
+      endsAt: new Date('2099-04-06T02:00:00.000Z'),
+      endDate: new Date('2099-04-06'),
     });
   });
 
   it.each([
-    ['2027-04-04', '15:00', '2027-04-04T12:00:00.000Z'], // another day, same closing hour
-    ['2027-04-03', '22:00', null], // it had closed by then
+    ['2099-04-04', '15:00', '2099-04-04T12:00:00.000Z'], // another day, same closing hour
+    ['2099-04-03', '22:00', null], // it had closed by then
   ])('keeps the closing hour that still fits: %s %s', async (startDate, startTime, closes) => {
     const { id } = await hotel();
     const view = await ask('change_bookings', {
       changes: [{ bookingId: id, startDate, startTime }],
     });
-    expect(fieldsOf(view).startWindowEnd).toEqual(['2027-04-03T12:00:00.000Z', closes]);
+    expect(fieldsOf(view).startWindowEnd).toEqual(['2099-04-03T12:00:00.000Z', closes]);
     await approvals.approve(USER, view.id, 'page');
     expect((await eventOf(id)).startWindowEnd?.toISOString() ?? null).toBe(closes);
   });
@@ -302,7 +302,7 @@ describe('changes that wait for approval (ADR-0245)', () => {
   it.each([
     ['details', { provider: 'Agoda', title: 'Sakura Inn', confirmationCode: 'ABC999' }],
     ['the place', { place: { name: 'Sakura Hotel' } }],
-    ['the days', { startDate: '2027-04-04', endDate: '2027-04-07', endTime: '10:00' }],
+    ['the days', { startDate: '2099-04-04', endDate: '2099-04-07', endTime: '10:00' }],
   ])('changes only what it listed: %s', async (_, change) => {
     const { id } = await hotel();
     const rows = async () => {
@@ -358,7 +358,7 @@ describe('changes that wait for approval (ADR-0245)', () => {
       type: ['hotel', 'activity'],
       room: ['204', null],
       wifi: ['Sakura · pw-4411', null],
-      startWindowEnd: ['2027-04-03T12:00:00.000Z', null],
+      startWindowEnd: ['2099-04-03T12:00:00.000Z', null],
     });
     const { message } = await box.question(caller, view.id);
     expect(message).not.toMatch(/204|pw-4411/);
@@ -368,8 +368,8 @@ describe('changes that wait for approval (ADR-0245)', () => {
     expect(await eventOf(id)).toMatchObject({
       category: 'activity',
       startWindowEnd: null,
-      startsAt: new Date('2027-04-03T06:00:00.000Z'),
-      endsAt: new Date('2027-04-06T02:00:00.000Z'),
+      startsAt: new Date('2099-04-03T06:00:00.000Z'),
+      endsAt: new Date('2099-04-06T02:00:00.000Z'),
     });
   });
 
@@ -381,7 +381,7 @@ describe('changes that wait for approval (ADR-0245)', () => {
     const view = await ask('change_bookings', { changes: [{ ...change, endTime: '17:00' }] });
     await approvals.approve(USER, view.id, 'page');
     expect(await eventOf(id)).toMatchObject({
-      endsAt: new Date('2027-04-03T08:00:00.000Z'),
+      endsAt: new Date('2099-04-03T08:00:00.000Z'),
       endDate: null,
       category: 'food',
     });
@@ -391,7 +391,7 @@ describe('changes that wait for approval (ADR-0245)', () => {
     const { id } = await bookings.create(tripId, USER, {
       type: 'other',
       title: 'Way home',
-      event: { date: '2027-04-05', startsAt: '2027-04-05T01:00:00.000Z', kind: 'hard' },
+      event: { date: '2099-04-05', startsAt: '2099-04-05T01:00:00.000Z', kind: 'hard' },
     });
     const change = { bookingId: id, type: 'flight', flightNumber: 'LY92' };
     const refused = await call('change_bookings', { changes: [change] });
@@ -442,13 +442,13 @@ describe('changes that wait for approval (ADR-0245)', () => {
   it('gives a booking with no day its first one', async () => {
     const { id } = await bookings.create(tripId, USER, { type: 'restaurant', title: 'Sushi' });
     const view = await ask('change_bookings', {
-      changes: [{ bookingId: id, startDate: '2027-04-05', startTime: '23:00', endTime: '01:00' }],
+      changes: [{ bookingId: id, startDate: '2099-04-05', startTime: '23:00', endTime: '01:00' }],
     });
     await approvals.approve(USER, view.id, 'page');
     expect(await eventOf(id)).toMatchObject({
       kind: 'hard',
-      startsAt: new Date('2027-04-05T14:00:00.000Z'),
-      endsAt: new Date('2027-04-05T16:00:00.000Z'),
+      startsAt: new Date('2099-04-05T14:00:00.000Z'),
+      endsAt: new Date('2099-04-05T16:00:00.000Z'),
     });
   });
 
@@ -456,24 +456,24 @@ describe('changes that wait for approval (ADR-0245)', () => {
     const { id } = await bookings.create(tripId, USER, {
       type: 'hotel',
       title: 'Sakura',
-      event: { date: '2027-04-03', kind: 'hard' },
+      event: { date: '2099-04-03', kind: 'hard' },
     });
     const view = await ask('change_bookings', {
       changes: [{ bookingId: id, place: { name: 'Sakura Hotel' } }],
     });
     expect(Object.keys(fieldsOf(view))).toEqual(['placeId']);
     await approvals.approve(USER, view.id, 'page');
-    expect(await eventOf(id)).toMatchObject({ date: new Date('2027-04-03'), startsAt: null });
+    expect(await eventOf(id)).toMatchObject({ date: new Date('2099-04-03'), startsAt: null });
   });
 
   it('changes a fixed plan that has no booking, and sends others to their own tool', async () => {
     const fixed = await events.create(tripId, USER, {
-      date: '2027-04-05',
+      date: '2099-04-05',
       title: 'Tour',
       kind: 'hard',
       source: 'manual',
-      startsAt: '2027-04-05T01:00:00.000Z',
-      endsAt: '2027-04-05T03:00:00.000Z',
+      startsAt: '2099-04-05T01:00:00.000Z',
+      endsAt: '2099-04-05T03:00:00.000Z',
     });
     const view = await ask('change_fixed_plans', {
       changes: [{ eventId: fixed.id, startTime: '12:00' }],
@@ -481,8 +481,8 @@ describe('changes that wait for approval (ADR-0245)', () => {
     expect(Object.keys(fieldsOf(view))).toEqual(['startsAt', 'endsAt']);
     await approvals.approve(USER, view.id, 'page');
     expect((await events.list(tripId))[0]).toMatchObject({
-      startsAt: '2027-04-05T03:00:00.000Z',
-      endsAt: '2027-04-05T05:00:00.000Z',
+      startsAt: '2099-04-05T03:00:00.000Z',
+      endsAt: '2099-04-05T05:00:00.000Z',
     });
 
     const { id } = await hotel();
@@ -540,10 +540,10 @@ describe('changes that wait for approval (ADR-0245)', () => {
       const view = await ask('change_bookings', moveCheckIn(id));
       await bookings.update(tripId, id, USER, {
         event: {
-          date: '2027-04-03',
-          startsAt: '2027-04-03T07:00:00.000Z',
-          endsAt: '2027-04-06T02:00:00.000Z',
-          endDate: '2027-04-06',
+          date: '2099-04-03',
+          startsAt: '2099-04-03T07:00:00.000Z',
+          endsAt: '2099-04-06T02:00:00.000Z',
+          endDate: '2099-04-06',
         },
       });
       const before = await everything();
@@ -551,7 +551,7 @@ describe('changes that wait for approval (ADR-0245)', () => {
       const answered = await approvals.approve(USER, view.id, 'page');
       expect(await everything()).toEqual(before);
       expect(answered.status).toBe('stale');
-      expect(answered.items[0].fields[0]).toMatchObject({ now: '2027-04-03T07:00:00.000Z' });
+      expect(answered.items[0].fields[0]).toMatchObject({ now: '2099-04-03T07:00:00.000Z' });
       expect(answered.items[0].changedSince).toMatchObject({ deleted: false });
       expect(answered.items[0].changedSince!.by).toBeTruthy();
     });
@@ -800,11 +800,11 @@ describe('changes that wait for approval (ADR-0245)', () => {
     ]);
     const answer = await call('add_bookings', {
       bookings: [
-        { type: 'hotel', place: { name: 'Sakura' }, startDate: '2027-04-02', startTime: '15:00' },
-        { type: 'hotel', title: 'No hour', startDate: '2027-04-02' },
+        { type: 'hotel', place: { name: 'Sakura' }, startDate: '2099-04-02', startTime: '15:00' },
+        { type: 'hotel', title: 'No hour', startDate: '2099-04-02' },
         { type: 'flight', title: 'No route' },
-        { type: 'activity', title: 'Outside', startDate: '2027-05-02' },
-        { type: 'restaurant', title: 'Fine', startDate: '2027-04-04' },
+        { type: 'activity', title: 'Outside', startDate: '2099-05-02' },
+        { type: 'restaurant', title: 'Fine', startDate: '2099-04-04' },
       ],
     });
     expect(answer.approvalId).toBeUndefined();

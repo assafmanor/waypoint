@@ -10,7 +10,7 @@ import { EventsService } from './events.service';
 // Integration test against the seeded dev Postgres (backend/prisma/seed.mjs, T-015).
 const DEV_USER = 'u-assaf';
 const TZ = '+09:00';
-const DAY = '2027-02-01';
+const DAY = '2099-02-01';
 const at = (time: string) => `${DAY}T${time}:00${TZ}`;
 
 describe('EventsService', () => {
@@ -25,8 +25,8 @@ describe('EventsService', () => {
       data: {
         name: 'EventsService test trip',
         destination: 'Testland',
-        startDate: new Date('2027-02-01'),
-        endDate: new Date('2027-02-07'),
+        startDate: new Date('2099-02-01'),
+        endDate: new Date('2099-02-07'),
         createdBy: DEV_USER,
         updatedBy: DEV_USER,
       },
@@ -467,7 +467,7 @@ describe('EventsService', () => {
     // from a real Date.now() would flake near UTC midnight, since `date` (the
     // day) and `startsAt` (the offset instant) could land on different days.
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2027-06-15T12:00:00Z'));
+    vi.setSystemTime(new Date('2099-06-15T12:00:00Z'));
     try {
       const tripId = await newTrip();
       const now = Date.now();
@@ -636,9 +636,9 @@ describe('EventsService', () => {
 
     // newTrip() sets no explicit timezone, so it defaults to UTC — the day
     // boundary is UTC midnight. `at()` bakes in a +09:00 offset; this target
-    // (2027-02-02T09:01+09:00 = 2027-02-02T00:01Z) crosses from Feb 1 into Feb 2 UTC.
+    // (2099-02-02T09:01+09:00 = 2099-02-02T00:01Z) crosses from Feb 1 into Feb 2 UTC.
     await expect(
-      service.move(tripId, walkback.id, DEV_USER, { startsAt: '2027-02-02T09:01:00+09:00' }, false),
+      service.move(tripId, walkback.id, DEV_USER, { startsAt: '2099-02-02T09:01:00+09:00' }, false),
     ).rejects.toThrow(ConflictException);
   });
 
@@ -657,10 +657,10 @@ describe('EventsService', () => {
       tripId,
       walkback.id,
       DEV_USER,
-      { date: '2027-02-02', startsAt: '2027-02-02T09:01:00+09:00' },
+      { date: '2099-02-02', startsAt: '2099-02-02T09:01:00+09:00' },
       false,
     );
-    expect(event.date).toBe('2027-02-02');
+    expect(event.date).toBe('2099-02-02');
   });
 
   // **A SPAN HAS TWO MOMENTS AND ONE `status`** (ADR-0224 §1). The route is one route and
@@ -670,12 +670,12 @@ describe('EventsService', () => {
     const stay = (tripId: string) =>
       service.create(tripId, DEV_USER, {
         date: DAY,
-        endDate: '2027-02-04',
+        endDate: '2099-02-04',
         title: 'Gissurarbúð 5',
         category: 'lodging',
         kind: EVENT_KIND.HARD,
         startsAt: at('15:00'),
-        endsAt: '2027-02-04T11:00:00+09:00',
+        endsAt: '2099-02-04T11:00:00+09:00',
         source: 'manual',
       });
 

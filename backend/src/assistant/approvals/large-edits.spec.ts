@@ -67,8 +67,8 @@ describe('large edits of flexible plans (ADR-0245)', () => {
         destinationLng: TOKYO.lng,
         destinationGooglePlaceId: 'g-tokyo',
         timezone: 'Asia/Tokyo',
-        startDate: new Date('2027-04-01'),
-        endDate: new Date('2027-04-10'),
+        startDate: new Date('2099-04-01'),
+        endDate: new Date('2099-04-10'),
         createdAt: new Date('2026-01-01'),
         createdBy: USER,
         updatedBy: USER,
@@ -107,7 +107,7 @@ describe('large edits of flexible plans (ADR-0245)', () => {
   const plans = (count: number, more: object = {}) => ({
     plans: Array.from({ length: count }, (_, i) => ({
       title: `Plan ${i}`,
-      date: '2027-04-02',
+      date: '2099-04-02',
       startTime: `1${i}:00`,
       ...more,
     })),
@@ -151,7 +151,7 @@ describe('large edits of flexible plans (ADR-0245)', () => {
     const [first] = added.saved!;
     const input = {
       changes: [
-        { eventId: first.id, date: '2027-04-03', status: 'skipped', category: 'food' },
+        { eventId: first.id, date: '2099-04-03', status: 'skipped', category: 'food' },
         { eventId: added.saved![1].id, place: { name: 'Sumida Museum' } },
         { eventId: added.saved![2].id, title: 'Renamed' },
       ],
@@ -161,7 +161,7 @@ describe('large edits of flexible plans (ADR-0245)', () => {
     const fields = (i: number) => view.items[i].fields.map(({ field, after }) => [field, after]);
     expect(fields(0)).toEqual([
       ['status', 'skipped'],
-      ['startsAt', '2027-04-03T01:00:00.000Z'],
+      ['startsAt', '2099-04-03T01:00:00.000Z'],
       ['category', 'food'],
     ]);
     expect(fields(1)).toEqual([['placeId', 'Sumida Museum, Sumida, Tokyo']]);
@@ -172,7 +172,7 @@ describe('large edits of flexible plans (ADR-0245)', () => {
     expect(textSearch).toHaveBeenCalledTimes(lookups);
     const row = await prisma.event.findUniqueOrThrow({ where: { id: first.id } });
     expect(row).toMatchObject({ status: 'skipped', category: 'food', kind: 'soft' });
-    expect(row.startsAt?.toISOString()).toBe('2027-04-03T01:00:00.000Z');
+    expect(row.startsAt?.toISOString()).toBe('2099-04-03T01:00:00.000Z');
     const moved = await prisma.event.findUniqueOrThrow({
       where: { id: added.saved![1].id },
       include: { place: true },
@@ -199,14 +199,14 @@ describe('large edits of flexible plans (ADR-0245)', () => {
     await call('add_ideas', { ideas: [{ title: 'a' }, { title: 'b' }] });
 
     const views = [
-      await waiting(await call('change_idea_day', { ideaId: idea.id, day: '2027-04-05' })),
+      await waiting(await call('change_idea_day', { ideaId: idea.id, day: '2099-04-05' })),
       await waiting(
         await call('change_tasks', {
-          changes: [{ taskId: task.id, dueDate: '2027-04-01', important: true, done: true }],
+          changes: [{ taskId: task.id, dueDate: '2099-04-01', important: true, done: true }],
         }),
       ),
       await waiting(await call('change_note', { noteId: note.id, text: 'Cash only' })),
-      await waiting(await call('add_ideas', { ideas: [{ title: 'New', day: '2027-04-06' }] })),
+      await waiting(await call('add_ideas', { ideas: [{ title: 'New', day: '2099-04-06' }] })),
       await waiting(
         await call('add_tasks', {
           tasks: [{ title: 'Bring towels', ideaId: idea.id, forMe: true }],
@@ -218,14 +218,14 @@ describe('large edits of flexible plans (ADR-0245)', () => {
       items[0].fields.map(({ field, after }) => [field, after]),
     );
     expect(shown).toEqual([
-      [['date', '2027-04-05']],
+      [['date', '2099-04-05']],
       [
         ['status', 'done'],
-        ['dueAt', '2027-04-01'],
+        ['dueAt', '2099-04-01'],
         ['important', 'yes'],
       ],
       [['body', 'Cash only']],
-      [['date', '2027-04-06']],
+      [['date', '2099-04-06']],
       [
         ['host', 'Onsen'],
         ['assignee', 'me'],
@@ -249,7 +249,7 @@ describe('large edits of flexible plans (ADR-0245)', () => {
     await call('add_notes', { notes: [{ text: 'Towels', ideaId: idea.id }] });
     const { plans: others } = plans(5);
     const view = await waiting(
-      await call('add_plans', { plans: [{ ideaId: idea.id, date: '2027-04-04' }, ...others] }),
+      await call('add_plans', { plans: [{ ideaId: idea.id, date: '2099-04-04' }, ...others] }),
     );
     expect(view.items[0].title).toBe('Onsen');
     await yes(view);
@@ -278,16 +278,16 @@ describe('large edits of flexible plans (ADR-0245)', () => {
 
   it('is outdated once somebody edits one of its plans', async () => {
     const { saved } = await call('add_plans', plans(5));
-    const changes = saved!.map(({ id }) => ({ eventId: id, date: '2027-04-07' }));
+    const changes = saved!.map(({ id }) => ({ eventId: id, date: '2099-04-07' }));
     const view = await waiting(await call('change_plans', { changes }));
     await prisma.event.update({ where: { id: saved![0].id }, data: { title: 'By hand' } });
     expect((await yes(view)).status).toBe('stale');
-    expect(await prisma.event.count({ where: { tripId, date: new Date('2027-04-07') } })).toBe(0);
+    expect(await prisma.event.count({ where: { tripId, date: new Date('2099-04-07') } })).toBe(0);
   });
 
   it('never lets a yes reach a plan that became a booking', async () => {
     const { saved } = await call('add_plans', plans(5));
-    const changes = saved!.map(({ id }) => ({ eventId: id, date: '2027-04-07' }));
+    const changes = saved!.map(({ id }) => ({ eventId: id, date: '2099-04-07' }));
     const view = await waiting(await call('change_plans', { changes }));
     // Keeps its version, so only the rules at the time of the yes can tell.
     const { updatedAt } = await prisma.event.findUniqueOrThrow({ where: { id: saved![0].id } });
@@ -297,7 +297,7 @@ describe('large edits of flexible plans (ADR-0245)', () => {
     });
     const answered = await yes(view);
     expect(await prisma.event.findUniqueOrThrow({ where: { id: saved![0].id } })).toMatchObject({
-      date: new Date('2027-04-02'),
+      date: new Date('2099-04-02'),
     });
     expect(answered.status).toBe('not_saved');
     expect(answered.items.map((item) => item.saved)).toEqual([false, true, true, true, true]);

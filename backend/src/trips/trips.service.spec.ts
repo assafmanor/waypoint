@@ -31,8 +31,8 @@ const SEEDED_TRIP = 'trip-japan-26';
 const NEW_TRIP_INPUT = {
   name: 'Test Trip',
   destination: 'Testland',
-  startDate: '2027-01-01',
-  endDate: '2027-01-07',
+  startDate: '2099-01-01',
+  endDate: '2099-01-07',
   timezone: 'UTC',
 };
 
@@ -467,7 +467,7 @@ describe('TripsService', () => {
   it('rejects a details edit whose merged date range is inverted', async () => {
     const tripId = await freshTrip();
 
-    // startDate stays 2027-01-01 (stored); moving only endDate before it is invalid.
+    // startDate stays 2099-01-01 (stored); moving only endDate before it is invalid.
     await expect(service.updateTrip(tripId, DEV_USER, { endDate: '2026-12-31' })).rejects.toThrow(
       BadRequestException,
     );
