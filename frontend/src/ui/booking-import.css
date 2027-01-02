@@ -71,8 +71,18 @@
   font-weight: 700;
   color: var(--muted);
 }
-.bi-missing {
+.bi-code {
   display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  color: var(--ink);
+}
+.bi-note {
+  display: block;
+  font-weight: 600;
+}
+/* This one holds the bookings back; a plain note does not. */
+.bi-missing {
   font-weight: 700;
   color: var(--miss-deep);
 }

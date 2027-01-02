@@ -1,6 +1,6 @@
 # 0247 — A confirmation becomes a booking
 
-**Status:** Proposed (2027-01-02). The owner agreed to pay for AI for this one job, on a foundation that later AI features can use. The provider, the screens and building it wait for the trial in `backend/trials/booking-import/`.
+**Status:** Accepted (2027-01-02). The owner chose Gemini 3.1 Flash-Lite, the screens, and building it on a foundation that later AI features can use. Built and switched off: turning it on in production waits for a separate yes.
 **Mockup:** [`a-confirmation-becomes-a-booking-v1`](../../mockups/a-confirmation-becomes-a-booking-v1.html)
 **Relates:** [0004](0004-integrations-are-pipes.md) (pipes, not screens), [0108](0108-maps-and-places-backend-architecture-key-model-and-cost.md) (paid lookups have a daily cap), [0134](0134-the-map-is-where-a-forms-place-comes-from.md) (the form opens from a draft), [0245](0245-people-bring-their-own-assistant.md) (assistants)
 
@@ -12,40 +12,50 @@ ADR-0245 refused a chat inside Travelive because "we would pay for the model". *
 
 ## Decision
 
-1. **One door, inside the booking form.** A row above the type grid on the form's first step. Five screens open that form, so all of them get it and none gains a button. Hidden on a finished trip and on an edit.
-2. **The person gives one confirmation**: a file, a photo or copied text. Reading starts at once. The line saying that an outside AI service reads it, and how long it may keep it, stands before the choice. The number of days follows the provider.
+1. **One door, inside the booking form.** A row above the type grid on the form's first step. Five screens open that form, so all of them get it and none gains a button. Only a new booking has it, never an edit.
+2. **The person gives one confirmation**: a file, a photo or copied text. A file is read at once. Copied text is shown before it is sent, because a clipboard can hold something that was not meant for anyone. The line saying that Google reads it and may keep it for 55 days stands before the choice, and follows the provider.
 3. **Nothing is saved until the person has seen it.** Every booking found is a `ListRow` with its confirmation code, which the bookings screen leaves out ([0179](0179-a-booking-row-says-what-then-when-and-the-code-is-a-read.md)) and this list needs, because it is being checked. A tap opens the ordinary form, filled. What the document did not say is named as missing, never guessed. A booking already in the trip is shown apart and not added. Attaching the document to the booking is on by default and can be turned off there, because the whole group can open it.
-4. **When it cannot**: offline, the row is off and says why. A document that is not a booking offers another try or the empty form. A used-up daily limit turns the row off the same way, and a service that is down says that nothing was added. A booking the form would refuse, such as one dated outside the trip, says why on its row and holds back the adding until it is corrected or removed.
+4. **When it cannot**: offline, the row is off and says why. A document that is not a booking offers another try or the empty form. A used-up daily limit turns the row off the same way, and a service that is down says that nothing was added. A booking the form would refuse, such as one dated outside the trip, says why on its row and holds back the adding until it is corrected or removed. So does a stay or a journey with a day and no hour: its event is saved only with one, so adding it would lose the day without a word. A tap on such a row opens the form on the schedule.
 
 ### How it works
 
 - **`POST /trips/:tripId/booking-imports`** takes the file or text and answers with proposed bookings. It stores nothing: no copy of the file and none of its text, in the database or the logs. Only the use is recorded (below). The client then saves through the writes it already has, in one change group, with the document attached through the outbox.
-- **One model call with a fixed output schema and no tools.** So text inside a document that gives orders has nothing to order. The server validates the answer and the person checks it. The rules for what to take are the ones in the `add-booking-from-email` skill. They move to one shared place, so the two ways of importing cannot drift.
-- **Places and times reuse the assistant's code** (`PlaceFinderService`, and the booking half of `ChangePlannerService`), moved out of `assistant/`. The planner refuses a journey without both ends, where an import must return it with the end missing. Several matching places also count as missing: a wrong pin is worse than none.
+- **One model call with a fixed output schema and no tools.** So text inside a document that gives orders has nothing to order. The server validates the answer and the person checks it. The rules for what to take are the ones in the `add-booking-from-email` skill. The ones both need are in `booking-import/reading-rules.ts`, so the two ways of importing cannot drift.
+- **Places come from the assistant's `PlaceFinderService`**, imported from `assistant/write/` rather than moved: moving it would have touched every assistant tool for a path. Several matching places count as missing, because a wrong pin is worse than none. A found place is saved only when its booking is, so until then the client holds it under an id of its own (`TripWithPlaces`). The lookups share the daily limit of the assistants' ones, and each costs more than the reading does.
+- **The list is made of the form's own drafts** (`frontend/src/lib/booking-import.ts`), so a correction is the ordinary form handing its draft back. `importedInput` makes the same write as the form's save, and a test holds the two to each other for each shape of booking. The place errand to the map carries the whole list in the draft.
 - The providers differ on HEIC, so none is sent any. The browser converts one to JPEG, as it does an avatar; a browser that cannot open HEIC refuses the file and says so.
 
 ### The foundation: `backend/src/ai/`
 
 Every AI feature goes through one door, `AiService.run(job, input)`. Nothing else in the backend may call a provider.
 
-- **A job is a row in a registry**: its instructions, its zod answer schema, its provider and model, its longest answer, and its limit per person per day. Import is the first. The next feature adds a row and its own screen.
-- **A provider is one small adapter with one method**, over plain HTTP. It translates a request and nothing more, so changing provider, or giving two jobs different ones, is a change to a row. `backend/trials/booking-import/ai.ts` is written to move here.
+- **A job is a row in a registry**: its instructions, its zod answer schema, its provider and model, its longest answer, and its limit per person per day (`ai-jobs.ts`). Import is the first, at 15 a day. The next feature adds a row and its own screen.
+- **A provider is one small adapter with one method**, over plain HTTP. It translates a request and nothing more, so changing provider, or giving two jobs different ones, is a change to a row. Only Gemini's is here. `backend/trials/booking-import/ai.ts` has Anthropic's and OpenAI's, for comparing.
 - **The answer is always checked against the job's schema**, and a job has no tools. What a document says can then reach the person's review list, and nowhere else.
-- **Use is recorded in one table**: person, job, model, tokens, cost, outcome and time, never content. The daily limit per person and a monthly spending limit over all jobs are both counted from it. The throttler store the place lookups use would not do: it is in memory, so every deploy would reset the limits.
-- **Off by default.** An environment variable lists the jobs that are on, as `ASSISTANT_ACCESS` does for assistants. A job that is off, or has no key, hides its row.
+- **Use is recorded in one table**, `AiUse`: person, job, model, tokens, cost, outcome and time, never content. The daily limit per person and a monthly spending limit over all jobs are both counted from it. The throttler store the place lookups use would not do: it is in memory, so every deploy would reset the limits.
+- **Off by default.** `AI_JOBS_ON` lists the jobs that are on, and `AI_MONTHLY_LIMIT_USD` is the spending limit. `GET /me` says what is on for the person and what is left today, so a job that is off, or has no key, hides its row.
 
 Left out until a feature needs it: streaming, conversations, tools, falling back to a second provider, and a queue. Each would be a guess today, and none changes what is above.
 
 ### Order of work
 
-1. Measure which model reads confirmations correctly, and at what price, on 22 invented ones (the repo is public). **Run on Gemini 3.1 Flash-Lite, 2027-01-02: 21 of 22 fully right, 239 of 240 facts, 0.07 cents each at its paid price.** It read `R0OB18` in a photo as `R00B18`. It ignored the text that gave orders and copied no passport or card number. One run, and invented confirmations are tidier than real ones. Claude and GPT have not been run.
-2. The foundation and the endpoint, with tests that include documents written to mislead it.
-3. The screens. **The feature is usable here.**
+1. Measure a model on 22 invented confirmations (the repo is public). **Gemini 3.1 Flash-Lite, three runs on 2027-01-02, at 0.07 cents each:**
+
+   | Run                                  | Fully right | What was wrong                                                                                                                                                                          |
+   | ------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | First                                | 21 of 22    | `R0OB18` in a photo read as `R00B18`                                                                                                                                                    |
+   | The app's own prompt                 | 17 of 22    | The same code. Departure and arrival swapped in a Hebrew table. A company name missing in a photo. Two refused by Google's rate limit, which the trial's four calls at once had reached |
+   | With a rule for right-to-left ranges | 20 of 22    | The same code, and a city misspelled in a photo                                                                                                                                         |
+
+   It never followed the text that gives orders, and never copied a passport or card number. Real confirmations are less tidy than these. Claude and GPT have not been run. **Run the trial again after any change to the prompt or the model**: the second run is why.
+
+2. The foundation and the endpoint, with tests that include documents written to mislead it. **Built.**
+3. The screens. **Built.** Before it is switched on, the owner tries it on real confirmations.
 4. Only if it is used: sharing straight from another app on Android, then an address to forward emails to. An iPhone offers no way to share into a web app.
 
 ## Consequences
 
-- Travelive pays per document. Measured at 0.07 cents each on Gemini 3.1 Flash-Lite (step 1). Real confirmations are longer, so expect more.
+- Travelive pays per document: 0.07 cents for the reading (step 1), and about 3 cents for each place it looks up once the month's 5,000 free lookups are used.
 - A confirmation leaves our servers for the provider. Anthropic and OpenAI may keep it for up to 30 days, Google for 55, and none of them trains on paid use by default (read 2027-01-02). Documents otherwise never reach an AI (ADR-0245), so the screen says so every time.
 - Forwarding by email will need what this leaves out: a mail provider, somewhere to keep an unanswered import, and a notification.
 - An email that _changes_ a saved booking is shown as already in the trip. Updating it stays a manual edit in this version.

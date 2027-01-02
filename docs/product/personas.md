@@ -35,4 +35,4 @@ Most real people are a blend; the archetypes exist to pressure-test features, no
 3. **"Plans changed, let's do the cat café instead."** — pull from the "maybe" shelf onto today; soft, no ceremony; group change-feed notes it.
 4. **"Where's the nearest fee-free ATM?"** — Map → "near me now" → deep-link nav.
 5. **"No signal at the airport."** — open the index; confirmation codes and documents are all there, offline.
-6. **"Which terminal / what's my seat?"** — the booking, imported from Gmail, is already in the index with the code.
+6. **"Which terminal / what's my seat?"** — the booking, imported from its confirmation, is already in the index with the code.

@@ -300,7 +300,7 @@ describe('the same booking as the form would save', () => {
   ])('%s', async (_, proposed) => {
     const state = importedFrom(found(proposed), null, trip);
     const [item] = state.items;
-    expect(importedProblems(item, places, trip).blocked).toBe(false);
+    expect(importedProblems(item, places, trip).blocking).toBe('');
     show(item.draft);
     for (let step = 0; step < 4 && !screen.queryByText(t.common.save); step++) {
       fireEvent.click(screen.getByText(t.common.steps.next));

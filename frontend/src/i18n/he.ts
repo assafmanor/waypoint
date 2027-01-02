@@ -1016,8 +1016,7 @@ export const t = {
       pasteLabel: 'הטקסט של האישור',
       pasteRead: 'קריאת האישור',
       // Said before anything is chosen, because choosing is what sends it.
-      privacy: (days: number) =>
-        `האישור נשלח ל-Google כדי לקרוא אותו. Google עשויה לשמור אותו עד ${days} יום.`,
+      privacy: (days: number) => `האישור נשלח לקריאה ב-Google ועשוי להישמר שם עד ${days} יום.`,
       back: 'חזרה',
       reading: 'קוראים את האישור',
       readingBody: 'זה לוקח כמה שניות.',
@@ -1026,6 +1025,7 @@ export const t = {
       allInTrip: 'הכול כבר בטיול',
       close: 'סגירה',
       check: 'כדאי לבדוק מול האישור. נגיעה בהזמנה פותחת אותה לתיקון.',
+      fixFirst: 'יש הזמנה שצריך לתקן לפני ההוספה. נגיעה בה פותחת אותה.',
       alreadyIn: 'כבר בטיול',
       drop: (title: string) => `לא להוסיף את ${title}`,
       attach: 'לצרף את האישור להזמנה',

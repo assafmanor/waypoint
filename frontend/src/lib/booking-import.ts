@@ -179,14 +179,14 @@ export function importedTitle(item: ImportedBooking, places: Place[]): string {
   ); // prettier-ignore
 }
 
-/** What to say under an imported booking, and whether it can be added as it is. `blocked` is for
+/** What to say under an imported booking, and whether it can be added as it is. `blocking` is for
  *  what the form would refuse, and for a day that would be lost: an event of a stay or a journey
  *  is saved only with its hour. */
 export function importedProblems(
   item: ImportedBooking,
   places: Place[],
   trip: Pick<Trip, 'timezone' | 'startDate' | 'endDate'>,
-): { blocked: boolean; note: string; inSchedule: boolean } {
+): { blocking: string; note: string; inSchedule: boolean } {
   const { draft } = item;
   const words = t.index.bookingImport;
   const labels = timingLabels(draft.type);
@@ -227,10 +227,11 @@ export function importedProblems(
     notes.push(words.noPlace);
   }
 
+  const said = (list: string[]) => [...new Set(list)].join(` ${DOT_SEPARATOR} `);
   return {
-    blocked: blocking.length > 0,
     inSchedule,
-    note: [...new Set([...blocking, ...notes])].join(` ${DOT_SEPARATOR} `),
+    blocking: said(blocking),
+    note: said(notes),
   };
 }
 

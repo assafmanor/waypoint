@@ -4,9 +4,6 @@ name: Booking import trial
 # every run spends prepaid credit. It runs here because the keys live only in this repo's secrets.
 on:
   workflow_dispatch: {}
-  push:
-    branches: [assafm/project-thread-bifbl4]
-    paths: ['backend/trials/booking-import/**', '.github/workflows/booking-import-trial.yml']
 
 permissions:
   contents: read

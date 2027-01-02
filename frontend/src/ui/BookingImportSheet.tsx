@@ -410,7 +410,7 @@ function Review({
   const known = [...places, ...result.found];
   const fresh = result.items.filter((item) => !item.existingBookingId);
   const existing = result.items.filter((item) => item.existingBookingId);
-  const blocked = fresh.some((item) => importedProblems(item, known, trip).blocked);
+  const blocked = fresh.some((item) => importedProblems(item, known, trip).blocking);
 
   const drop = (id: string) => {
     const items = result.items.filter((item) => item.id !== id);
@@ -431,7 +431,7 @@ function Review({
     <>
       <Head
         title={existing.length ? words.foundNew(fresh.length) : words.found(fresh.length)}
-        body={words.check}
+        body={blocked ? words.fixFirst : words.check}
       />
       <Rows
         items={fresh}
@@ -500,7 +500,7 @@ function Rows({
               ? calendarDaysBetween(when.date, when.endDate)
               : 0;
           const badge = badgeClassForBookingType(draft.type);
-          const { note } = importedProblems(item, known, trip);
+          const { blocking, note } = importedProblems(item, known, trip);
           return (
             <ListRow
               key={item.id}
@@ -530,13 +530,16 @@ function Rows({
                         <bdi>{nightPhrase(nights)}</bdi>
                       </span>
                     )}
-                    {draft.code && (
-                      <span className="when-dur bk-dur">
-                        <bdi>{draft.code}</bdi>
-                      </span>
-                    )}
                   </span>
-                  {onOpen && note && <span className="bi-missing">{note}</span>}
+                  {/* A line of its own: it is the part most often misread, and beside the
+                      nights it was cut off. */}
+                  {draft.code && (
+                    <span className="bi-code">
+                      <bdi>{draft.code}</bdi>
+                    </span>
+                  )}
+                  {onOpen && blocking && <span className="bi-note bi-missing">{blocking}</span>}
+                  {onOpen && note && <span className="bi-note">{note}</span>}
                 </>
               }
               right={

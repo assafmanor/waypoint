@@ -5,7 +5,7 @@
 ## Two distinct uses of Google
 
 1. **Sign-in (identity):** Google OAuth to authenticate the user and create/lookup their `User`.
-2. **API access (data):** additional Google scopes to act on the user's behalf — Calendar push (v1), Gmail read (v1.1). These need **refresh tokens** stored per user.
+2. **API access (data):** additional Google scopes to act on the user's behalf — Calendar push (v1). These need **refresh tokens** stored per user.
 
 Keep them mentally separate even though they ride the same OAuth flow.
 
@@ -36,7 +36,7 @@ Google → GET /auth/google/callback?code=...
 | `.../auth/calendar.app.created` (ADR-0248) | when a member enables calendar sync (v1) | one-way push of trip events (ADR-0003) |
 | `.../auth/gmail.readonly`                  | v1.1, on demand                          | booking import                         |
 
-Request the minimum at sign-in; **incrementally** request Calendar/Gmail scopes only when the member turns those features on. Don't front-load consent.
+Request the minimum at sign-in; **incrementally** request the Calendar scope only when the member turns those features on. Don't front-load consent.
 
 ## Identity & token storage (ADR-0020)
 

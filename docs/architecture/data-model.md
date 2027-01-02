@@ -229,6 +229,10 @@ row sufficient to stop disclosure.
 - `OAuthRecord` — storage for the assistant sign-in server. Ids are hashed, except a client's, because the id is the credential.
 - `Trip.assistantsAllowed` (on) and `Trip.assistantSecretsAllowed` (off) are the trip admin's switches.
 
+### AiUse (ADR-0247)
+
+One call of Travelive's own AI: person, job, model, tokens, cost, outcome and times, never what was sent or answered. The daily limit per person and the monthly spending limit are counted from it.
+
 ## Key relationships & rules
 
 - Everything is scoped by `tripId` (row-level auth by membership).

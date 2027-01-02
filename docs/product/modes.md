@@ -47,7 +47,7 @@ Trip mode's Day-by-day derives a **lifecycle phase** for every event from the re
 
 1. **Trip setup + invites** — create the trip (dates, destination, timezone), invite the ~5 via link, each connects their own Google account (ADR-0002).
 2. **Itinerary building** — add days and events, mark hard vs soft (ADR-0011), set times, drag to arrange within/across days.
-3. **Manual booking entry** — type in bookings → the index; link a booking to a hard event. (Gmail auto-import is v1.1.)
+3. **Manual booking entry** — type in bookings → the index; link a booking to a hard event. (Import from a confirmation: ADR-0247.)
 4. **Research + "maybe" shelf** — find and pin places, park ideas on the shelf to schedule later.
 
 ## Trip mode — v1 responsibilities
