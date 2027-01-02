@@ -156,6 +156,7 @@ import { shortTitleText } from '../lib/route-title';
 import { derivedPlaceLabel, shortPlaceLabel } from '../lib/place-label';
 import { useClock } from '../lib/useClock';
 import { formatDistance, haversineMeters } from '../lib/distance';
+import { daysUntilStart } from '../lib/mode';
 import { useGeolocation } from '../lib/useGeolocation';
 import { useKeyboardInset } from '../lib/useKeyboardInset';
 import { EVENT_CATEGORY_OPTIONS } from '../lib/category-options';
@@ -166,6 +167,7 @@ import {
   MAP_ATTRIBUTION_H,
   MS_PER_MINUTE,
   MAP_CONTROLS_H,
+  MAP_DOWNLOAD_OFFER_DAYS,
   MAP_FLOAT_GAP,
   MAP_PIN,
   MAP_ROW_DISCLOSURE,
@@ -722,8 +724,12 @@ export function MapView() {
   // location, and nothing below turns a refusal into a dead end. `nearMe` is the
   // user's intent; `located` is whether we can actually honour it right now.
   const geo = useGeolocation();
+  const tripLive = phase === 'live';
   const [nearMe, setNearMe] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
+  // One prompt a visit: once the location card has been up, the download offer waits for the
+  // next one (this screen unmounts with the tab).
+  const [askedThisVisit, setAskedThisVisit] = useState(false);
   const [noticeDismissed, setNoticeDismissed] = useState(false);
   // `located` is a FACT — we hold a usable fix, so distances and the me-dot follow.
   // `sortByDistance` is an INTENT, and only the chip states it. Splitting them is
@@ -742,6 +748,10 @@ export function MapView() {
   const locationRefused = geo.status === 'denied' || geo.status === 'unavailable';
   const showNotice = nearMe && !offline && locationRefused && !noticeDismissed;
 
+  // **Only while the trip is live** (ADR-0109's 2027-01-02 amendment): planning from home,
+  // "what's near me" is not the question, and every distance is the flight. Before the trip
+  // the chip and the locate button still ask.
+  //
   // Opening the tab offers to locate you (ADR-0109 session-134, amending §6's "asked
   // only on a chip tap"): on a map, "what's near me now" is the question you came
   // with, so making the intent implicit is what the tab is for. What §6 was actually
@@ -761,6 +771,7 @@ export function MapView() {
   // the identical rule and reason as a row tap at full (ADR-0121 §8).
   const openPrompt = useCallback(() => {
     setPromptOpen(true);
+    setAskedThisVisit(true);
     setSheetView((view) => (view === MAP_SHEET_VIEW.full ? MAP_SHEET_VIEW.half : view));
   }, []);
 
@@ -776,7 +787,7 @@ export function MapView() {
   // So consent short-circuits the gate. It cannot raise a dialog — that is what consent
   // means — and §6's invariant is untouched: the card is still the only thing that asks.
   useEffect(() => {
-    if (finished || offline || nearMe) return;
+    if (!tripLive || offline || nearMe) return;
     // `unknown` means the Permissions API query is still in flight — wait for it,
     // rather than showing a card we may not need. `unsupported` is the settled
     // "nothing better is coming" answer, handled below.
@@ -791,7 +802,7 @@ export function MapView() {
     if (geo.permission === 'denied') return;
     openPrompt();
   }, [
-    finished,
+    tripLive,
     locationOffered,
     locationGranted,
     offline,
@@ -3540,10 +3551,19 @@ export function MapView() {
     </StatusBanner>
   );
 
+  // The download is offered when it is nearly needed, and never beside the location card: on a
+  // live trip that one goes first, `locationFirst` covering the moment before it is known
+  // whether it will come up.
+  const daysToGo = daysUntilStart(trip, new Date(nowMs), zoneEvidence);
+  const locationFirst = tripLive && !nearMe && !locationOffered && geo.permission !== 'denied';
+  const offersDownload =
+    (daysToGo ?? 0) <= MAP_DOWNLOAD_OFFER_DAYS && !askedThisVisit && !locationFirst;
+
   const archiveNotice = (() => {
     if (offline) return <StatusBanner tone="offline">{t.map.offlineMap.offline}</StatusBanner>;
     if (!mapArchives.visible) return null;
     if (mapArchives.status === 'prompt') {
+      if (!offersDownload) return null;
       return (
         <StatusBanner
           tone="neutral"

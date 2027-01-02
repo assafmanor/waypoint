@@ -120,8 +120,10 @@
 .wp-daypill.sel-future .n {
   color: var(--on-fill);
 }
-.wp-daypill.future {
-  opacity: 0.6;
+/* A day ahead is the one you are about to need, so it is full strength; only a day that
+   passed fades. */
+.wp-daypill.future .l {
+  opacity: 1;
 }
 
 /* ── Plan mode ── no day is "now": selection is violet; empty days show the

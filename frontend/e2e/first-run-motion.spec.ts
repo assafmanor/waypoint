@@ -43,6 +43,41 @@ test.describe('trip birth (ADR-0142)', () => {
     expect(slot.height).toBeGreaterThanOrEqual(card.height - 0.5);
   });
 
+  for (const [width, height] of [
+    [360, 640],
+    [375, 667],
+    [390, 664],
+  ]) {
+    test(`opened directly at ${width}x${height}, the dates are one line and the card clears the button`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await bootIntoCreate(page);
+      await page.evaluate(() => document.fonts.ready);
+      const clear = async () => {
+        await page.waitForTimeout(400);
+        const card = await box(page.locator('.birth-card'));
+        const name = await box(page.locator('#tripName'));
+        const button = await box(page.locator('.create-btn'));
+        expect(card.top).toBeGreaterThanOrEqual(name.bottom);
+        expect(button.top).toBeGreaterThanOrEqual(card.bottom);
+      };
+      await clear();
+      const dates = page.locator('.birth-form .wf-line .df');
+      await dates.nth(0).locator('input').fill(CREATED_TRIP.startDate);
+      await dates.nth(1).locator('input').fill(CREATED_TRIP.endDate);
+      await page.locator('#tripName').fill('הטיול הארוך של כל החברים '.repeat(3));
+      await clear();
+      const [from, to] = [await box(dates.nth(0)), await box(dates.nth(1))];
+      expect(Math.abs(from.top - to.top)).toBeLessThan(2);
+
+      // Whatever the form scrolls, the card stays on its slot.
+      await page.locator('.birth').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await clear();
+      await expect(page.locator('.new-note').last()).toBeInViewport();
+    });
+  }
+
   test('every beat of the born screen reaches its end state', async ({ page }) => {
     await bootIntoCreate(page);
 

@@ -235,6 +235,18 @@
   margin-inline-start: auto;
 }
 
+/* The footer's buttons are 29px tall on purpose and 44px to a finger (ADR-0017): the reach is
+   the footer's own padding and the head's row above it, neither of which answers a tap. */
+.wp-dayhead-foot .new-event-btn {
+  position: relative;
+}
+.wp-dayhead-foot .new-event-btn::after {
+  content: '';
+  position: absolute;
+  inset-block: -9px;
+  inset-inline: -3px;
+}
+
 /* **THE FACTS ARE A BLOCK UNDER THE GRID, FULL WIDTH** — not lines in the copy column. Round 2
    drew them as `.wp-dayhead-copy > span` lines and the render clipped two of them at 360
    (Plan's verdict at 247px and the past-day note at 269px, in a 238px column): the copy column

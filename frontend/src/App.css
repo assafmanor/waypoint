@@ -2403,6 +2403,18 @@
    either one's layout affecting the other. */
 .birth {
   position: relative;
+  /* The root scrolls, not the form: the card hangs off the root, so this is what makes it
+     travel with the slot it covers when a small phone cannot fit the form. */
+  overflow-y: auto;
+}
+.birth > .birth-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.birth > .birth-form {
+  flex: 1 0 auto;
+  overflow: visible;
 }
 .birth-form,
 .birth-born {
@@ -2423,8 +2435,9 @@
   opacity: 0;
   transform: translateY(10px) scale(0.985);
   pointer-events: none;
-  /* Out of the tab order the moment it stops being the screen you are on. */
-  visibility: hidden;
+  /* Out of the tab order the moment it stops being the screen you are on, and out of the
+     root's scroll range with it. */
+  display: none;
 }
 .birth-born {
   position: absolute;
@@ -2476,6 +2489,9 @@
 .birth-slot {
   visibility: hidden;
   pointer-events: none;
+  /* Never shrinks: it is a flex item, and a slot squeezed below the card's own height puts the
+     card over the button under it. */
+  flex: 0 0 auto;
   height: 74px;
   margin-top: 24px;
 }
@@ -2488,6 +2504,8 @@
      padding, which both bodies share, so only the vertical position is computed. */
   inset-inline: 20px;
   top: var(--card-top);
+  /* The slot's height, so a long name cannot outgrow the space reserved for it. */
+  height: 74px;
   box-sizing: border-box;
   border: 1.5px dashed var(--soft-line);
   background: repeating-linear-gradient(-45deg, var(--card) 0 9px, var(--screen) 9px 18px);
@@ -2530,6 +2548,15 @@
 /* The card's one flourish: the flag settles as the trip becomes real. */
 .birth[data-birth='born'] .birth-card .ic {
   transform: scale(1.12);
+}
+.birth-card .txt {
+  min-width: 0;
+}
+.birth-card .t,
+.birth-card .m {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .birth-card .t {
   font-family: var(--font-head);

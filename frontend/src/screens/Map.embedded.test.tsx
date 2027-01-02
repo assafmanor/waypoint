@@ -301,6 +301,7 @@ vi.mock('../lib/map-config', () => ({
   }),
   mapPaneAvailable: () => true,
 }));
+let archiveStatus = 'ready';
 vi.mock('../lib/useMapArchives', () => ({
   useMapArchives: ({
     urls,
@@ -311,7 +312,8 @@ vi.mock('../lib/useMapArchives', () => ({
   }) => ({
     urls: offline ? { ...urls, detail: urls.world } : urls,
     checked: true,
-    status: 'ready',
+    status: archiveStatus,
+    visible: archiveStatus !== 'ready',
     download: vi.fn(),
     dismiss: vi.fn(),
   }),
@@ -655,6 +657,7 @@ describe('the embedded map’s shell (ADR-0121)', () => {
     tripEnrichments = {};
     currentMode = 'trip';
     currentPhase = 'live';
+    archiveStatus = 'ready';
     isOffline = false;
     paneProps.current = {};
     permissionState = 'prompt';
@@ -5497,6 +5500,70 @@ describe('the embedded map’s shell (ADR-0121)', () => {
       render(wrap(<MapView />));
       await vi.waitFor(() => expect(card()).toBeTruthy());
       expect(getCurrentPosition).not.toHaveBeenCalled();
+    });
+
+    it('before the trip: nothing by itself, whatever the permission, and the chip still asks', async () => {
+      currentPhase = 'pre';
+      for (const state of ['prompt', 'granted'] as const) {
+        seed();
+        permissionState = state;
+        geoFix = { lat: 35.6, lng: 139.6 };
+        const view = render(wrap(<MapView />));
+        await act(async () => {});
+        expect(card()).toBeNull();
+        expect(getCurrentPosition).not.toHaveBeenCalled();
+        view.unmount();
+      }
+      permissionState = 'prompt';
+      render(wrap(<MapView />));
+      await act(async () => {});
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(t.map.near.chip) }));
+      expect(card()).toBeTruthy();
+    });
+
+    describe('and the offline download never stands beside it', () => {
+      const offer = () => screen.queryByText(t.map.offlineMap.prompt);
+      const at = (iso: string) => setSimulatedNow(Date.parse(iso));
+      afterEach(() => setSimulatedNow(null));
+
+      it('live: location first, and the download waits for the next visit', async () => {
+        seed();
+        archiveStatus = 'prompt';
+        permissionState = 'prompt';
+        const view = render(wrap(<MapView />));
+        await vi.waitFor(() => expect(card()).toBeTruthy());
+        expect(offer()).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: t.map.near.prompt.notNow }));
+        expect(offer()).toBeNull();
+        view.rerender(wrap(<div />));
+        view.rerender(wrap(<MapView />));
+        await vi.waitFor(() => expect(offer()).toBeTruthy());
+        expect(card()).toBeNull();
+      });
+
+      // The fixture trip starts 2026-07-19.
+      it.each([
+        ['2026-07-11T12:00:00+09:00', false],
+        ['2026-07-12T12:00:00+09:00', true],
+      ])('before the trip it is offered from a week out (%s: %s)', async (now, offered) => {
+        seed();
+        at(now);
+        currentPhase = 'pre';
+        archiveStatus = 'prompt';
+        render(wrap(<MapView />));
+        await act(async () => {});
+        expect(!!offer()).toBe(offered);
+      });
+
+      it('a download already running says so at any time', async () => {
+        seed();
+        at('2026-06-01T12:00:00+09:00');
+        currentPhase = 'pre';
+        archiveStatus = 'downloading';
+        render(wrap(<MapView />));
+        await act(async () => {});
+        expect(screen.queryByText(t.map.offlineMap.downloading)).toBeTruthy();
+      });
     });
 
     it('already refused: offers nothing — a refusal is an answer, not an invitation', async () => {

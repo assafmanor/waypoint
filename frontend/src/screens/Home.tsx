@@ -1046,7 +1046,7 @@ export function Home({ onNavigate }: { onNavigate?: (tab: TabId) => void }) {
   // (may differ from the board's immediate next event) + WiFi from the hotel
   // booking, shown only while you're checked in (ADR-0088). Each is absent when
   // there's no source; the grid reflows.
-  const nextCoded = nextCodedBooking(bookings, events, now.getTime());
+  const nextCoded = nextCodedBooking(bookings, events, now.getTime(), trip.timezone);
   // navigate-to-next (ADR-0106 §6): the fourth tile ADR-0045 held back until places
   // carried real coordinates. Absent when nothing upcoming has a location, so the
   // grid still reflows — a tile that can't route is worse than no tile.

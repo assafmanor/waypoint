@@ -60,6 +60,9 @@ import { getNow } from '../lib/useClock';
 import { NavArrow } from '../ui/NavArrow';
 import { t } from '../i18n/he';
 import { observeResize } from '../lib/observe-resize';
+// `.wf-line` below is the when's sentence without `WhenField`, so its sheet must be asked for:
+// opened directly, nothing else has loaded it and the dates stack.
+import '../ui/primitives/when-field.css';
 
 const DEVICE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -396,6 +399,9 @@ function Birth({
   // previous phase — the two halves of the FLIP.
   const [cardTop, setCardTop] = useState<number | null>(null);
   const lastTopRef = useRef<number | null>(null);
+  // How far the form was scrolled when it was left: the born screen starts at its top, so
+  // where the card visibly WAS is its offset less this.
+  const scrollRef = useRef(0);
   const lastPhaseRef = useRef<Phase>(phase);
   const [headHeight, setHeadHeight] = useState(0);
   // Beats land independently so a skip can land them all at once.
@@ -435,7 +441,7 @@ function Birth({
     );
     if (!slot) return null;
     return {
-      cardTop: slot.getBoundingClientRect().top - rootTop,
+      cardTop: slot.getBoundingClientRect().top - rootTop + root.scrollTop,
       // The born body is absolutely positioned, so it needs the header's REAL height —
       // guessed, it drifts the moment the title wraps or the offline badge appears.
       headHeight: head?.getBoundingClientRect().height ?? 0,
@@ -451,7 +457,7 @@ function Birth({
     // FLIP: the previous phase's top is where the card visibly was, so play the
     // difference to zero. Only across a real phase change — a re-measure inside one
     // phase (a date error appearing) must move the card, not animate it.
-    const from = lastTopRef.current;
+    const from = lastTopRef.current == null ? null : lastTopRef.current - scrollRef.current;
     lastTopRef.current = top;
     const card = rootRef.current?.querySelector<HTMLElement>('.birth-card');
     if (
@@ -511,6 +517,9 @@ function Birth({
       className="app birth"
       data-mode={trip ? 'plan' : undefined}
       data-birth={phase}
+      onScroll={(e) => {
+        if (e.target === e.currentTarget) scrollRef.current = e.currentTarget.scrollTop;
+      }}
       data-chrome={chrome ? 'warm' : undefined}
       data-board={board ? 'on' : undefined}
       data-content={content ? 'in' : undefined}
@@ -528,7 +537,7 @@ function Birth({
           nothing reflows mid-flight. */}
       <div className="birth-card" aria-hidden="true">
         <div className="ic">{icon}</div>
-        <div>
+        <div className="txt">
           <div className="t">
             {title || <span className="ghost">{t.shell.newTrip.draftGhost}</span>}
           </div>
