@@ -49,6 +49,8 @@ vi.mock('../lib/outbox', () => ({ useIsOffline: () => false, useOutboxCount: () 
 vi.mock('../lib/api', () => ({
   allowMemberBack: vi.fn(),
   createInvite: vi.fn(),
+  createCalendarLink: vi.fn(),
+  rotateCalendarLink: vi.fn(),
   fetchRemovedMembers: vi.fn().mockResolvedValue([]),
   rotateInvite: vi.fn(),
   isInviteExpiredError: () => false,
