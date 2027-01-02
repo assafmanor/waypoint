@@ -26,7 +26,7 @@ const MODELS = [
   { model: 'claude-sonnet-5-6', key: 'ANTHROPIC_API_KEY', make: anthropic, input: 2, output: 10 },
 ];
 const TIMEOUT_MS = 180_000;
-const AT_ONCE = 4;
+const AT_ONCE = 2;
 /** Stops the run long before it could use up a small prepaid amount. */
 const MAX_USD = 2;
 
