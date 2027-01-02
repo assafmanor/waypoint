@@ -92,4 +92,7 @@ it('reads the confirmations', async () => {
   writeFileSync('trials/out/booking-import.json', JSON.stringify(all, null, 2));
   console.log(report);
   expect(Object.keys(all).length, 'no key was given').toBeGreaterThan(0);
+  for (const [model, rows] of Object.entries(all)) {
+    expect(rows.some((row) => !row.failed), `${model} answered nothing: ${rows[0].failed}`).toBe(true); // prettier-ignore
+  }
 });
