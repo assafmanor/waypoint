@@ -76,7 +76,7 @@ describe('usePickFile', () => {
     render(<Host onPick={onPick} />);
     const file = new File(['x'], 'face.jpg', { type: 'image/jpeg' });
     fireEvent.change(inputs()[0], { target: { files: [file] } });
-    expect(onPick).toHaveBeenCalledWith(file);
+    expect(onPick).toHaveBeenCalledWith(file, [file]);
   });
 
   it('clears the input after a pick, so re-choosing the SAME file still fires', () => {

@@ -6,16 +6,17 @@ import {
   Param,
   Post,
   UnsupportedMediaTypeException,
-  UploadedFile,
+  UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   bookingImportInputSchema,
   bookingImportSchema,
   ERROR_CODE,
+  MAX_BOOKING_IMPORT_FILES,
   MAX_DOCUMENT_SIZE_BYTES,
   type BookingImport,
   type BookingImportMimeType,
@@ -48,24 +49,30 @@ export class BookingImportController {
   @ApiConsumes('multipart/form-data')
   @ApiOkResponse({ type: BookingImportDto })
   @ZodSerializerDto(BookingImportDto)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_DOCUMENT_SIZE_BYTES } }))
+  @UseInterceptors(
+    FilesInterceptor('file', MAX_BOOKING_IMPORT_FILES, {
+      limits: { fileSize: MAX_DOCUMENT_SIZE_BYTES },
+    }),
+  )
   read(
     @CurrentUser() user: Principal,
     @Param('tripId') tripId: string,
     @Body(new ZodValidationPipe(bookingImportInputSchema)) { text }: BookingImportInputDto,
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFiles() files: Express.Multer.File[] | undefined,
   ): Promise<BookingImport> {
-    if (file) {
-      const mimeType = typeOf(file.buffer);
-      if (!mimeType) {
-        throw new UnsupportedMediaTypeException({
-          error: { code: ERROR_CODE.UNSUPPORTED_MEDIA_TYPE, message: 'Not a PDF or a picture' },
-        });
-      }
-      const base64 = file.buffer.toString('base64');
-      return this.imports.read(tripId, user.userId, { mimeType, base64 });
+    if (files?.length) {
+      const documents = files.map(({ buffer }) => {
+        const mimeType = typeOf(buffer);
+        if (!mimeType) {
+          throw new UnsupportedMediaTypeException({
+            error: { code: ERROR_CODE.UNSUPPORTED_MEDIA_TYPE, message: 'Not a PDF or a picture' },
+          });
+        }
+        return () => ({ mimeType, base64: buffer.toString('base64') });
+      });
+      return this.imports.read(tripId, user.userId, documents);
     }
-    if (text) return this.imports.read(tripId, user.userId, { text });
+    if (text) return this.imports.read(tripId, user.userId, [() => ({ text })]);
     throw new BadRequestException({
       error: { code: ERROR_CODE.VALIDATION_ERROR, message: 'file or text is required' },
     });

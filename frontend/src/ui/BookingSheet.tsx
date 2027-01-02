@@ -43,7 +43,7 @@ import { useTrip } from '../state/trip-state';
 // out in session 173, the vocabulary did not).
 export type { BookingSeed, BookingSheetDraft };
 import type { BookingImportState } from '../lib/booking-import';
-import { BookingImportDoor, BookingImportSheet } from './BookingImportSheet';
+import { BookingImportDoor, BookingImportSheet, type Given } from './BookingImportSheet';
 import { Sheet } from './Sheet';
 import { IconPicker } from './IconPicker';
 import { Icon } from './Icon';
@@ -176,17 +176,18 @@ export interface ImportedFormProps {
 
 export function BookingSheet(props: BookingSheetProps) {
   const returning = props.draft?.imported ? props.draft : undefined;
-  const [importing, setImporting] = useState(returning !== undefined);
+  const [importing, setImporting] = useState<{ given?: Given } | null>(returning ? {} : null);
   if (!importing) {
-    return <BookingForm {...props} onImport={() => setImporting(true)} />;
+    return <BookingForm {...props} onImport={(given) => setImporting({ given })} />;
   }
   return (
     <BookingImportSheet
+      given={importing.given}
       returning={returning}
       renderForm={({ baseline, imported, onDraft, ...form }) => (
         <BookingForm {...form} handBack={{ baseline, imported, onDraft }} />
       )}
-      onManual={() => setImporting(false)}
+      onManual={() => setImporting(null)}
       onClose={props.onClose}
     />
   );
@@ -204,7 +205,7 @@ function BookingForm({
   onImport,
   handBack,
 }: BookingSheetProps & {
-  onImport?: () => void;
+  onImport?: (given: Given) => void;
   handBack?: Pick<ImportedFormProps, 'baseline' | 'imported' | 'onDraft'>;
 }) {
   // Back from an import that was left for the form: that draft was one booking of a list.
@@ -1418,7 +1419,7 @@ function BookingForm({
                 focusable row where the old `<div>` was invisible to it. */}
             {steps.step === 'type' && (
               <>
-                {isCreate && onImport && <BookingImportDoor onOpen={onImport} />}
+                {isCreate && onImport && <BookingImportDoor onGive={onImport} />}
                 {typeGrid}
               </>
             )}

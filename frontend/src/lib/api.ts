@@ -1084,14 +1084,15 @@ export async function uploadDocument(
   return tripDocumentSchema.parse(await readJson(res));
 }
 
-/** Have one confirmation read into bookings (ADR-0247). Saves nothing. */
+/** Have confirmations read into bookings (ADR-0247). Saves nothing. */
 export async function importBooking(
   tripId: string,
-  confirmation: File | string,
+  given: File[] | string,
   signal: AbortSignal,
 ): Promise<BookingImport> {
   const form = new FormData();
-  form.set(typeof confirmation === 'string' ? 'text' : 'file', confirmation);
+  if (typeof given === 'string') form.set('text', given);
+  else for (const file of given) form.append('file', file);
   const res = await apiFetch(`${API_BASE_URL}/trips/${tripId}/booking-imports`, {
     method: HTTP_METHOD.POST,
     body: form,

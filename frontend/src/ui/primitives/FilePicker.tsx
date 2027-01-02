@@ -34,6 +34,7 @@ export function FilePicker({
   onClear,
   accept,
   capture = false,
+  multiple = false,
   hint,
   labels,
   extra,
@@ -41,13 +42,15 @@ export function FilePicker({
 }: {
   value: File | null;
   /** Called with the chosen file; the parent validates and decides `value`. */
-  onPick: (file: File) => void;
+  onPick: (file: File, all: File[]) => void;
   onClear: () => void;
   /** OS accept filter for the file input, e.g. "image/*,application/pdf". */
   accept: string;
   /** Which camera to offer beside upload, or `false` for none (shown only if a
    *  camera exists). A document is photographed with the rear camera. */
   capture?: CaptureFacing | false;
+  /** Let the upload tile give several files at once. */
+  multiple?: boolean;
   /** Contract line under the tiles, e.g. accepted types + size cap. */
   hint?: ReactNode;
   labels?: { upload: string; capture: string };
@@ -61,7 +64,13 @@ export function FilePicker({
    *  the same pair `DocumentsSection` keeps for a saved document's row. */
   const [viewing, setViewing] = useState(false);
   const [viewFrom, setViewFrom] = useState<number | null>(null);
-  const { openUpload, openCamera, inputs } = usePickFile({ accept, capture, onPick, disabled });
+  const { openUpload, openCamera, inputs } = usePickFile({
+    accept,
+    capture,
+    multiple,
+    onPick,
+    disabled,
+  });
 
   // Object-URL lifecycle for an image thumbnail: created for the current image
   // file and revoked when it changes or the picker unmounts (no leak).

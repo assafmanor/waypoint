@@ -238,12 +238,12 @@ The shelf is read via the trip snapshot (`maybeItems`), not a standalone list. S
 
 ## Documents
 
-| Method | Path                                   | Purpose                                                                                                                                                       |
-| ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/trips/:tripId/documents`             | List document metadata                                                                                                                                        |
-| POST   | `/trips/:tripId/documents`             | Upload (multipart) → encrypted at rest (ADR-0015)                                                                                                             |
-| GET    | `/trips/:tripId/documents/:id/content` | Decrypted stream to an authorized member                                                                                                                      |
-| POST   | `/trips/:tripId/booking-imports`       | One confirmation (multipart `file`, or `text`) → proposed bookings. Saves nothing (ADR-0247). `429 AI_DAILY_LIMIT`, `503 AI_UNAVAILABLE`, `422 AI_UNREADABLE` |
+| Method | Path                                   | Purpose                                                                                                                                                                                          |
+| ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/trips/:tripId/documents`             | List document metadata                                                                                                                                                                           |
+| POST   | `/trips/:tripId/documents`             | Upload (multipart) → encrypted at rest (ADR-0015)                                                                                                                                                |
+| GET    | `/trips/:tripId/documents/:id/content` | Decrypted stream to an authorized member                                                                                                                                                         |
+| POST   | `/trips/:tripId/booking-imports`       | Confirmations (multipart `file`, up to 8, or `text`) → proposed bookings, and which file each is from. Saves nothing (ADR-0247). `429 AI_DAILY_LIMIT`, `503 AI_UNAVAILABLE`, `422 AI_UNREADABLE` |
 
 ## The trip in a calendar (ADR-0248)
 

@@ -25,6 +25,9 @@ const MODELS = [
   },
   { model: 'claude-sonnet-5-6', key: 'ANTHROPIC_API_KEY', make: anthropic, input: 2, output: 10 },
 ];
+/** To repeat a few cases that are read right only sometimes: part of their names, and how often. */
+const ONLY = new RegExp(process.env.TRIAL_ONLY || '.');
+const TIMES = Number(process.env.TRIAL_TIMES || 1);
 const TIMEOUT_MS = 180_000;
 const AT_ONCE = 2;
 /** Stops the run long before it could use up a small prepaid amount. */
@@ -39,7 +42,8 @@ interface Row extends Score {
 }
 
 it('reads the confirmations', async () => {
-  const files = await renderAll(CASES);
+  const cases = CASES.filter((one) => ONLY.test(one.name));
+  const files = await renderAll(cases);
   let spent = 0;
   const lines = [
     '| Model | Fully right | Right facts | Wrong | Missing | Failed | Cents each | Slowest |',
@@ -56,7 +60,7 @@ it('reads the confirmations', async () => {
     }
     const provider: AiProvider = make(secret, process.env.AI_STAND_IN);
     const rows: Row[] = [];
-    const queue = [...CASES];
+    const queue = Array.from({ length: TIMES }, () => cases).flat();
     await Promise.all(
       Array.from({ length: AT_ONCE }, async () => {
         for (let one = queue.shift(); one; one = queue.shift()) {

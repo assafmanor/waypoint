@@ -49,6 +49,7 @@ export interface PickFile {
 export function usePickFile({
   accept,
   capture = false,
+  multiple = false,
   onPick,
   disabled = false,
 }: {
@@ -57,7 +58,10 @@ export function usePickFile({
   /** Which camera to offer, or `false` for none. Shown only where a camera plausibly
    *  exists regardless. */
   capture?: CaptureFacing | false;
-  onPick: (file: File) => void;
+  /** Let the file browser give several at once. The camera still takes one. */
+  multiple?: boolean;
+  /** `all` has `file` first, and more only with `multiple`. */
+  onPick: (file: File, all: File[]) => void;
   disabled?: boolean;
 }): PickFile {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -67,9 +71,10 @@ export function usePickFile({
   // Reset the input value after each pick so choosing the same file again still fires
   // `change` (a re-pick after clearing an identical file).
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    // A copy: clearing the value empties the live list.
+    const files = [...(e.target.files ?? [])];
     e.target.value = '';
-    if (file) onPick(file);
+    if (files[0]) onPick(files[0], files);
   };
 
   return {
@@ -87,6 +92,7 @@ export function usePickFile({
           ref={fileInput}
           type="file"
           accept={accept}
+          multiple={multiple}
           className="file-picker-input"
           tabIndex={-1}
           aria-hidden="true"
