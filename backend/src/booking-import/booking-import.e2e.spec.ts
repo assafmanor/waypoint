@@ -325,7 +325,7 @@ describe('importing a booking confirmation (ADR-0247)', () => {
     vi.stubEnv(AI_ONLY_FOR, 'somebody-else');
     expect((await send('x')).status).toBe(503);
     expect((await me()).ai).toEqual({});
-    vi.stubEnv(AI_ONLY_FOR, `somebody-else, ${(await me()).user.id}`);
+    vi.stubEnv(AI_ONLY_FOR, `somebody-else, ${USER}`);
     expect((await send('x')).status).toBe(200);
   });
 
