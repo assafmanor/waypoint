@@ -1,6 +1,6 @@
 # 0248 — The trip in your own calendar
 
-**Status:** Proposed (2027-01-02). Nothing built.
+**Status:** Accepted (2027-01-02). The link is built; the Google connection is not.
 **Mockup:** [`the-trip-in-your-own-calendar-v1`](../../mockups/the-trip-in-your-own-calendar-v1.html)
 **Builds on:** [0003](0003-one-way-calendar-sync.md) (one way only), [0051](0051-place-normalization-and-authority.md) (where an event's place lives), [0067](0067-revocable-code-invites-and-removal-blocks.md) (a code that can be replaced), [0107](0107-per-place-timezones-and-multi-zone-time.md) (zones per place)
 
@@ -25,7 +25,8 @@ Checked on 2027-01-02:
 
 - **One projection, two outputs.** `calendarEntries(trip)` returns the entries. The link renders them, and Google is brought in line with them. Neither decides for itself what belongs in a calendar.
 - **Google is reconciled, not notified.** A committed change marks the trip. A worker then compares the entries with `CalendarEventLink` and sends only the difference. Anything that failed is sent again on the next pass, so there is no queue to lose. `CalendarEventLink` needs a hash of what was last sent, and the membership needs the id of the calendar.
-- **Each end of a journey carries its own time zone**, from the shared zone code.
+- **The link sends instants, and says the local clock in words.** Naming a zone in an `.ics` file means carrying that zone's whole rule table, and a calendar shows its own phone's time anyway. So each entry's note reads `שעון מקומי: 23:40 - 18:05`, each end from the shared zone code. Google takes a zone per end, so that connection should send it.
+- **Anything held for days is an all-day strip**, a hired car as well as a stay. As a timed entry it would cover every hour of the week.
 - **Turning it off deletes that calendar**, and so does leaving the trip. A finished trip keeps it.
 - **A lost permission is shown on the row**, with a button to connect again. Nothing else in the app depends on it.
 
@@ -43,7 +44,7 @@ Checked on 2027-01-02:
 
 ### Order of work
 
-1. The projection and the link. It needs nothing from Google, and serves iPhones at once.
+1. **Built.** The projection and the link (`backend/src/calendar/`). Until the switch exists the section is one row, `הוספה ליומן`; with it, that row becomes `יומן אחר` as drawn.
 2. The Google connection, behind a flag until the steps above are done.
 
 ## Consequences

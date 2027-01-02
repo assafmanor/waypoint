@@ -8,6 +8,8 @@ export const SERVER_ROUTE_PREFIXES = [
   '.well-known',
   'api',
   'auth',
+  // The private calendar link (ADR-0248), read by calendar apps and never by the app itself.
+  'cal',
   'destinations',
   // Stored enrichment image bytes (ADR-0166 §7 / Phase 2). Here for the SERVICE WORKER
   // half, exactly as `users` is below: an enrichment thumbnail is loaded by a plain

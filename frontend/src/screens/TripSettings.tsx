@@ -26,6 +26,7 @@ import { DateField } from '../ui/primitives/DateField';
 import { tokenClass } from '../ui/primitives/ValueToken';
 import { useFormErrors, type FieldProblem } from '../ui/primitives/useFormErrors';
 import { DestinationPicker, type PickedDestination } from '../ui/DestinationPicker';
+import { CalendarLinkSheet } from '../ui/CalendarLinkSheet';
 import { Icon } from '../ui/Icon';
 import { IconPicker } from '../ui/IconPicker';
 import { TripLinkRow } from '../ui/TripLinkRow';
@@ -81,6 +82,7 @@ export function TripSettings() {
   const [serverEnded, setServerEnded] = useState(false);
   const inviteEnded = serverEnded || tripChip(trip, now) === 'past';
   const [removed, setRemoved] = useState<RemovedMember[] | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   // Leave for /trips once the trip is gone — whether we deleted it or a remote
   // admin did (tripDeleted flips from the WS change, ADR-0039).
@@ -331,6 +333,28 @@ export function TripSettings() {
           </>
         )}
 
+        {/* ===== My calendar (ADR-0248) ===== */}
+        <div className="set-sec-title">{t.settings.calendar.title}</div>
+        <div className="set-card">
+          <button
+            type="button"
+            className="set-dev-row cal-open"
+            onClick={() => setCalendarOpen(true)}
+            disabled={offline}
+          >
+            <span className="set-dev-body">
+              <span className="set-dev-name">{t.settings.calendar.open}</span>
+              <span className="set-dev-sub">
+                <span className="set-dev-meta">
+                  {offline ? t.settings.calendar.offline : t.settings.calendar.where}
+                </span>
+              </span>
+            </span>
+            <NavArrow variant="forward" />
+          </button>
+        </div>
+        <div className="set-hint-block">{t.settings.calendar.hint}</div>
+
         {/* ===== Invite ===== */}
         <div className="set-sec-title">
           {t.settings.invite}
@@ -393,6 +417,10 @@ export function TripSettings() {
           {isAdmin ? t.settings.deleteHint : t.settings.leaveHint}
         </div>
       </main>
+
+      {calendarOpen && (
+        <CalendarLinkSheet tripId={trip.id} onClose={() => setCalendarOpen(false)} />
+      )}
 
       {sheetFor && (
         <MemberSheet

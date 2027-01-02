@@ -5,6 +5,7 @@ import {
   changeSchema,
   deliveredEnrichmentFieldsSchema,
   inviteUrlSchema,
+  calendarLinkSchema,
   invitePreviewSchema,
   destinationResultSchema,
   documentAttachmentSchema,
@@ -59,6 +60,7 @@ import {
   type TripDocument,
   type InvitePreview,
   type InviteUrl,
+  type CalendarLink,
   type JoinTripInput,
   type Me,
   type Membership,
@@ -388,6 +390,24 @@ export async function rotateInvite(tripId: string): Promise<InviteUrl> {
   });
   if (!res.ok) return throwApiError(res);
   return inviteUrlSchema.parse(await readJson(res));
+}
+
+/** The caller's own calendar link to a trip (ADR-0248): the same one every time. */
+export async function createCalendarLink(tripId: string): Promise<CalendarLink> {
+  const res = await apiFetch(`${API_BASE_URL}/trips/${tripId}/calendar-link`, {
+    method: HTTP_METHOD.PUT,
+  });
+  if (!res.ok) return throwApiError(res);
+  return calendarLinkSchema.parse(await readJson(res));
+}
+
+/** Replace it. The old one stops at once. */
+export async function rotateCalendarLink(tripId: string): Promise<CalendarLink> {
+  const res = await apiFetch(`${API_BASE_URL}/trips/${tripId}/calendar-link/rotate`, {
+    method: HTTP_METHOD.POST,
+  });
+  if (!res.ok) return throwApiError(res);
+  return calendarLinkSchema.parse(await readJson(res));
 }
 
 /** Public/unguarded preview for the join screen (ADR-0024/0067) — no auth needed.

@@ -244,6 +244,18 @@ The shelf is read via the trip snapshot (`maybeItems`), not a standalone list. S
 | POST   | `/trips/:tripId/documents`             | Upload (multipart) → encrypted at rest (ADR-0015) |
 | GET    | `/trips/:tripId/documents/:id/content` | Decrypted stream to an authorized member          |
 
+## The trip in a calendar (ADR-0248)
+
+| Method | Path                                  | Body → Response                                                                                |
+| ------ | ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| PUT    | `/trips/:tripId/calendar-link`        | → `CalendarLink` (any member, their own; made on first ask, the same one after)                |
+| POST   | `/trips/:tripId/calendar-link/rotate` | → `CalendarLink` (their own; the old code stops resolving at once)                             |
+| GET    | `/cal/:code.ics`                      | **public** → `text/calendar` (`404` for a replaced code, a member who left and an unknown one) |
+
+The code is the credential, and carries the same response headers as a shared itinerary. It is
+twice as long as a share code because the cap is loose (120/min per IP): a calendar service reads
+many people's links from one address. It lives on `Membership` and is never in `MembershipDto`.
+
 ## Itinerary sharing (ADR-0213)
 
 One reconfigurable public link per trip. **Two prefixes, one flow**: `/s/<code>` is a frontend
