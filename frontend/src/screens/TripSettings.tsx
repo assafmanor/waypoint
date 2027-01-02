@@ -51,6 +51,7 @@ import { assistantsAreOn } from '../lib/assistant-access';
 import { TripAssistantSettings } from './assistant/TripAssistantSettings';
 import { MemberRow } from '../ui/domain/MemberRow';
 import { MemberSheet } from '../ui/domain/MemberSheet';
+import '../ui/primitives/when-field.css';
 
 type ConfirmState = {
   tone: ConfirmTone;

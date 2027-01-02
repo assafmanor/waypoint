@@ -20,6 +20,7 @@ import { hoursPhrase } from '../lib/duration';
 import { Icon } from './Icon';
 import { TimeField, toMin, toHHMM, useCentredTimeRow } from './primitives/TimeField';
 import { ValueToken } from './primitives/ValueToken';
+import './primitives/when-field.css';
 
 export { nearestRoundSlot } from './primitives/TimeField';
 

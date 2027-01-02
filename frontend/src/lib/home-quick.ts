@@ -1,14 +1,13 @@
 // Home quick-access derivations (ADR-0050). Pure so the "next code" selection is
 // unit-testable without rendering Home.
 import { BOOKING_TYPE, type Booking, type TripEvent } from '@waypoint/shared';
-import { eventPhase } from './time';
+import { compareMoments, nextMoment } from './index-bookings';
+import { eventPhase, todayInTz } from './time';
 
 export interface CodedBooking {
   booking: Booking;
   event: TripEvent;
 }
-
-const ms = (iso?: string) => (iso ? Date.parse(iso) : 0);
 
 /** WiFi lives on the hotel booking's `details` blob (ADR-0047), not a TripNote. */
 export interface HotelWifi {
@@ -50,15 +49,17 @@ export function hotelWifi(
 
 /** The next confirmation code you'll need (ADR-0050): among bookings that carry a
  *  `confirmationCode` and are scheduled (a linked event with a start that is now
- *  or upcoming), the earliest one. May be a later booking than the board's
+ *  or upcoming), the one whose `nextMoment` is soonest, the Index list's own order. May be a later booking than the board's
  *  immediate next event. Returns `undefined` when there's no such booking — the
  *  quick-access tile is then absent (derived, not managed). */
 export function nextCodedBooking(
   bookings: Booking[],
   events: TripEvent[],
   now: number,
+  timezone: string,
 ): CodedBooking | undefined {
   const at = new Date(now);
+  const today = todayInTz(timezone, at);
   const candidates: CodedBooking[] = [];
   for (const booking of bookings) {
     if (!booking.confirmationCode) continue;
@@ -67,6 +68,6 @@ export function nextCodedBooking(
     const phase = eventPhase(event, at);
     if (phase === 'now' || phase === 'upcoming') candidates.push({ booking, event });
   }
-  candidates.sort((a, b) => ms(a.event.startsAt) - ms(b.event.startsAt));
+  candidates.sort((a, b) => compareMoments(nextMoment(a.event, today), nextMoment(b.event, today)));
   return candidates[0];
 }

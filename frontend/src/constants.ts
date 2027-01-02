@@ -321,6 +321,10 @@ export const LOCAL_READ_TIMEOUT_MS = {
  *  its first usable screen in a few of these, not one. */
 export const STAND_IN_AFTER_MS = 3_000;
 
+/** From how many days before departure the Map offers the offline map. Earlier than a week the
+ *  itinerary still moves, and an offer on every visit to a trip a month out is in the way. */
+export const MAP_DOWNLOAD_OFFER_DAYS = 7;
+
 /** **When the base map's wait stops being silent** (field reports #28/#35). The MapLibre canvas
  *  and our DOM markers can exist before any PMTiles ground paints, so the first-tile signal is
  *  guarded by the `withDeadline` heuristic in `lib/deadline.ts`.

@@ -12,7 +12,8 @@
 .wp-event-act-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  /* A wrapped row clears two touch reaches. */
+  gap: 14px 7px;
   padding: var(--space-3) 14px;
 }
 .wp-event-act {
@@ -49,6 +50,31 @@
 .wp-event-act:focus-visible {
   outline: 2.5px solid var(--teal);
   outline-offset: 2px;
+}
+/* **44px of target, 34px of button** (ADR-0017): the reach lives in the row's own padding, as
+   `value-token.css` does it. 7px rather than the 5 the arithmetic asks, because the press
+   scales the box before the tap is hit-tested. */
+.wp-event-act:not(.stepper),
+.wp-event-act.stepper .step {
+  position: relative;
+}
+.wp-event-act:not(.stepper)::after,
+.wp-event-act.stepper .step::after {
+  content: '';
+  position: absolute;
+  inset-block: -7px;
+  inset-inline: min(0px, (100% - 46px) / 2);
+}
+/* `−` and `+` are 28px wide, so most of their reach is inward, over the label between them;
+   outward there are only the row's 7px before the next verb. */
+.wp-event-act.stepper .step::after {
+  inset-inline: -3px;
+}
+.wp-event-act.stepper .step:has(+ .step-label)::after {
+  inset-inline-end: -15px;
+}
+.wp-event-act.stepper .step-label + .step::after {
+  inset-inline-start: -15px;
 }
 .wp-event-act.stepper {
   display: flex;

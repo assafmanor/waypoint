@@ -50,13 +50,13 @@ describe('nextCodedBooking', () => {
   it('picks the earliest upcoming coded booking', () => {
     const bookings = [booking('b-late', 'LATE'), booking('b-soon', 'SOON')];
     const events = [linked('b-late', 5), linked('b-soon', 2)];
-    expect(nextCodedBooking(bookings, events, NOW)?.booking.id).toBe('b-soon');
+    expect(nextCodedBooking(bookings, events, NOW, 'Asia/Tokyo')?.booking.id).toBe('b-soon');
   });
 
   it('ignores bookings without a confirmation code', () => {
     const bookings = [booking('b-nocode'), booking('b-code', 'C')];
     const events = [linked('b-nocode', 1), linked('b-code', 3)];
-    expect(nextCodedBooking(bookings, events, NOW)?.booking.id).toBe('b-code');
+    expect(nextCodedBooking(bookings, events, NOW, 'Asia/Tokyo')?.booking.id).toBe('b-code');
   });
 
   it('ignores past and unscheduled coded bookings', () => {
@@ -64,11 +64,31 @@ describe('nextCodedBooking', () => {
     const unscheduled = booking('b-unsched', 'UNS'); // no linked event
     const bookings = [past, unscheduled];
     const events = [linked('b-past', -3)];
-    expect(nextCodedBooking(bookings, events, NOW)).toBeUndefined();
+    expect(nextCodedBooking(bookings, events, NOW, 'Asia/Tokyo')).toBeUndefined();
   });
 
+  // The audit's case: a stay's start is days behind, so by start it always won.
+  it.each([BOOKING_TYPE.HOTEL, BOOKING_TYPE.CAR])(
+    "on a multi-day %s's third day, tonight's dinner comes first, then its end",
+    (type) => {
+      const span = { ...booking('span', 'S'), type };
+      const spanEvent: TripEvent = {
+        ...linked('span', -48),
+        date: '2026-07-18',
+        endDate: '2026-07-25',
+        endsAt: '2026-07-25T11:00:00+09:00',
+      };
+      const bookings = [span, booking('dinner', 'D')];
+      const events = [spanEvent, linked('dinner', 7)];
+      const next = (now: number) =>
+        nextCodedBooking(bookings, events, now, 'Asia/Tokyo')?.booking.id;
+      expect(next(NOW)).toBe('dinner');
+      expect(next(NOW + 9 * 3_600_000)).toBe('span');
+    },
+  );
+
   it('returns undefined when nothing qualifies', () => {
-    expect(nextCodedBooking([], [], NOW)).toBeUndefined();
+    expect(nextCodedBooking([], [], NOW, 'Asia/Tokyo')).toBeUndefined();
   });
 });
 

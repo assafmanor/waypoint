@@ -37,6 +37,7 @@ import { RouteLabel } from '../RouteLabel';
 import { t } from '../../i18n/he';
 import { type FieldMark } from '../primitives/useFormErrors';
 import { Field } from '../primitives/Field';
+import '../primitives/when-field.css';
 import './journey-field.css';
 
 /** One moment a journey asks for: a clock, and the day it lands on. */

@@ -129,14 +129,42 @@ export interface BookingRow {
 
 const ms = (iso?: string) => (iso ? Date.parse(iso) : 0);
 
-/** Sort key for a row: scheduled rows by their event's instant (ascending),
- *  unscheduled rows last (they still need placing on the itinerary). */
-function byWhen(a: BookingRow, b: BookingRow): number {
-  if (!a.event && !b.event) return a.booking.title.localeCompare(b.booking.title);
-  if (!a.event) return 1;
-  if (!b.event) return -1;
-  return a.event.date.localeCompare(b.event.date) || ms(a.event.startsAt) - ms(b.event.startsAt);
+/** The edge of a booking that matters next. `date` is what orders an edge with no clock. */
+export interface BookingMoment {
+  edge: 'start' | 'end';
+  date: string;
+  instant?: string;
 }
+
+const startMoment = (event: TripEvent): BookingMoment => ({
+  edge: 'start',
+  date: event.date,
+  instant: event.startsAt,
+});
+
+/** **When does this booking next matter?** Its start, or, for a multi-day one, its end from the
+ *  day after it started: on a stay's third night the hotel is a check-out in two days, not the
+ *  thing before dinner. `scheduleParts` labels from the same answer, so a list's order and its
+ *  labels cannot disagree. `today` is the trip's, as the label's is. */
+export function nextMoment(event: TripEvent, today: string): BookingMoment {
+  return event.endDate && event.endDate !== event.date && today > event.date
+    ? { edge: 'end', date: event.endDate, instant: event.endsAt }
+    : startMoment(event);
+}
+
+export const compareMoments = (a: BookingMoment, b: BookingMoment): number =>
+  a.date.localeCompare(b.date) || ms(a.instant) - ms(b.instant);
+
+/** Scheduled rows by the given moment (ascending), unscheduled rows last (they still need
+ *  placing on the itinerary). */
+const byMoment =
+  (momentOf: (event: TripEvent) => BookingMoment) =>
+  (a: BookingRow, b: BookingRow): number => {
+    if (!a.event && !b.event) return a.booking.title.localeCompare(b.booking.title);
+    if (!a.event) return 1;
+    if (!b.event) return -1;
+    return compareMoments(momentOf(a.event), momentOf(b.event));
+  };
 
 /** Per-row visibility against the current category/search filter, plus the
  *  staggered reveal delay — the bookings predicate over the app's shared reveal
@@ -157,12 +185,12 @@ export function visibleRows(
   );
 }
 
-/** Every booking with its linked event, chronological. A finished trip lists these as they
+/** Every booking with its linked event, by start. A finished trip lists these as they
  *  are (ADR-0239 §4): once everything is past, a past/upcoming split hides the whole trip. */
 export function bookingRows(bookings: Booking[], events: TripEvent[]): BookingRow[] {
   return bookings
     .map((booking) => ({ booking, event: events.find((e) => e.bookingId === booking.id) }))
-    .sort(byWhen);
+    .sort(byMoment(startMoment));
 }
 
 export function splitBookings(
@@ -178,8 +206,9 @@ export function splitBookings(
   // midnight. An unlinked booking has no place on the timeline yet, so it's never
   // past. The edge is derived type-agnostically by `eventEndBoundary`.
   const isPast = (r: BookingRow) => !!r.event && isEventPast(r.event, at, timezone);
+  const today = todayInTz(timezone, at);
   return {
-    upcoming: rows.filter((r) => !isPast(r)),
+    upcoming: rows.filter((r) => !isPast(r)).sort(byMoment((event) => nextMoment(event, today))),
     past: rows.filter(isPast),
   };
 }
@@ -234,14 +263,14 @@ export function scheduleParts(
   const zones = eventDisplayZones(event, evidence);
   const today = todayInTz(evidence.primaryZone, now);
   const labels = timingLabels(booking.type);
-  const multiDay = !!event.endDate && event.endDate !== event.date;
+  const moment = nextMoment(event, today);
   const past = isEventPast(event, now, evidence.primaryZone);
 
-  if (multiDay && today > event.date) {
-    const day = dayLabel(event.endDate!, { trip, today });
+  if (moment.edge === 'end') {
+    const day = dayLabel(moment.date, { trip, today });
     const verb = past ? undefined : plainTimingLabel(labels.end);
     // Before the check-out day the day is enough; on the day itself, name the time.
-    return event.endDate === today && event.endsAt
+    return moment.date === today && event.endsAt
       ? { verb, day, time: formatTime(event.endsAt, zones.end), edge: 'end' }
       : { verb, day, edge: 'end' };
   }

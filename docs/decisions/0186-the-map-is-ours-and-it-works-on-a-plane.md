@@ -866,7 +866,8 @@ never authored data.
 
 Automatic download means only what can be established safely: `wifi` or `ethernet` with
 `saveData !== true`. Every unknown connection, including iOS, gets the one-time per-trip prompt.
-The automatic path has no banner; prompting and manual retries are the only visible download path.
+The automatic path has no banner; prompting and manual retries are the only visible download path. _(Since 2027-01-02 the prompt
+waits for the last week before departure, [ADR-0109](0109-map-tab-design.md).)_
 An ended trip never downloads. A trip with no **referenced** coordinate-bearing place neither asks
 for nor requests an extract, matching the backend's extract boundary rather than treating a search's
 dedup-cache `Place` row as commitment.

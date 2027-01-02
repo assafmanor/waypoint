@@ -142,6 +142,41 @@ describe('splitBookings', () => {
     expect(past.map((r) => r.booking.id)).toEqual(['b1']);
   });
 
+  describe('upcoming is ordered by when each booking next matters', () => {
+    const span = (type: Booking['type'], from: string): [Booking, TripEvent] => [
+      booking('span', 'span', type),
+      {
+        ...linkedEvent('span', from, '15:00'),
+        endDate: '2026-07-12',
+        endsAt: '2026-07-12T11:00:00+09:00',
+      },
+    ];
+    const dinner = booking('dinner', 'dinner', BOOKING_TYPE.RESTAURANT);
+    const tonight = linkedEvent('dinner', '2026-07-07', '19:30', '21:30');
+    const order = (spanBooking: Booking, spanEvent: TripEvent, now = NOW) =>
+      splitBookings([spanBooking, dinner], [spanEvent, tonight], TZ, now).upcoming.map(
+        (r) => r.booking.id,
+      );
+
+    it.each([BOOKING_TYPE.HOTEL, BOOKING_TYPE.CAR])(
+      'a %s running since before today counts at its end',
+      (type) => expect(order(...span(type, '2026-07-05'))).toEqual(['dinner', 'span']),
+    );
+    it('on its first day it still counts at its start', () =>
+      expect(order(...span(BOOKING_TYPE.HOTEL, '2026-07-07'))).toEqual(['span', 'dinner']));
+    it('past bookings stay in order of their start', () => {
+      const late = linkedEvent('dinner', '2026-07-06', '19:30', '21:30');
+      const [stay, stayEvent] = span(BOOKING_TYPE.HOTEL, '2026-07-05');
+      const { past } = splitBookings(
+        [dinner, stay],
+        [late, stayEvent],
+        TZ,
+        Date.parse('2026-07-20T12:00:00+09:00'),
+      );
+      expect(past.map((r) => r.booking.id)).toEqual(['span', 'dinner']);
+    });
+  });
+
   it('keeps an untimed booking on today upcoming until midnight', () => {
     const b = booking('b1', 'no clock time');
     const { past, upcoming } = splitBookings(

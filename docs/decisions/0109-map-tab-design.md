@@ -7,6 +7,20 @@
 
 Mockup: [`mockups/map-tab-v1.html`](../../mockups/map-tab-v1.html) — the list-first tab in both modes, all four location states (normal / near-me granted / denied / offline), the pin-anatomy legend, a Phase-6 rendered-map preview, and the ADR-0107 zone chip.
 
+## Amendment (2027-01-02) — before the trip the map opens with nothing on it, and never with two prompts
+
+Narrows session 134 below, from the owner-approved UI audit. The location card and the offline
+download ([ADR-0186](0186-the-map-is-ours-and-it-works-on-a-plane.md) §5) could open together and cover
+most of the canvas, and both did so on a trip 30 days away.
+
+- **The tab asks for your location by itself only while the trip is live**, in either mode. At home,
+  "what's near me" is not the question and every distance is the flight. That includes the silent
+  re-request under standing permission. `קרוב עכשיו` and the locate button still ask at any time.
+- **The download is offered from 7 days before departure** (`MAP_DOWNLOAD_OFFER_DAYS`) until the
+  trip ends. Only the offer waits: an automatic download over Wi-Fi, and the status of one that is
+  running or failed, are unchanged.
+- **One prompt a visit.** Location goes first, and the download waits for the next visit to the tab.
+
 ## Amendment (2026-07-27, session 138) — the tab says what is happening now, and locating you is not sorting you
 
 Two reports from the running app, one root each.
