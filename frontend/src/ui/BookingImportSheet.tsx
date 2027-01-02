@@ -24,6 +24,7 @@ import {
   type ImportedBooking,
 } from '../lib/booking-import';
 import type { BookingSheetDraft } from '../lib/booking-draft';
+import { readClipboard } from '../lib/clipboard';
 import { documentFileProblem } from '../lib/document-file';
 import { nightPhrase } from '../lib/hebrew';
 import { generateId } from '../lib/id';
@@ -45,6 +46,7 @@ import { HardLock } from './HardLock';
 import { Icon } from './Icon';
 import { NavArrow } from './NavArrow';
 import { ConfirmDialog } from './primitives/ConfirmDialog';
+import { Field } from './primitives/Field';
 import { FilePicker } from './primitives/FilePicker';
 import { FormActions } from './primitives/FormActions';
 import { FormError } from './primitives/FormError';
@@ -151,11 +153,24 @@ export function BookingImportSheet({
     void read(picked);
   };
 
-  // The text is shown before it is sent: a clipboard can hold something that is not meant for
-  // anyone.
-  const paste = async () => {
+  // What was copied is shown before it is sent: a clipboard can hold something that is not
+  // meant for anyone.
+  const showCopied = async (copied: File | string) => {
+    setProblem(undefined);
+    if (typeof copied === 'string') {
+      setFile(null);
+      setText(copied);
+    } else {
+      // A phone hands over a copied photo as a PNG, which can be many times the original's size.
+      const fits =
+        documentFileProblem(copied) && copied.type.startsWith('image/')
+          ? await photoAsJpeg(copied).catch(() => copied)
+          : copied;
+      const refusal = documentFileProblem(fits);
+      setProblem(refusal ?? undefined);
+      setFile(refusal ? null : fits);
+    }
     setStep('paste');
-    setText((await navigator.clipboard?.readText?.().catch(() => '')) ?? '');
   };
 
   const startOver = () => {
@@ -278,7 +293,11 @@ export function BookingImportSheet({
                 accept="image/*,application/pdf"
                 capture="environment"
                 labels={{ upload: words.file, capture: words.camera }}
-                extra={{ icon: 'clipboard', label: words.paste, onClick: () => void paste() }}
+                extra={{
+                  icon: 'clipboard',
+                  label: words.paste,
+                  onClick: () => void readClipboard(words.copiedImage).then(showCopied),
+                }}
                 hint={words.privacy(BOOKING_IMPORT_KEPT_DAYS)}
               />
               <FormError>{problem}</FormError>
@@ -288,22 +307,33 @@ export function BookingImportSheet({
 
           {step === 'paste' && (
             <>
-              <Head title={words.pasteLabel} />
-              <textarea
-                className="bi-text"
-                dir="auto"
-                rows={8}
-                maxLength={MAX_BOOKING_IMPORT_TEXT_LENGTH}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                aria-label={words.pasteLabel}
-              />
+              <Head title={file ? words.copiedImage : words.pasteLabel} />
+              {file ? (
+                <FilePicker value={file} onPick={pick} onClear={startOver} accept="" />
+              ) : (
+                <Field error={problem} hint={text ? undefined : words.pasteHint}>
+                  <textarea
+                    dir="auto"
+                    rows={8}
+                    maxLength={MAX_BOOKING_IMPORT_TEXT_LENGTH}
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    onPaste={(e) => {
+                      const copied = e.clipboardData.files[0];
+                      if (!copied) return;
+                      e.preventDefault();
+                      void showCopied(copied);
+                    }}
+                    aria-label={words.pasteLabel}
+                  />
+                </Field>
+              )}
               <p className="file-picker-hint">{words.privacy(BOOKING_IMPORT_KEPT_DAYS)}</p>
               <FormActions
                 primary={{
                   label: words.pasteRead,
-                  onClick: () => void read(text.trim()),
-                  disabled: !text.trim(),
+                  onClick: () => void read(file ?? text.trim()),
+                  disabled: !file && !text.trim(),
                 }}
                 secondary={{ label: words.back, onClick: startOver }}
               />

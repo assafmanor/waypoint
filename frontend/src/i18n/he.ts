@@ -1014,6 +1014,8 @@ export const t = {
       camera: 'מצלמה',
       paste: 'הדבקה',
       pasteLabel: 'הטקסט של האישור',
+      pasteHint: 'לא מצאנו משהו להדביק. אפשר להדביק כאן, או לחזור ולבחור קובץ או תמונה.',
+      copiedImage: 'התמונה שהועתקה',
       pasteRead: 'קריאת האישור',
       // Said before anything is chosen, because choosing is what sends it.
       privacy: (days: number) => `האישור נשלח לקריאה ב-Google ועשוי להישמר שם עד ${days} יום.`,

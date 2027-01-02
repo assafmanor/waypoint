@@ -170,6 +170,42 @@ describe('the way in', () => {
     expect(screen.queryByText(words.attach)).toBeNull();
     vi.unstubAllGlobals();
   });
+
+  it('shows a copied picture before it is sent, even when its address was copied too', async () => {
+    importBooking.mockResolvedValue(found(DINNER));
+    const copied: Record<string, Blob> = {
+      'text/plain': new Blob(['https://example.com/a.png']),
+      'image/png': new Blob(['png'], { type: 'image/png' }),
+    };
+    const item = { types: Object.keys(copied), getType: async (type: string) => copied[type] };
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { read: async () => [item] } });
+    show();
+    fireEvent.click(screen.getByText(words.title));
+    await act(async () => fireEvent.click(screen.getByText(words.paste)));
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByText(`${words.copiedImage}.png`)).toBeTruthy();
+    expect(importBooking).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(screen.getByText(words.pasteRead)));
+    expect(importBooking.mock.calls[0][1]).toMatchObject({ type: 'image/png' });
+    expect(screen.getByText(words.attach)).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves a box to paste into when the clipboard is refused, and takes a picture there', async () => {
+    const read = async () => Promise.reject(new Error('NotAllowedError'));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { read } });
+    show();
+    fireEvent.click(screen.getByText(words.title));
+    await act(async () => fireEvent.click(screen.getByText(words.paste)));
+    expect(screen.getByText(words.pasteHint)).toBeTruthy();
+    const picture = new File(['png'], 'image.png', { type: 'image/png' });
+    await act(async () =>
+      fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [picture] } }),
+    );
+    expect(screen.getByText('image.png')).toBeTruthy();
+    expect(importBooking).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });
 
 describe('adding what was found', () => {

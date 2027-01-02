@@ -61,10 +61,6 @@
   display: grid;
   gap: var(--space-3);
 }
-.bi-text {
-  width: 100%;
-  resize: vertical;
-}
 .bi-sub {
   margin: var(--space-4) 0 var(--space-2);
   font-size: var(--text-caption);
