@@ -11,14 +11,14 @@ ADR-0003 settled the direction, and planned to write into each member's main Goo
 Checked on 2027-01-02:
 
 - **A link cannot be added on an Android phone.** Google: "You can't subscribe to a calendar in the Google Calendar app for Android, iPhone, or iPad" ([help page](https://support.google.com/calendar/answer/37100?hl=en&co=GENIE.Platform%3DAndroid)). It needs a computer, and a change is commonly reported to take 12 to 24 hours to show.
-- **On an iPhone a link is one tap** ([Apple](https://support.apple.com/guide/iphone/use-multiple-calendars-iph3d1110d4/ios)).
+- **On an iPhone a link is one tap, into Apple's calendar only** ([Apple](https://support.apple.com/guide/iphone/use-multiple-calendars-iph3d1110d4/ios)).
 - **Google has a narrower permission than the one planned.** `calendar.app.created` lets an app make its own calendars and touch only those ([scopes](https://developers.google.com/workspace/calendar/api/auth)).
 
 ## Decision
 
 1. **A section in Trip Settings, for this person and this trip.** A switch for Google Calendar, and a row that opens the link for any other calendar. `Membership.calendarSyncEnabled` is already there for the switch.
 2. **Google gets a separate calendar named after the trip**, through `calendar.app.created` and not `calendar.events`. It can be hidden or deleted in one go, and Travelive cannot see anything else. A short sheet says so before Google's own screen.
-3. **Any other calendar gets a private link** (`.ics`), one per person per trip. It can be replaced, and it stops working when its owner leaves the trip. On an iPhone a button adds it. Elsewhere the sheet says to add it from a computer.
+3. **Any other calendar gets a private link** (`.ics`), one per person per trip. It can be replaced, and it stops working when its owner leaves the trip. On an iPhone a button adds it to Apple Calendar, and is named for it: the first version said only "add to calendar", and opened Apple's for someone who uses Google's. The sheet gives the computer route for Google there too, and alone everywhere else.
 4. **Both show the same things.** Flights and other journeys, plans with an hour, and each stay as an all-day strip across its nights. Plans with no hour, skipped plans, ideas, tasks, notes, confirmation codes and WiFi stay out.
 
 ### How it works

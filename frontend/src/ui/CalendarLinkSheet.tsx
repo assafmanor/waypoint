@@ -21,7 +21,8 @@ export function CalendarLinkSheet({ tripId, onClose }: { tripId: string; onClose
   const [path, setPath] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  // No other phone can subscribe from a link, so elsewhere the sheet says where to go instead.
+  // Only Apple's calendar subscribes from a link. It says what the phone can do, not which
+  // calendar its owner uses, so the sheet gives the way into Google's here too.
   const oneTap = isWebKit();
 
   const load = useCallback(() => {
