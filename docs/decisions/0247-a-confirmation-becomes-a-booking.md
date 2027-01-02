@@ -38,14 +38,14 @@ Left out until a feature needs it: streaming, conversations, tools, falling back
 
 ### Order of work
 
-1. Measure which model reads confirmations correctly, and at what price, on 22 invented ones (the repo is public). **Written, not yet run on a real model.**
+1. Measure which model reads confirmations correctly, and at what price, on 22 invented ones (the repo is public). **Run on Gemini 3.1 Flash-Lite, 2027-01-02: 21 of 22 fully right, 239 of 240 facts, 0.07 cents each at its paid price.** It read `R0OB18` in a photo as `R00B18`. It ignored the text that gave orders and copied no passport or card number. One run, and invented confirmations are tidier than real ones. Claude and GPT have not been run.
 2. The foundation and the endpoint, with tests that include documents written to mislead it.
 3. The screens. **The feature is usable here.**
 4. Only if it is used: sharing straight from another app on Android, then an address to forward emails to. An iPhone offers no way to share into a web app.
 
 ## Consequences
 
-- Travelive pays per document. Estimated at 0.15 to 0.4 cents each on the cheap models and about 3 cents on a stronger one, not measured. Step 1 measures it.
+- Travelive pays per document. Measured at 0.07 cents each on Gemini 3.1 Flash-Lite (step 1). Real confirmations are longer, so expect more.
 - A confirmation leaves our servers for the provider. Anthropic and OpenAI may keep it for up to 30 days, Google for 55, and none of them trains on paid use by default (read 2027-01-02). Documents otherwise never reach an AI (ADR-0245), so the screen says so every time.
 - Forwarding by email will need what this leaves out: a mail provider, somewhere to keep an unanswered import, and a notification.
 - An email that _changes_ a saved booking is shown as already in the trip. Updating it stays a manual edit in this version.
