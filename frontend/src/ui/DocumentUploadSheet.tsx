@@ -7,6 +7,8 @@
 // the type row `DocumentTypePills` (ADR-0086); the header icon tracks the type, and
 // shows `other`'s until one is chosen — the form opens on nothing.
 import { useId, useState } from 'react';
+import type { PassportDetails } from '../lib/passport-mrz';
+import { usePassportReading, type PassportReading } from '../lib/usePassportReading';
 import {
   DOCUMENT_TYPE,
   type Booking,
@@ -20,11 +22,13 @@ import { Field } from './primitives/Field';
 import { FormActions } from './primitives/FormActions';
 import { FilePicker } from './primitives/FilePicker';
 import { useFormErrors } from './primitives/useFormErrors';
+import { PassportFields, type PassportValues } from './PassportFields';
 import { NoteComposer, useNoteComposer } from './NoteComposer';
 import { useTrip } from '../state/trip-state';
 import { documentFileProblem, MAX_DOCUMENT_MB } from '../lib/document-file';
 import { generateId } from '../lib/id';
 import { queueDocumentUpload, withChangeGroup } from '../lib/outbox';
+import { Spinner } from './Spinner';
 import { useToast } from './Toast';
 import { Icon } from './Icon';
 import { BOOKING_TYPE_ICON, DOCUMENT_TYPE_ICON, CONTROL_ICON } from '../constants';
@@ -42,6 +46,25 @@ function draftHost(
   }
   const event = eventId && events.find(({ id }) => id === eventId);
   return event ? { where: { eventId }, title: event.title, icon: event.icon } : undefined;
+}
+
+function PassportReadingLine({
+  reading,
+  isPassport,
+}: {
+  reading: PassportReading;
+  isPassport: boolean;
+}) {
+  const words = t.docs.passport;
+  // A file that isn't a passport has nothing to be told about.
+  if (reading === 'none' || (reading === 'unread' && !isPassport)) return null;
+  return (
+    <p className="pp-said" role="status">
+      {reading === 'read' && <Icon name="check" />}
+      {reading === 'reading' && <Spinner />}
+      {words[reading]}
+    </p>
+  );
 }
 
 export function DocumentUploadSheet({
@@ -64,7 +87,7 @@ export function DocumentUploadSheet({
   const toast = useToast();
   const nameId = useId();
   const noteId = useId();
-  const { noteVerbs, attachmentVerbs, bookings, events } = useTrip();
+  const { trip, noteVerbs, attachmentVerbs, bookings, events } = useTrip();
   const [file, setFile] = useState<File | null>(null);
   // **Nothing is selected until it is chosen** (owner, 2026-08-13). The form used to open
   // on `passport`, which most uploads are not, so the quick path filed them as one.
@@ -73,6 +96,17 @@ export function DocumentUploadSheet({
   const [type, setType] = useState<DocumentType | undefined>(draft?.type);
   const headType = type ?? DOCUMENT_TYPE.OTHER;
   const [title, setTitle] = useState(draft?.title ?? '');
+  const isPassport = type === DOCUMENT_TYPE.PASSPORT;
+  const [passport, setPassport] = useState<PassportValues>({ number: '', expiresOn: '' });
+  // What is already in the form was put there on purpose, so a reading only fills the gaps.
+  const reading = usePassportReading(file, (found: PassportDetails) => {
+    setType((chosen) => chosen ?? DOCUMENT_TYPE.PASSPORT);
+    setTitle((typed) => typed || (found.name && t.docs.passport.title(found.name)));
+    setPassport((typed) => ({
+      number: typed.number || (found.number ?? ''),
+      expiresOn: typed.expiresOn || found.expiresOn,
+    }));
+  });
   const [attaching, setAttaching] = useState(true);
   const host = attaching && draft ? draftHost(draft, bookings, events) : undefined;
   const composer = useNoteComposer({ standalone: true });
@@ -110,7 +144,15 @@ export function DocumentUploadSheet({
     void withChangeGroup(async () => {
       await queueDocumentUpload(
         tripId,
-        { id, type: headType, title: title.trim() || t.docs.type[headType] },
+        {
+          id,
+          type: headType,
+          title: title.trim() || t.docs.type[headType],
+          ...(isPassport && {
+            number: passport.number.trim() || undefined,
+            expiresOn: passport.expiresOn || undefined,
+          }),
+        },
         file,
       );
       if (host) {
@@ -146,6 +188,19 @@ export function DocumentUploadSheet({
           </div>
         </div>
 
+        {/* First, because a passport fills in the rest. */}
+        <Field label={t.docs.upload.fileLabel} {...errors.field('file')}>
+          <FilePicker
+            value={file}
+            onPick={pick}
+            onClear={clear}
+            accept="image/*,application/pdf"
+            capture="environment"
+            hint={t.docs.upload.pickHint(MAX_DOCUMENT_MB)}
+          />
+          <PassportReadingLine reading={reading} isPassport={isPassport} />
+        </Field>
+
         <Field label={t.docs.upload.typeLabel}>
           <DocumentTypePills value={type} onChange={setType} />
         </Field>
@@ -158,6 +213,10 @@ export function DocumentUploadSheet({
             placeholder={t.docs.upload.titlePlaceholder}
           />
         </Field>
+
+        {isPassport && (
+          <PassportFields value={passport} onChange={setPassport} tripEnd={trip.endDate} />
+        )}
 
         {host && (
           <Field label={t.docs.upload.attachLabel}>
@@ -179,17 +238,6 @@ export function DocumentUploadSheet({
             </div>
           </Field>
         )}
-
-        <Field label={t.docs.upload.fileLabel} {...errors.field('file')}>
-          <FilePicker
-            value={file}
-            onPick={pick}
-            onClear={clear}
-            accept="image/*,application/pdf"
-            capture="environment"
-            hint={t.docs.upload.pickHint(MAX_DOCUMENT_MB)}
-          />
-        </Field>
 
         {/* **The note is written on the way** (ADR-0152 §6b) — one box, and a blank one
             writes nothing, so a document that needs no note costs no press. */}

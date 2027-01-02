@@ -137,6 +137,34 @@ describe('DocumentsService', () => {
     expect(change.after).not.toHaveProperty('fileRef');
   });
 
+  it('gives a passport number only when asked, and never logs or stores it readable', async () => {
+    const tripId = await newTrip();
+    const file = { buffer: Buffer.from('scan'), mimetype: 'image/jpeg', size: 4 };
+    const { id } = await service.create(
+      tripId,
+      DEV_USER,
+      { type: 'passport', title: 'Passport', expiresOn: '2099-03-14', number: 'L898902C3' },
+      file,
+    );
+
+    const [listed] = await service.list(tripId);
+    expect(listed).toMatchObject({ expiresOn: '2099-03-14', hasNumber: true });
+    expect(await service.getNumber(tripId, id)).toEqual({ number: 'L898902C3' });
+
+    await service.update(tripId, DEV_USER, id, { number: 'X1234567' }, undefined);
+    expect(await service.getNumber(tripId, id)).toEqual({ number: 'X1234567' });
+    const row = await prisma.document.findUniqueOrThrow({ where: { id } });
+    const changes = await prisma.change.findMany({
+      where: { tripId, entityId: id },
+      select: { before: true, after: true },
+    });
+    expect(JSON.stringify([row, changes, listed])).not.toMatch(/L898902C3|X1234567/);
+
+    await service.update(tripId, DEV_USER, id, { number: '', expiresOn: '' }, undefined);
+    expect(await service.getNumber(tripId, id)).toEqual({ number: null });
+    expect((await service.list(tripId))[0]).toMatchObject({ hasNumber: false });
+  });
+
   it('rejects a disallowed upload MIME type (text/html) before storing anything', async () => {
     const tripId = await newTrip();
     const payload = Buffer.from('<script>alert(document.cookie)</script>');

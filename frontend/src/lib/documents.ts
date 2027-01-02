@@ -165,3 +165,18 @@ export function withPendingUploads(
     }));
   return [...documents, ...rows];
 }
+
+const MONTHS_LEFT = 6;
+
+/** Many countries turn away a passport with less than half a year left on it. */
+export function passportExpiry(
+  expiresOn: string | undefined,
+  tripEnd: string | undefined,
+): 'fine' | 'soon' | 'before-end' {
+  if (!expiresOn || !tripEnd) return 'fine';
+  const end = tripEnd.slice(0, 10);
+  if (expiresOn < end) return 'before-end';
+  const enough = new Date(`${end}T00:00:00Z`);
+  enough.setUTCMonth(enough.getUTCMonth() + MONTHS_LEFT);
+  return expiresOn < enough.toISOString().slice(0, 10) ? 'soon' : 'fine';
+}

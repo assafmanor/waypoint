@@ -418,6 +418,9 @@ export const GATE_WINDOW_MINUTES = 180;
  *  (updateMeSchema) and enforced client-side as the input's `maxLength`. */
 export const MAX_DISPLAY_NAME_LENGTH = 40;
 
+/** A passport's is at most 9 characters; the room is for other documents' numbers. */
+export const MAX_DOCUMENT_NUMBER_LENGTH = 40;
+
 /** Document upload cap (T-046) — passport/insurance/visa scans are single-page
  *  PDFs or phone photos, never large media; the whole file is buffered in memory
  *  for encryption, so this also bounds worst-case per-request memory use. */

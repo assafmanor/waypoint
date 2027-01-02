@@ -1,0 +1,58 @@
+/* A passport's details (ADR-0249). */
+.pp-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.pp-warn {
+  margin: 0;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--miss-deep);
+}
+.pp-row-warn {
+  font-weight: 600;
+  color: var(--miss-deep);
+}
+.pp-said {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-caption);
+  line-height: 1.45;
+  color: var(--muted);
+}
+.pp-said .icon {
+  flex: none;
+  margin-block-start: 2px;
+  font-size: 14px;
+  color: var(--ok);
+}
+.pp-number {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  margin-block-end: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-12);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pp-number span {
+  flex: 1;
+  font-size: var(--text-secondary);
+  color: var(--muted);
+}
+.pp-number bdi {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}

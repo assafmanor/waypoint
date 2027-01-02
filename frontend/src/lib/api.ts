@@ -27,6 +27,7 @@ import {
   ROUTE_BATCH_MAX_STOPS,
   routeBatchSchema,
   taskSchema,
+  documentNumberResponseSchema,
   tripDocumentSchema,
   tripEventSchema,
   tripSchema,
@@ -53,7 +54,7 @@ import {
   type DeliveredEnrichmentFields,
   type DestinationResult,
   type DocumentAttachment,
-  type DocumentType,
+  type UpdateDocumentInput,
   type EnrichmentLookupInput,
   type EventEdge,
   type EventStatus,
@@ -482,6 +483,9 @@ const placeUrl = (tripId: string, placeId: string) => `${placesUrl(tripId)}/${pl
 const documentsUrl = (tripId: string) => `${API_BASE_URL}/trips/${tripId}/documents`;
 const documentContentUrl = (tripId: string, docId: string) =>
   `${documentsUrl(tripId)}/${docId}/content`;
+
+const documentNumberUrl = (tripId: string, docId: string) =>
+  `${documentsUrl(tripId)}/${docId}/number`;
 
 /** Server error shape (api-contract.md): `{ error: { code, message, details? } }`. */
 export class ApiError extends Error {
@@ -1078,6 +1082,8 @@ export async function uploadDocument(
   form.set('title', input.title);
   if (input.id) form.set('id', input.id);
   if (input.ownerUserId) form.set('ownerUserId', input.ownerUserId);
+  if (input.expiresOn) form.set('expiresOn', input.expiresOn);
+  if (input.number) form.set('number', input.number);
   form.set('file', new File([await file.arrayBuffer()], file.name, { type: file.type }));
   const res = await apiFetch(documentsUrl(tripId), { method: HTTP_METHOD.POST, body: form });
   if (!res.ok) return throwApiError(res);
@@ -1146,16 +1152,37 @@ export async function fetchDocumentContent(
   return blob;
 }
 
+/** A document's number (ADR-0249), through the same cache as its file: once seen, it can be
+ *  read again on the plane, and signing out wipes it. */
+export async function fetchDocumentNumber(
+  tripId: string,
+  docId: string,
+  version: string,
+): Promise<string | null> {
+  const baseUrl = documentNumberUrl(tripId, docId);
+  const url = `${baseUrl}?v=${encodeURIComponent(version)}`;
+  const cached = await readCachedBlob(url);
+  if (cached) return documentNumberResponseSchema.parse(JSON.parse(await cached.text())).number;
+
+  const res = await apiFetch(url);
+  if (!res.ok) return throwApiError(res);
+  const answer = documentNumberResponseSchema.parse(await readJson(res));
+  void writeCachedBlob(url, new Blob([JSON.stringify(answer)]), baseUrl);
+  return answer.number;
+}
+
 /** Rename / change type (ADR-0052, replace-file dropped in the 2026-07-18
  *  amendment). Multipart matching upload so it shares the one PATCH route. */
 export async function updateDocument(
   tripId: string,
   docId: string,
-  input: { title?: string; type?: DocumentType },
+  input: UpdateDocumentInput,
 ): Promise<TripDocument> {
   const form = new FormData();
   if (input.title !== undefined) form.set('title', input.title);
   if (input.type !== undefined) form.set('type', input.type);
+  if (input.expiresOn !== undefined) form.set('expiresOn', input.expiresOn);
+  if (input.number !== undefined) form.set('number', input.number);
   const res = await apiFetch(`${documentsUrl(tripId)}/${docId}`, {
     method: HTTP_METHOD.PATCH,
     body: form,
@@ -1176,6 +1203,7 @@ export async function deleteDocument(tripId: string, docId: string): Promise<voi
  *  stale open would otherwise hit the old bytes. Evicting forces a fresh fetch. */
 export async function evictDocumentBlob(tripId: string, docId: string): Promise<void> {
   await evictCachedDocument(documentContentUrl(tripId, docId));
+  await evictCachedDocument(documentNumberUrl(tripId, docId));
 }
 
 /** **Ask for a fresh rate set, and wait for the answer** (ADR-0180 §4).

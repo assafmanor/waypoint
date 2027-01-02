@@ -24,6 +24,7 @@ import {
 } from '@nestjs/swagger';
 import {
   createDocumentSchema,
+  documentNumberResponseSchema,
   documentSummarySchema,
   ERROR_CODE,
   MAX_DOCUMENT_SIZE_BYTES,
@@ -45,6 +46,7 @@ import { DocumentsService } from './documents.service';
 class CreateDocumentDto extends createZodDto(createDocumentSchema) {}
 class UpdateDocumentDto extends createZodDto(updateDocumentSchema) {}
 class DocumentSummaryDto extends createZodDto(documentSummarySchema) {}
+class DocumentNumberDto extends createZodDto(documentNumberResponseSchema) {}
 class DocumentDto extends createZodDto(tripDocumentSchema) {}
 
 @ApiTags('documents')
@@ -104,6 +106,16 @@ export class DocumentsController {
     @Param('documentId') documentId: string,
   ): Promise<void> {
     await this.documents.remove(tripId, user.userId, documentId);
+  }
+
+  @Get(':documentId/number')
+  @ApiOkResponse({ type: DocumentNumberDto })
+  @ZodSerializerDto(DocumentNumberDto)
+  getNumber(
+    @Param('tripId') tripId: string,
+    @Param('documentId') documentId: string,
+  ): Promise<DocumentNumberDto> {
+    return this.documents.getNumber(tripId, documentId);
   }
 
   @Get(':documentId/content')

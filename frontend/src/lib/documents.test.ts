@@ -6,6 +6,7 @@ import {
   groupDocuments,
   matchesDocumentQuery,
   matchesDocumentType,
+  passportExpiry,
   visibleDocumentGroups,
   DOCUMENT_TYPE_ALL,
 } from './documents';
@@ -188,5 +189,19 @@ describe('visibleDocumentGroups (ADR-0052 §7 / ADR-0120)', () => {
   it('gives a hidden row no stagger at all', () => {
     const groups = visibleDocumentGroups(docs, DOCUMENT_TYPE.TICKET, '');
     expect(groups[0].rows.every((r) => r.delayMs === 0)).toBe(true);
+  });
+});
+
+describe('passportExpiry', () => {
+  const at = (expiresOn?: string) => passportExpiry(expiresOn, '2099-03-10');
+  it('asks for half a year after the trip', () => {
+    expect(at('2099-03-09')).toBe('before-end');
+    expect(at('2099-03-10')).toBe('soon');
+    expect(at('2099-09-09')).toBe('soon');
+    expect(at('2099-09-10')).toBe('fine');
+  });
+  it('has nothing to say about a date that is not there', () => {
+    expect(at()).toBe('fine');
+    expect(passportExpiry('2099-03-09', undefined)).toBe('fine');
   });
 });

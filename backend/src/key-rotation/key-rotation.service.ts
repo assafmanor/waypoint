@@ -90,8 +90,23 @@ export class KeyRotationService implements OnApplicationBootstrap {
 
   async reencryptDocuments(keys: AtRestKeys): Promise<RotationTally> {
     const tally = emptyTally();
-    const rows = await this.prisma.document.findMany({ select: { fileRef: true } });
-    for (const { fileRef } of rows) {
+    const rows = await this.prisma.document.findMany({
+      select: { id: true, fileRef: true, numberEnc: true },
+    });
+    for (const { id, fileRef, numberEnc } of rows) {
+      if (numberEnc) {
+        const number = this.open(numberEnc, keys);
+        if (!number) tally.unreadable++;
+        else if (!number.stale) tally.alreadyCurrent++;
+        else {
+          // Raw, because moving keys is not an edit: `updatedAt` must not move with it.
+          const moved = encryptAtRest(number.plaintext, keys.current, keys.name);
+          await this.prisma
+            .$executeRaw`UPDATE "Document" SET "numberEnc" = ${moved} WHERE "id" = ${id} AND "numberEnc" = ${numberEnc}`;
+          tally.reencrypted++;
+        }
+      }
+
       let stored: Buffer;
       try {
         stored = await getObject(fileRef);

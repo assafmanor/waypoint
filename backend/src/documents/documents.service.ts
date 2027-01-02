@@ -18,25 +18,19 @@ import {
 import { decryptAtRest, documentKeys, encryptAtRest } from '../common/crypto.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChangeService } from '../sync/change.service';
+import { toDocumentSummaryDto } from '../trips/trips.mapper';
 import { deleteObject, getObject, putObject } from '../common/storage';
-
-const toDocumentSummaryDto = (d: PrismaDocument): DocumentSummary => ({
-  id: d.id,
-  tripId: d.tripId,
-  type: d.type,
-  title: d.title,
-  mimeType: d.mimeType,
-  sizeBytes: d.sizeBytes,
-  ownerUserId: d.ownerUserId ?? undefined,
-  createdAt: d.createdAt.toISOString(),
-  updatedAt: d.updatedAt.toISOString(),
-  updatedBy: d.updatedBy,
-});
 
 const toDocumentDto = (d: PrismaDocument): TripDocument => ({
   ...toDocumentSummaryDto(d),
   fileRef: d.fileRef,
 });
+
+function encryptNumber(number: string | undefined): string | null {
+  if (!number) return null;
+  const keys = documentKeys();
+  return encryptAtRest(number, keys.current, keys.name);
+}
 
 export interface UploadedFile {
   buffer: Buffer;
@@ -119,6 +113,8 @@ export class DocumentsService {
               mimeType: file.mimetype,
               sizeBytes: file.size,
               ownerUserId: input.ownerUserId,
+              expiresOn: input.expiresOn,
+              numberEnc: encryptNumber(input.number),
               updatedBy: actorUserId,
             },
           }),
@@ -176,6 +172,8 @@ export class DocumentsService {
           data: {
             ...(input.title !== undefined ? { title: input.title } : {}),
             ...(input.type !== undefined ? { type: input.type } : {}),
+            ...(input.expiresOn !== undefined ? { expiresOn: input.expiresOn || null } : {}),
+            ...(input.number !== undefined ? { numberEnc: encryptNumber(input.number) } : {}),
             ...(fileFields ?? {}),
             updatedBy: actorUserId,
           },
@@ -199,6 +197,13 @@ export class DocumentsService {
       apply: (tx) => tx.document.delete({ where: { id: documentId } }),
     });
     await deleteObject(existing.fileRef).catch(() => undefined);
+  }
+
+  async getNumber(tripId: string, documentId: string): Promise<{ number: string | null }> {
+    const { numberEnc } = await this.requireDocument(tripId, documentId);
+    if (!numberEnc) return { number: null };
+    const keys = documentKeys();
+    return { number: decryptAtRest(numberEnc, keys.current, keys.name, keys.previous) };
   }
 
   async getContent(

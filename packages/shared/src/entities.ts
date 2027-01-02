@@ -423,6 +423,9 @@ export const tripDocumentSchema = z.object({
   mimeType: z.string(),
   sizeBytes: z.number(),
   ownerUserId: idSchema.optional(), // absent = group doc
+  expiresOn: z.string().optional(), // YYYY-MM-DD
+  /** It has a number, which only its own route gives (ADR-0249). */
+  hasNumber: z.boolean().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
   updatedBy: idSchema,

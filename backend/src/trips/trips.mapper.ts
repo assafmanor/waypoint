@@ -162,6 +162,8 @@ export const toDocumentSummaryDto = (d: Document): DocumentSummary => ({
   mimeType: d.mimeType,
   sizeBytes: d.sizeBytes,
   ownerUserId: d.ownerUserId ?? undefined,
+  expiresOn: d.expiresOn ?? undefined,
+  hasNumber: d.numberEnc !== null,
   createdAt: d.createdAt.toISOString(),
   updatedAt: d.updatedAt.toISOString(),
   updatedBy: d.updatedBy,

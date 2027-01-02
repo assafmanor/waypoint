@@ -26,6 +26,7 @@ import { geoBoundsSchema } from './geo';
 import { avatarChoiceSchema, identityHueSchema } from './identity';
 import {
   MAX_DISPLAY_NAME_LENGTH,
+  MAX_DOCUMENT_NUMBER_LENGTH,
   MAX_PUSH_ENDPOINT_LENGTH,
   MAX_PUSH_KEY_LENGTH,
   PUSH_KEY_BYTES,
@@ -386,13 +387,20 @@ export type DestinationResult = z.infer<typeof destinationResultSchema>;
 
 /** `fileRef`/`mimeType`/`sizeBytes` are computed server-side from the uploaded
  *  file (multipart), not client input — this validates the accompanying fields. */
+const documentNumberSchema = z.string().trim().max(MAX_DOCUMENT_NUMBER_LENGTH);
+
 export const createDocumentSchema = z.object({
   id: entityIdSchema.optional(),
   type: documentTypeSchema,
   title: z.string().min(1),
   ownerUserId: entityIdSchema.optional(),
+  expiresOn: dateOnlySchema.optional(),
+  number: documentNumberSchema.min(1).optional(),
 });
 export type CreateDocumentInput = z.infer<typeof createDocumentSchema>;
+
+/** A document's number, which no list or change carries (ADR-0249). */
+export const documentNumberResponseSchema = z.object({ number: z.string().nullable() });
 
 /** Metadata patch for an existing document (ADR-0052): rename and/or change type.
  *  A file replacement rides as the multipart `file` alongside this, handled
@@ -400,6 +408,9 @@ export type CreateDocumentInput = z.infer<typeof createDocumentSchema>;
 export const updateDocumentSchema = z.object({
   title: z.string().min(1).optional(),
   type: documentTypeSchema.optional(),
+  // Empty clears it: the form is multipart, which has no null.
+  expiresOn: dateOnlySchema.or(z.literal('')).optional(),
+  number: documentNumberSchema.optional(),
 });
 export type UpdateDocumentInput = z.infer<typeof updateDocumentSchema>;
 

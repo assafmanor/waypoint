@@ -72,6 +72,22 @@ describe('KeyRotationService', () => {
     expect(decryptAtRest(stored.toString('base64'), NEW, 'K')).toBe(file);
   });
 
+  it('moves a stale document number too', async () => {
+    const numberEnc = encryptAtRest('12345678', OLD, 'K');
+    const written: unknown[] = [];
+    const prisma = {
+      document: { findMany: async () => [{ id: 'd1', fileRef: 'missing-blob', numberEnc }] },
+      $executeRaw: async (_sql: TemplateStringsArray, ...values: unknown[]) =>
+        written.push(...values),
+    } as unknown as PrismaService;
+
+    const tally = await new KeyRotationService(prisma).reencryptDocuments(KEYS);
+
+    expect(tally).toEqual({ reencrypted: 1, alreadyCurrent: 0, unreadable: 0 });
+    expect(decryptAtRest(written[0] as string, NEW, 'K')).toBe('12345678');
+    expect(written.slice(1)).toEqual(['d1', numberEnc]);
+  });
+
   it('does nothing when no rotation is in flight', async () => {
     vi.stubEnv('TOKEN_ENCRYPTION_KEY', NEW);
     vi.stubEnv('DOC_ENCRYPTION_KEY', NEW);

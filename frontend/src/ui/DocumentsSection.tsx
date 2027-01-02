@@ -8,7 +8,12 @@
 // merged `idx-head` row now (ADR-0100 Consequences), not here — this component
 // is content only.
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { type DocumentDraft, type DocumentSummary } from '@waypoint/shared';
+import {
+  DOCUMENT_TYPE,
+  ltrIsolate,
+  type DocumentDraft,
+  type DocumentSummary,
+} from '@waypoint/shared';
 import { useTrip } from '../state/trip-state';
 import { useMode } from '../state/mode-state';
 import { usePendingUploads, useIsOffline } from '../lib/outbox';
@@ -18,6 +23,7 @@ import { noteCountFor, noteCountsByHost } from '../lib/notes';
 import {
   countDocumentsByType,
   countVisibleDocuments,
+  passportExpiry,
   visibleDocumentGroups,
   withPendingUploads,
   DOCUMENT_TYPE_ALL,
@@ -26,6 +32,7 @@ import {
 } from '../lib/documents';
 import { overlayOriginOffset } from '../lib/motion';
 import { formatBytes } from '../lib/bytes';
+import { formatDayMonthYear } from '../lib/time';
 import { DocumentUploadSheet } from './DocumentUploadSheet';
 import { DocumentViewer } from './MediaViewer';
 import { DocumentManageSheet } from './DocumentManageSheet';
@@ -34,9 +41,10 @@ import { ChoiceGrid, type Choice } from './primitives/ChoiceGrid';
 import { RevealList, RevealRow } from './primitives/RevealList';
 import { SearchOverlay } from './primitives/SearchOverlay';
 import { EmptyState } from './feedback';
-import { DOCUMENT_TYPE_ICON } from '../constants';
+import { DOCUMENT_TYPE_ICON, DOT_SEPARATOR } from '../constants';
 import { t } from '../i18n/he';
 import { Icon } from './Icon';
+import './passport.css';
 
 export function DocumentsSection({
   initialDocumentId,
@@ -284,6 +292,21 @@ export function DocumentsSection({
   );
 }
 
+/** When a passport runs out, and that it is too soon for this trip. */
+function PassportExpiry({ expiresOn }: { expiresOn: string }) {
+  const { trip } = useTrip();
+  const { isFinished } = useMode();
+  const words = t.docs.passport;
+  const line = words.rowExpires(ltrIsolate(formatDayMonthYear(expiresOn)));
+  const expiry = isFinished ? 'fine' : passportExpiry(expiresOn, trip.endDate);
+  if (expiry === 'fine') return line;
+  return (
+    <span className="pp-row-warn">
+      {line} {DOT_SEPARATOR} {expiry === 'soon' ? words.rowSoon : words.rowBeforeEnd}
+    </span>
+  );
+}
+
 // One document row. A queued upload and a committed row share one grammar now
 // (ADR-0092): both carry the connected cloud sync marker (cloud-up while the
 // upload is queued/in-flight, silent once synced) and fade while pending. A
@@ -308,6 +331,9 @@ function DocumentRow({
 }) {
   const offline = useIsOffline();
   const unsynced = useUnsynced(d.id);
+  const expires = d.type === DOCUMENT_TYPE.PASSPORT && d.expiresOn && (
+    <PassportExpiry expiresOn={d.expiresOn} />
+  );
   return (
     <ListRow
       icon={DOCUMENT_TYPE_ICON[d.type]}
@@ -319,7 +345,14 @@ function DocumentRow({
       // one — and costs no height, because the row's height is set by its 36px badge and a
       // title + an 11.5px meta line still measure under it (pinned in e2e, since jsdom
       // reports every rect as zero).
-      meta={notes > 0 ? <NoteMark count={notes} /> : undefined}
+      meta={
+        expires || notes > 0 ? (
+          <>
+            {expires && <>{expires} </>}
+            <NoteMark count={notes} />
+          </>
+        ) : undefined
+      }
       unsynced={unsynced}
       right={
         isPending ? (
